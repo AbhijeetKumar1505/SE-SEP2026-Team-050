@@ -7,10 +7,13 @@ what was discussed, and never a session's private note (Milestone 2 design, C11 
 
 from datetime import timedelta
 
+from sqlalchemy.orm import joinedload, selectinload
+
 from ..cases.models import CaseRecord
 from ..extensions import db
 from ..mentorships.models import Mentorship
 from ..models import as_utc
+from ..problems.models import Problem
 from ..settings.services import timing_hours
 from . import escalations, flags
 from .models import CheckRun, SentReminder
@@ -58,7 +61,19 @@ def serialize_row(mentorship: Mentorship) -> dict:
 
 def rows(flag: str | None = None) -> list[dict]:
     """Every active mentorship, flagged ones first (most flags first), then the longest running."""
-    mentorships = db.session.query(Mentorship).filter_by(status="active").all()
+    mentorships = (
+        db.session.query(Mentorship)
+        .filter_by(status="active")
+        .options(  # load what each row shows in a few queries, not a few per row
+            joinedload(Mentorship.problem).joinedload(Problem.student),
+            joinedload(Mentorship.mentor),
+            selectinload(Mentorship.sessions),
+            selectinload(Mentorship.feedbacks),
+            selectinload(Mentorship.cases),
+            selectinload(Mentorship.monitoring_flags),
+        )
+        .all()
+    )
     result = [serialize_row(m) for m in mentorships]
     if flag is not None:
         result = [row for row in result if flag in row["flags"]]
@@ -70,6 +85,10 @@ def open_cases() -> list[dict]:
     cases = (
         db.session.query(CaseRecord)
         .filter_by(status="under_review")
+        .options(
+            joinedload(CaseRecord.mentorship).joinedload(Mentorship.problem).joinedload(Problem.student),
+            joinedload(CaseRecord.mentorship).joinedload(Mentorship.mentor),
+        )
         .order_by(CaseRecord.opened_at, CaseRecord.id)
         .all()
     )

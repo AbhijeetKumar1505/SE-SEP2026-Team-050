@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import event
 
 from app.auth.models import IIC, MENTOR, STUDENT
 from app.cases.models import CaseRecord
@@ -249,3 +250,52 @@ def test_a_failed_check_is_reported(iic_client, monkeypatch):
     [run] = db.session.query(CheckRun).all()
     assert (run.count, run.failed) == (1, "broken")
     assert view(iic_client)["daily_checks"]["failed"] == ["broken"]
+
+
+# Speed
+
+
+def test_the_view_takes_as_many_queries_for_many_mentorships_as_for_one(iic_client, make_mentorship, student_user):
+    def busy(name):
+        mentorship = make_mentorship(name)
+        session(mentorship, when=NOW - DAY)
+        flag(mentorship, "inactive")
+        db.session.add_all(
+            [
+                Feedback(
+                    mentorship_id=mentorship.id,
+                    author_user_id=student_user.id,
+                    progress_status="some_progress",
+                    submitted_at=NOW,
+                ),
+                CaseRecord(
+                    mentorship_id=mentorship.id,
+                    reporter_user_id=student_user.id,
+                    case_type="change",
+                    details="I would like a mentor closer to data engineering, please.",
+                    opened_at=NOW,
+                ),
+            ]
+        )
+        db.session.commit()
+
+    def queries():
+        statements = []
+
+        def count(conn, cursor, statement, *args):
+            statements.append(statement)
+
+        db.session.expire_all()  # load everything afresh each time, as a new request would
+        event.listen(db.engine, "before_cursor_execute", count)
+        try:
+            data = view(iic_client)
+        finally:
+            event.remove(db.engine, "before_cursor_execute", count)
+        return len(data["rows"]), len(statements)
+
+    busy("First Student")
+    view(iic_client)  # warm up
+    rows_for_one, queries_for_one = queries()
+    for n in range(4):
+        busy(f"Student {n}")
+    assert queries() == (rows_for_one + 4, queries_for_one)
