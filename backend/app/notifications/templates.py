@@ -70,4 +70,64 @@ TEMPLATES: dict[str, Template] = {
             "on {channel}.{meeting_link} If you cannot make it, cancel or move the session on the platform."
         ),
     ),
+    # Sent by the escalation checks (C11, US-21). See app/monitoring/escalations.py.
+    "assignment_reminder": Template(
+        subject="A student is waiting for your answer",
+        body=(
+            "Hello {mentor_name}, a student was assigned to you {hours} hours ago and is waiting for your answer. "
+            "Please accept or decline on your dashboard within {hours_left} hours; after that, IIC will ask "
+            "another mentor."
+        ),
+    ),
+    "assignment_expired": Template(
+        subject="An assignment has gone back to IIC",
+        body=(
+            "Hello {mentor_name}, the student assigned to you was not answered within {hours} hours, so IIC "
+            "will ask another mentor. You do not need to do anything."
+        ),
+    ),
+    "finding_new_mentor": Template(
+        subject="IIC is finding you another mentor",
+        body=(
+            'Hello {student_name}, IIC is finding you another mentor for your request "{title}", because '
+            "{reason} You do not need to do anything; we will tell you when a new mentor accepts."
+        ),
+    ),
+    "reassignment_needed": Template(
+        subject='Reassignment needed: "{title}"',
+        body=(
+            'The request "{title}" from {student_name} needs a new mentor. {reason} '
+            "It is at the top of the problem queue."
+        ),
+    ),
+    "first_session_reminder_student": Template(
+        subject="Have you reached out to {mentor_name}?",
+        body=(
+            "Hello {student_name}, {mentor_name} accepted your request {days} days ago, and no session has been "
+            "held yet. Reach out to them with the contact details on your mentorship page and plan your first "
+            "session."
+        ),
+    ),
+    "first_session_reminder_mentor": Template(
+        subject="No session yet with {student_name}",
+        body=(
+            "Hello {mentor_name}, you accepted {student_name} {days} days ago, and no session has been held yet. "
+            "Watch for their message, and plan the session on the platform once you have agreed a time."
+        ),
+    ),
+    "inactive_reassignment": Template(
+        subject="IIC will find {student_name} another mentor",
+        body=(
+            "Hello {mentor_name}, no session with {student_name} has been held for {days} days, so IIC will find "
+            "them another mentor. If you are still meeting, log your sessions on the platform and tell IIC."
+        ),
+    ),
+    # Sent when IIC assigns a new mentor to a problem whose mentorship was still active (US-21, US-18).
+    "mentorship_reassigned": Template(
+        subject="Your mentorship with {student_name} has ended",
+        body=(
+            "Hello {mentor_name}, IIC has assigned {student_name} a new mentor, so your mentorship with them has "
+            "ended. Thank you for your time."
+        ),
+    ),
 }

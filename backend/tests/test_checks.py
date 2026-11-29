@@ -196,12 +196,15 @@ def test_run_checks_refuses_an_unknown_check(app):
 
 
 def test_the_command_runs_the_checks_as_of_the_given_time(app, sample_mentorship):
+    sample_mentorship.answered_at = NOW - timedelta(days=1)  # accepted the day before: no escalation is due
     plan(sample_mentorship, datetime(2026, 12, 2, 8, 0, tzinfo=UTC))
     runner = app.test_cli_runner()
 
     result = runner.invoke(args=["run-checks", "--now", "2026-12-01 09:00"])
     assert result.exit_code == 0, result.output
-    assert result.output == "session_reminders: 2\n"
+    assert result.output.splitlines() == [
+        f"{name}: {2 if name == 'session_reminders' else 0}" for name in checks.CHECKS
+    ]
 
     again = runner.invoke(args=["run-checks", "--now", "2026-12-01T10:00", "--only", "session_reminders"])
     assert (again.exit_code, again.output) == (0, "session_reminders: 0\n")

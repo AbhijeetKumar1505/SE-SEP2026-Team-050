@@ -178,10 +178,15 @@ def test_a_problem_is_assigned_only_while_it_waits_for_a_mentor(client, iic, sam
 def test_a_student_with_a_mentor_cannot_be_given_another(client, iic, sample_mentorship, sample_problem, make_user):
     other_user = make_user(MENTOR)
     other = Mentor(user_id=other_user.id, name="Other Mentor", verification_status="active", available=True, capacity=2)
-    db.session.add(other)
-    sample_problem.status = "reassignment_needed"  # a second problem for the same student would be refused too
+    second = Problem(
+        student_id=sample_problem.student_id,
+        title="A second problem",
+        description="Another request from a student who already has a mentor.",
+        status="reassignment_needed",
+    )
+    db.session.add_all([other, second])
     db.session.commit()
-    response = client.post(problem_url(sample_problem.id, "assign"), json={"mentor_id": other.id}, headers=iic)
+    response = client.post(problem_url(second.id, "assign"), json={"mentor_id": other.id}, headers=iic)
     assert response.status_code == 409
     assert response.get_json()["message"] == "This student already has a mentor or a pending assignment."
 

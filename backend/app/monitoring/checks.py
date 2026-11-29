@@ -7,8 +7,8 @@ often as it likes:
 - read each window from C4 with timing_hours, so IIC can change it, with the design's value as default;
 - use the time it is given, never the clock, so tests and demos can choose the time.
 
-Add a check by writing its function here and listing it in CHECKS. Still to come: the escalation rules
-of US-21 (SCRUM-160) and the checkpoint reminders and Feedback overdue flag of US-12 (SCRUM-136).
+Add a check by writing its function here, or in a module of its own like escalations.py (US-21), and
+listing it in CHECKS. Still to come: the checkpoint reminders and Feedback overdue flag of US-12 (SCRUM-136).
 """
 
 from collections.abc import Callable
@@ -19,6 +19,7 @@ from ..mentorships.models import Mentorship
 from ..models import as_utc
 from ..sessions.models import Session as MentoringSession
 from ..settings.services import timing_hours
+from . import escalations
 from .reminders import send_once
 
 SESSION_REMINDER_HOURS = 24  # US-11: "an email reminder 24 hours before it"
@@ -76,7 +77,15 @@ def session_reminders(now: datetime) -> int:
     return sent
 
 
-# The checks, in the order they run. Each runs in its own transaction (see runner.py).
+# The checks, in the order they run. Each runs in its own transaction (see runner.py). Order matters
+# where one check reads what another writes: the Inactive flag is raised or resolved before
+# reassign_inactive reads it.
 CHECKS: dict[str, Callable[[datetime], int]] = {
     "session_reminders": session_reminders,
+    "assignment_reminders": escalations.assignment_reminders,
+    "expire_assignments": escalations.expire_assignments,
+    "first_session_reminders": escalations.first_session_reminders,
+    "first_session_overdue": escalations.first_session_overdue,
+    "inactive_flags": escalations.inactive_flags,
+    "reassign_inactive": escalations.reassign_inactive,
 }
