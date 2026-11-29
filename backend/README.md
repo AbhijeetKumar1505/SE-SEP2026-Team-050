@@ -164,6 +164,22 @@ One exception: a problem the escalation checks handed back as *Reassignment need
 
 The view only reads what the scheduled checks stored: the flags in `monitoring_flag` and each full run in `check_run`. It never shows a session's private note or what was discussed.
 
+### Cases: asking IIC to change or end a mentorship (US-07)
+
+`POST /api/cases` opens a case for IIC about an active mentorship:
+
+| `case_type` | Who can open it | What it asks |
+|---|---|---|
+| `change` | The student | A different mentor |
+| `end` | The student | End the mentorship |
+| `misconduct` | The student or the mentor | IIC to look into a concern |
+
+- `details` must be 30 to 500 characters, not counting spaces around the text (the C8 rule).
+- A mentor asking to change or end gets 403, because a mentor ends the mentorship themselves, with a reason.
+- A mentorship that isn't active, or that already has a case under review, gets 409.
+- The mentorship stays active until IIC decides (US-18). The coordinator who assigned the mentor is notified, or every IIC user if no one did. The notice doesn't repeat what the reporter wrote.
+- The other participant isn't told. `case_open` in the mentorship view is true only for the person who raised the case.
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:

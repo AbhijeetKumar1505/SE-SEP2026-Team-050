@@ -105,7 +105,9 @@ def serialize_mentor(mentor) -> dict:
     }
 
 
-def serialize_mentorship(mentorship: Mentorship) -> dict:
+def serialize_mentorship(mentorship: Mentorship, viewer: User) -> dict:
+    """A participant's view of the mentorship. case_open covers only the cases the viewer raised: the
+    other participant hears about a case only when IIC decides it (C8)."""
     return {
         "id": mentorship.id,
         "status": mentorship.status,
@@ -117,7 +119,9 @@ def serialize_mentorship(mentorship: Mentorship) -> dict:
         "ended_at": mentorship.ended_at,
         "end_reason": mentorship.end_reason,
         "checkpoint_due": checkpoint_due(mentorship),
-        "case_open": any(case.status == "under_review" for case in mentorship.cases),
+        "case_open": any(
+            case.status == "under_review" and case.reporter_user_id == viewer.id for case in mentorship.cases
+        ),
         "topics": [tag.name for tag in mentorship.problem.tags],
         "mentor": serialize_mentor(mentorship.mentor),
         "sessions": [serialize_session(session) for session in mentorship.sessions],

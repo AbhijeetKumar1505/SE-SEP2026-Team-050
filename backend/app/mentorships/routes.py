@@ -32,9 +32,9 @@ def my_mentorship():
     The student's active mentorship, with the mentor's contact details, the goal, next steps, sessions
     and the next feedback checkpoint. `mentorship` is null until a mentor accepts.
     """
-    student = get_student(get_current_user())
-    mentorship = services.active_mentorship_for(student.id)
-    return {"mentorship": services.serialize_mentorship(mentorship) if mentorship is not None else None}
+    user = get_current_user()
+    mentorship = services.active_mentorship_for(get_student(user).id)
+    return {"mentorship": services.serialize_mentorship(mentorship, user) if mentorship is not None else None}
 
 
 @blp.route("/<int:mentorship_id>", methods=["PUT"])
@@ -49,8 +49,9 @@ def update_goal(values, mentorship_id):
     Either participant may reword the goal they are working towards. It is shared with the other
     participant and with IIC.
     """
-    mentorship = services.get_participant_mentorship(mentorship_id, user=get_current_user())
-    return services.serialize_mentorship(services.update_goal(mentorship, values["goal"], actor=get_current_user()))
+    user = get_current_user()
+    mentorship = services.get_participant_mentorship(mentorship_id, user=user)
+    return services.serialize_mentorship(services.update_goal(mentorship, values["goal"], actor=user), user)
 
 
 @blp.route("/<int:mentorship_id>/reached-out", methods=["POST"])

@@ -441,7 +441,8 @@ components:
       additionalProperties: false
       properties:
         case_type:
-          description: change, end or misconduct
+          description: change (a different mentor) or end (end the mentorship), from
+            the student only; misconduct (a concern), from either participant
           enum:
           - change
           - end
@@ -449,9 +450,10 @@ components:
           example: change
           type: string
         details:
-          description: What happened, in the reporter's words
+          description: What happened, in the reporter's words (30 to 500 characters)
+          example: The sessions are not covering the technical depth I asked for.
           maxLength: 500
-          minLength: 10
+          minLength: 30
           type: string
         mentorship_id:
           example: 2
@@ -982,7 +984,7 @@ components:
           format: date-time
           type: string
         case_open:
-          description: True while IIC is reviewing a case
+          description: True while IIC is reviewing a case that you raised
           type: boolean
         checkpoint_due:
           description: When the student's next progress feedback is due
@@ -2493,13 +2495,23 @@ paths:
       - US-01
   /api/cases:
     post:
-      description: 'The student (or the mentor) explains what happened. IIC reviews
-        it and decides; the other
+      description: 'The student asks for a different mentor (`change`) or to end the
+        mentorship (`end`); either
 
-        participant is not told until then. Only one case per mentorship can be open
-        at a time, so a
+        participant can raise a concern (`misconduct`). They tell IIC what happened
+        in 30 to 500
 
-        second one gets 409.'
+        characters. IIC is notified, reviews the case and decides (US-18). The mentorship
+        stays active
+
+        until then, and the other participant is not told.
+
+
+        A mentor asking to change or end gets 403: a mentor ends the mentorship themselves,
+        with a
+
+        reason. A mentorship that is not active, or that already has a case with IIC,
+        gets 409.'
       requestBody:
         content:
           application/json:
@@ -2527,7 +2539,7 @@ paths:
           $ref: '#/components/responses/DEFAULT_ERROR'
       security:
       - bearerAuth: []
-      summary: Ask IIC to change or end a mentorship
+      summary: Ask IIC to change or end a mentorship, or raise a concern
       tags:
       - cases
       x-roles:
