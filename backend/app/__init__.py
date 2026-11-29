@@ -3,6 +3,7 @@
     flask run                     # development server on http://127.0.0.1:5000
     flask openapi write --format=yaml openapi.yaml
     flask seed-data               # populate realistic dummy dataset
+    flask run-checks              # send due reminders and raise due flags (run by the scheduler)
 
 Which configuration is used: the config_name argument, else FLASK_CONFIG, else "development".
 """
@@ -25,6 +26,7 @@ from .mentors import models as _mentors_models  # noqa: F401
 from .mentorships import models as _mentorships_models  # noqa: F401
 from .modules import BLUEPRINTS
 from .monitoring import models as _monitoring_models  # noqa: F401
+from .monitoring.cli import run_checks_command
 from .notifications import models as _notifications_models  # noqa: F401
 from .problems import models as _problems_models  # noqa: F401
 from .seed import seed_data_command
@@ -62,5 +64,6 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.cli.add_command(create_user_command)
     app.cli.add_command(seed_data_command)
+    app.cli.add_command(run_checks_command)
 
     return app

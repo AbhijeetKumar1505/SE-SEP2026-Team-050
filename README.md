@@ -76,6 +76,7 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 - **What the setup installs:** a Python 3.12 environment in `~/.venvs/se-sep2026-team-050`, the frontend packages for Linux, Mailpit, and a `backend/.env` that sends emails to Mailpit. It also upgrades and seeds the database. It needs no `sudo`.
 - **Log terminals:** `start.sh` opens one Windows Terminal window with a tab per server, showing its log as it happens (three console windows without Windows Terminal). Closing a tab leaves its server running. Running `start.sh` again reopens only the logs you closed.
 - **The servers keep running in the background** as systemd user services, and reload when you save a file, including from Windows. To check on them without the tabs, use `systemctl --user status se050-api se050-web mailpit`.
+- **Scheduled checks:** `start.sh` also starts an hourly timer that runs `flask run-checks`, which sends the reminders that are due, such as the one 24 hours before a session. Its output: `journalctl --user -u se050-checks`.
 - **Emails:** open http://localhost:8025 to read them and click their links, such as the sign-up verification link.
 - **Running `flask` or `pytest` yourself:** first activate the environment with `source ~/.venvs/se-sep2026-team-050/bin/activate`.
 - **If downloads time out,** WSL's DNS may be broken. Check with `getent hosts pypi.org`.

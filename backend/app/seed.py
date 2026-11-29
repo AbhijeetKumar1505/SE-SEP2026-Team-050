@@ -82,6 +82,7 @@ TIMING_WINDOWS_DATA = [
     ("reassignment_needed", 504, "Reassignment needed flag 7 days after inactive flag"),
     ("feedback_checkpoint", 336, "Feedback checkpoint interval every 14 days / 2 weeks"),
     ("feedback_overdue", 168, "Flag feedback overdue 7 days after checkpoint falls due"),
+    ("session_reminder", 24, "Remind both participants this many hours before a planned session"),
 ]
 
 
