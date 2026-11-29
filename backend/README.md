@@ -180,6 +180,27 @@ The view only reads what the scheduled checks stored: the flags in `monitoring_f
 - The mentorship stays active until IIC decides (US-18). The coordinator who assigned the mentor is notified, or every IIC user if no one did. The notice doesn't repeat what the reporter wrote.
 - The other participant isn't told. `case_open` in the mentorship view is true only for the person who raised the case.
 
+### Cases: IIC hears both sides and decides (US-18)
+
+All IIC only:
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/cases/<id>` | The case: what the reporter wrote and whether they are the `student` or the `mentor`, the other side once recorded, the mentorship's monitoring row, and the history of the case and the mentorship, newest first |
+| `PUT /api/cases/<id>/response` | Records the other participant's side, `text` of 1 to 1000 characters, after IIC speaks to them. The audit log notes that it was recorded, not what was said |
+| `POST /api/cases/<id>/decide` | Decides, with a `reason` of 10 to 500 characters |
+
+| `decision` | What happens |
+|---|---|
+| `no_change` | The mentorship continues |
+| `reassign` | IIC ends the mentorship (`end_by_iic` frees the capacity and resolves the flags), and the problem returns to the queue as *Reassignment needed*, with the reason |
+| `end_mentorship` | IIC ends the mentorship and closes the problem |
+| `remove_mentor` | Only for a concern, and only once the mentor's side is recorded. The mentor becomes `removed`, so `assignable_mentors()` never returns them again. Every mentorship and pending assignment of theirs ends, and those students return to the queue and are told IIC is finding them another mentor |
+
+- Both participants get a `case_decided` notice with the outcome and IIC's reason. The decision, coordinator and time are in the audit log (`decide_case`).
+- A decided case can't be changed (409). If the mentorship has already ended, only `no_change` and `remove_mentor` are allowed.
+- A concern on its own never removes a mentor; only a coordinator's `remove_mentor` decision does.
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:

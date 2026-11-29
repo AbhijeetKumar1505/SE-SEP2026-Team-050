@@ -15,8 +15,8 @@ from ..extensions import db
 from ..mentors.models import Mentor
 from ..mentors.services import assignable_mentors, pool_loads
 from ..mentorships.models import Mentorship
+from ..mentorships.services import end_by_iic
 from ..models import as_utc, utcnow
-from ..monitoring import flags
 from ..notifications import services as notifications
 from ..settings.services import timing_hours
 from .models import Problem
@@ -177,17 +177,11 @@ def close_problem(problem_id: int, reason: str, *, actor: User) -> Problem:
 
 def end_replaced_mentorship(mentorship: Mentorship, *, new_mentor: Mentor, actor: User) -> None:
     """End the mentorship a new assignment replaces, resolve its flags, and tell its mentor."""
-    now = utcnow()
-    mentorship.status = "ended_by_iic"
-    mentorship.ended_at = now
-    mentorship.end_reason = "IIC assigned a new mentor."
-    flags.resolve(mentorship, now=now)
-    audit.record(
-        "end_mentorship",
-        "mentorship",
-        mentorship.id,
-        actor=actor,
+    end_by_iic(
+        mentorship,
+        reason="IIC assigned a new mentor.",
         details=f"Ended because IIC asked {new_mentor.name} to mentor the student instead.",
+        actor=actor,
     )
     old_mentor = mentorship.mentor
     if old_mentor.user is not None:

@@ -406,6 +406,7 @@ components:
           example: change
           type: string
         decision:
+          description: no_change, reassign, end_mentorship, remove_mentor
           example: reassign
           nullable: true
           type: string
@@ -427,6 +428,7 @@ components:
           nullable: true
           type: string
         status:
+          description: under_review or decided
           example: under_review
           type: string
       required:
@@ -462,6 +464,117 @@ components:
       - case_type
       - details
       - mentorship_id
+      type: object
+    CaseDecision:
+      additionalProperties: false
+      properties:
+        decision:
+          description: 'no_change (the mentorship continues), reassign (the problem
+            returns to IIC''s queue), end_mentorship, or remove_mentor (concerns only:
+            ends all of the mentor''s mentorships)'
+          enum:
+          - no_change
+          - reassign
+          - end_mentorship
+          - remove_mentor
+          example: reassign
+          type: string
+        reason:
+          description: Why IIC decided this. Both participants are told it
+          example: Their schedules no longer overlap; a mentor in the same time zone
+            suits the student better.
+          maxLength: 500
+          minLength: 10
+          type: string
+      required:
+      - decision
+      - reason
+      type: object
+    CaseDetail:
+      additionalProperties: false
+      properties:
+        case_type:
+          example: change
+          type: string
+        decided_by:
+          description: The coordinator who decided
+          nullable: true
+          type: string
+        decision:
+          description: no_change, reassign, end_mentorship, remove_mentor
+          example: reassign
+          nullable: true
+          type: string
+        decision_reason:
+          nullable: true
+          type: string
+        details:
+          type: string
+        history:
+          description: The case's and the mentorship's audit entries, newest first
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+          type: array
+        id:
+          example: 3
+          type: integer
+        mentor:
+          example: Rahul Menon
+          type: string
+        mentorship:
+          allOf:
+          - $ref: '#/components/schemas/MonitoringRow'
+          description: The mentorship at a glance, as on the monitoring view
+        mentorship_id:
+          type: integer
+        opened_at:
+          format: date-time
+          type: string
+        other_party_response:
+          description: The other participant's side, as IIC recorded it after speaking
+            to them
+          nullable: true
+          type: string
+        reporter:
+          description: 'Who raised it: student or mentor'
+          example: student
+          type: string
+        resolved_at:
+          format: date-time
+          nullable: true
+          type: string
+        status:
+          description: under_review or decided
+          example: under_review
+          type: string
+        student:
+          example: Asha Verma
+          type: string
+      required:
+      - case_type
+      - details
+      - history
+      - id
+      - mentor
+      - mentorship
+      - mentorship_id
+      - opened_at
+      - reporter
+      - status
+      - student
+      type: object
+    CaseResponse:
+      additionalProperties: false
+      properties:
+        text:
+          description: What the other participant said, recorded by IIC
+          example: The mentor says they were travelling and offered to move the sessions
+            to weekends.
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+      - text
       type: object
     CloseProblem:
       additionalProperties: false
@@ -2547,6 +2660,152 @@ paths:
       - mentor
       x-user-stories:
       - US-07
+  /api/cases/{case_id}:
+    get:
+      description: 'What the reporter wrote, the other participant''s side once IIC
+        has recorded it, the mentorship
+
+        at a glance (as on the monitoring view), and the history of the case and the
+        mentorship, newest
+
+        first. After the decision: the decision, its reason, who decided and when.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Get a case
+      tags:
+      - cases
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-18
+    parameters:
+    - in: path
+      name: case_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+  /api/cases/{case_id}/decide:
+    parameters:
+    - in: path
+      name: case_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: "Every decision needs a reason of 10 to 500 characters. Both participants\
+        \ are told the outcome\nand the reason, and the decision, coordinator and\
+        \ time are in the audit log.\n\n- `no_change`: the mentorship continues.\n\
+        - `reassign`: IIC ends the mentorship and the problem returns to the top of\
+        \ the queue for a new\n  mentor (US-16).\n- `end_mentorship`: IIC ends the\
+        \ mentorship and closes the problem.\n- `remove_mentor`: only for a concern\
+        \ (`misconduct`), and only once the mentor's side is\n  recorded. The mentor\
+        \ is removed from the pool and is never recommended or assigned again;\n \
+        \ all of their mentorships and pending assignments end, and those students\
+        \ return to the queue.\n\n409 if the case is already decided, if `remove_mentor`\
+        \ does not meet those conditions, or if\nthe mentorship has already ended\
+        \ (then only `no_change` or `remove_mentor` remain)."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseDecision'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Decide a case
+      tags:
+      - cases
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-18
+      - US-07
+  /api/cases/{case_id}/response:
+    parameters:
+    - in: path
+      name: case_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    put:
+      description: 'IIC speaks to the other participant (the mentor, when the student
+        raised the case) and writes
+
+        down what they said, so the decision hears both sides. Saving again replaces
+        it. A decided case
+
+        gets 409.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseResponse'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Record the other participant's side
+      tags:
+      - cases
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-18
   /api/feedback:
     post:
       description: 'The student and the mentor each report progress separately: no
