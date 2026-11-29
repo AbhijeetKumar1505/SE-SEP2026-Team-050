@@ -62,8 +62,12 @@ TEMPLATES: dict[str, Template] = {
         subject="Your mentor has accepted your request",
         body="Hello {student_name}, {mentor_name} has accepted your request. Here are their preferred contact details.",
     ),
+    # Sent by the session_reminders check (C11, US-11), to each participant, once per planned time.
     "session_reminder": Template(
-        subject="Upcoming mentoring session in 24 hours",
-        body="Reminder: You have a scheduled mentoring session tomorrow.",
+        subject="Mentoring session with {other_name} on {date} at {time}",
+        body=(
+            "Hello {name}, this is a reminder of your mentoring session with {other_name} on {date} at {time}, "
+            "on {channel}.{meeting_link} If you cannot make it, cancel or move the session on the platform."
+        ),
     ),
 }

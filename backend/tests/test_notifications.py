@@ -147,7 +147,17 @@ def test_the_template_table_follows_the_code(app, student_user, greeting, monkey
 def test_seeded_templates_render(app, mentor_user, student_user):
     assert notifications.notify(mentor_user, "assignment_notice", mentor_name="Rahul").subject
     assert notifications.notify(student_user, "acceptance_notice", student_name="Asha", mentor_name="Rahul").body
-    assert notifications.notify(student_user, "session_reminder").status == QUEUED
+    reminder = notifications.notify(
+        student_user,
+        "session_reminder",
+        name="Asha",
+        other_name="Rahul",
+        date="02 Dec 2026",
+        time="18:00",
+        channel="Google Meet",
+        meeting_link="",
+    )
+    assert reminder.status == QUEUED
 
 
 # The notice endpoints

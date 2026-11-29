@@ -43,6 +43,7 @@ To change a setting, copy `.env.example` to `.env` and edit it. Local developmen
 | `flask db migrate -m "what changed"` | Generates a migration after a model change. Review it, then commit it with the model |
 | `flask create-user EMAIL --role ROLE` | Creates a verified account, such as the first IIC coordinator |
 | `flask seed-data` | Fills the database with sample users, mentors, problems, mentorships and IIC's roster. Safe to run again |
+| `flask run-checks` | Sends the reminders that are due and raises the flags that are due (see [Scheduled checks](#scheduled-checks)). Safe to run again |
 
 ## How the code is organised
 
@@ -245,6 +246,36 @@ db.session.commit()
 - **Never put conversation content** in an audit entry or a notification.
 
 In development, emails are written to the log instead of being sent. In tests, check them with `mail.record_messages()`; see `tests/test_notifications.py`.
+
+## Scheduled checks
+
+Reminders and escalations don't wait for a request: `flask run-checks` sends the ones that are due (C11, SCRUM-170). It runs every check in `app/monitoring/checks.py`, each in its own transaction, so a check that fails is rolled back and the others still run. The command exits with an error if any check failed.
+
+```bash
+flask run-checks                              # as of now
+flask run-checks --now "2026-12-05 09:00"     # as if it were that time (UTC), to demo a 72-hour escalation
+flask run-checks --only session_reminders     # one check
+```
+
+| Check | What it does | Window (C4, IIC can change it) |
+|---|---|---|
+| `session_reminders` | Emails both participants, and gives them a dashboard notice, before each planned session of an active mentorship (US-11). A moved session is reminded again | `session_reminder`, 24 hours |
+
+**Running it on a schedule.** Every reminder goes out once, so the scheduler can run the checks as often as it likes; every hour keeps the session reminders close to 24 hours ahead.
+
+- In WSL, `scripts/wsl/start.sh` starts an hourly systemd timer and `stop.sh` stops it. Its output: `journalctl --user -u se050-checks`.
+- On a Linux host, use cron (`crontab -e`), with the virtual environment's `flask`:
+
+  ```cron
+  0 * * * * cd /path/to/backend && /path/to/venv/bin/flask run-checks >> instance/checks.log 2>&1
+  ```
+
+**Adding a check.** Write a function in `app/monitoring/checks.py` that takes `now` and returns how many reminders or flags it sent or raised, and add it to `CHECKS`.
+
+- Use the `now` it is given, never the clock, so tests and `--now` can choose the time.
+- Read each window with `timing_hours("rule_name", default)`, so IIC can change it.
+- Send reminders with `send_once(kind, record_id, user, template_key, now=now, link=..., **values)` from `app/monitoring/reminders.py`. It records each reminder in `sent_reminder` and never sends the same one twice; pass `occurrence=` for reminders that repeat for the same record, such as each feedback checkpoint.
+- Test it by calling `run_checks(now=..., only=["your_check"])`; see `tests/test_checks.py`.
 
 ## Errors
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start the API, the web app and Mailpit inside WSL, and open one terminal per server that shows
 # its log live: three tabs in a Windows Terminal window, or three console windows without it.
+# Also starts an hourly timer that runs the scheduled checks (flask run-checks).
 #
 #   bash scripts/wsl/start.sh     stop everything with: bash scripts/wsl/stop.sh
 #
@@ -34,6 +35,13 @@ if ! systemctl --user is-active --quiet se050-web; then
     --setenv=PATH="$PATH" --setenv=VITE_POLL=1 \
     "$(command -v npm)" run dev
 fi
+if ! systemctl --user is-active --quiet se050-checks.timer; then
+  # The scheduled checks (C11): reminders and escalations, every hour. Running them again sends
+  # nothing twice. Their output: journalctl --user -u se050-checks
+  systemd-run --user --quiet --collect --unit=se050-checks --on-calendar=hourly \
+    --working-directory="$ROOT/backend" --setenv=PYTHONUNBUFFERED=1 \
+    "$VENV/bin/flask" run-checks
+fi
 
 # Log terminals
 open_log() {
@@ -56,8 +64,8 @@ open_log web "Web app (Vite)"
 open_log mail "Mailpit"
 
 echo
-for unit in se050-api se050-web mailpit; do
-  printf '%-10s %s\n' "$unit" "$(systemctl --user is-active "$unit" 2>/dev/null || true)"
+for unit in se050-api se050-web mailpit se050-checks.timer; do
+  printf '%-19s %s\n' "$unit" "$(systemctl --user is-active "$unit" 2>/dev/null || true)"
 done
 echo
 echo "API:      http://localhost:5000/api/health  (Swagger UI: http://localhost:5000/api/docs/swagger)"
