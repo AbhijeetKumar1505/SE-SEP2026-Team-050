@@ -6,18 +6,16 @@ The platform connects current IITM BS students with alumni and recent graduates 
 
 ## Current status
 
-Milestones 1 and 2 are submitted. Milestone 3 (Sprint 1) is in progress.
+Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 Dec 2026.
 
-- **Backend** ([backend](backend/README.md)): the Flask API foundation is in place:
-  - one module per component of the Milestone 2 design (C1 to C14);
-  - models and migrations for all 22 tables of the ER design;
-  - `flask seed-data` for sample data;
-  - login, logout and `GET /api/auth/me`, with role checks;
-  - the audit log and notifications (dashboard notices and emails) that the user stories record and send through;
-  - the OpenAPI document with Swagger UI;
-  - a pytest suite that CI runs on every pull request.
+- **Backend** ([backend](backend/README.md)):
+  - one module per component of the Milestone 2 design (C1 to C14), with models and migrations for the ER design;
+  - login, logout and role checks; the audit log; notifications as dashboard notices and emails;
+  - the Sprint 1 endpoints: student sign-up and email verification against the IIC roster, problems and the IIC queue, mentor recommendations and assignment, mentor activation, accepting or declining a mentorship, capacity requests, the mentorship tracker, and sessions;
+  - scheduled checks: `flask run-checks` runs every hour and sends the reminders that are due, such as the one 24 hours before a session;
+  - `flask seed-data` for sample data, the OpenAPI document with Swagger UI, and a pytest suite that CI runs on every pull request.
 
-  The endpoints for each user story are built in Sprints 1 and 2.
+  Sprint 2 adds the rest: monitoring and escalations, cases, settings, insights and the AI features.
 - **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up and email verification. Password reset and the Sprint 2 features (monitoring, cases, settings, insights and the AI features) still use an in-memory mock until their endpoints are built.
 
 ## Team
@@ -36,8 +34,8 @@ Milestones 1 and 2 are submitted. Milestone 3 (Sprint 1) is in progress.
 |---|---|---|---|---|
 | 1 | Identify user requirements | 25 Oct 2026 | Submitted | [docs/milestone-1](docs/milestone-1/README.md) |
 | 2 | Scheduling and design (submitted with `team-050-milestone-1-2.zip`) | 07 Nov 2026 | Submitted | [docs/milestone-2](docs/milestone-2/README.md) |
-| 3 | Sprint 1: API endpoints, test cases, user testing | 25 Nov 2026 (extended from 22 Nov) | In progress | |
-| 4 | Sprint 2: API endpoints, test cases, user testing | 06 Dec 2026 | Not started | |
+| 3 | Sprint 1: API endpoints, test cases, user testing | 25 Nov 2026 (extended from 22 Nov) | Submitted | [docs/milestone-3](docs/milestone-3/README.md) |
+| 4 | Sprint 2: API endpoints, test cases, user testing | 06 Dec 2026 | In progress | |
 | 5 | Final report and working prototype (submitted with `team-050-milestone-3-5.zip`) | 20 Dec 2026 | Not started | |
 
 ## Quick start
@@ -87,7 +85,7 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 |---|---|
 | [backend](backend/README.md) | Flask REST API, one module per component. Its README explains how to set it up, run it and test it, and how to add an endpoint |
 | [frontend](frontend/README.md) | React web client. Its README explains how to install and run it, and lists every page |
-| [docs](docs) | Report sources (Markdown) and the built PDFs for each milestone, plus the [topic-tag list](docs/topic-tags/01-topic-tags.md). Rebuild a PDF from `docs/` with `npm install`, then `npm run pdf` (Milestone 1) or `npm run pdf:m2` (Milestone 2) |
+| [docs](docs) | Report sources (Markdown) and the built PDFs for each milestone, plus the [topic-tag list](docs/topic-tags/01-topic-tags.md). Rebuild a PDF from `docs/` with `npm install`, then `npm run pdf` (Milestone 1), `npm run pdf:m2` (Milestone 2) or `npm run pdf:m3` (Milestone 3) |
 | [.github/workflows](.github/workflows/ci.yml) | Continuous integration (see below) |
 
 ## Tech stack
