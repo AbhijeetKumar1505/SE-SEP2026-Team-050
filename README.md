@@ -13,10 +13,12 @@ Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 De
   - login, logout and role checks; the audit log; notifications as dashboard notices and emails;
   - the Sprint 1 endpoints: student sign-up and email verification against the IIC roster, problems and the IIC queue, mentor recommendations and assignment, mentor activation, accepting or declining a mentorship, capacity requests, the mentorship tracker, and sessions;
   - scheduled checks: `flask run-checks` runs every hour and sends the reminders that are due, such as the one 24 hours before a session;
+  - the Sprint 2 escalation rules in those checks: reminders for unanswered assignments and missing first sessions, the *First session overdue*, *Inactive* and *Reassignment needed* flags, and handing a stalled problem back to IIC to reassign (US-21);
+  - IIC's monitoring view, `GET /api/monitoring`: every active mentorship with its sessions, latest progress and flags, the open cases, the timing windows and the last run of the checks (US-17);
   - `flask seed-data` for sample data, the OpenAPI document with Swagger UI, and a pytest suite that CI runs on every pull request.
 
-  Sprint 2 adds the rest: monitoring and escalations, cases, settings, insights and the AI features.
-- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up and email verification. Password reset and the Sprint 2 features (monitoring, cases, settings, insights and the AI features) still use an in-memory mock until their endpoints are built.
+  Still to come in Sprint 2: changing or ending a mentorship and the cases about it, settings, insights, password reset and the AI features.
+- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up and email verification. Password reset and the Sprint 2 pages (monitoring, cases, settings, insights and the AI features) still use an in-memory mock. The monitoring page moves to its new endpoint next (SCRUM-143), and the others as their endpoints are built.
 
 ## Team
 
@@ -74,7 +76,7 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 - **What the setup installs:** a Python 3.12 environment in `~/.venvs/se-sep2026-team-050`, the frontend packages for Linux, Mailpit, and a `backend/.env` that sends emails to Mailpit. It also upgrades and seeds the database. It needs no `sudo`.
 - **Log terminals:** `start.sh` opens one Windows Terminal window with a tab per server, showing its log as it happens (three console windows without Windows Terminal). Closing a tab leaves its server running. Running `start.sh` again reopens only the logs you closed.
 - **The servers keep running in the background** as systemd user services, and reload when you save a file, including from Windows. To check on them without the tabs, use `systemctl --user status se050-api se050-web mailpit`.
-- **Scheduled checks:** `start.sh` also starts an hourly timer that runs `flask run-checks`, which sends the reminders that are due, such as the one 24 hours before a session. Its output: `journalctl --user -u se050-checks`.
+- **Scheduled checks:** `start.sh` also starts an hourly timer that runs `flask run-checks`, which sends the reminders that are due, such as the one 24 hours before a session, and raises the escalation flags. Its output: `journalctl --user -u se050-checks`.
 - **Emails:** open http://localhost:8025 to read them and click their links, such as the sign-up verification link.
 - **Running `flask` or `pytest` yourself:** first activate the environment with `source ~/.venvs/se-sep2026-team-050/bin/activate`.
 - **If downloads time out,** WSL's DNS may be broken. Check with `getent hosts pypi.org`.
