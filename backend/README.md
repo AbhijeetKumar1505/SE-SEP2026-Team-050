@@ -260,6 +260,14 @@ flask run-checks --only session_reminders     # one check
 | Check | What it does | Window (C4, IIC can change it) |
 |---|---|---|
 | `session_reminders` | Emails both participants, and gives them a dashboard notice, before each planned session of an active mentorship (US-11). A moved session is reminded again | `session_reminder`, 24 hours |
+| `assignment_reminders` | Reminds the mentor once when an assignment has had no answer (US-21) | `assignment_reminder`, 48 hours after assignment |
+| `expire_assignments` | Expires an assignment with no answer: the mentor can no longer accept it and their capacity is freed. The problem goes to the top of IIC's queue as *Reassignment needed*, and the student, the mentor and the coordinator who assigned it are told (US-21) | `assignment_response`, 72 hours after assignment |
+| `first_session_reminders` | Reminds the student to reach out and the mentor to watch for contact, once, when no session has been held since acceptance (US-21) | `first_session_reminder`, 7 days after acceptance |
+| `first_session_overdue` | Flags *First session overdue*; a held session resolves the flag (US-21) | `first_session_overdue`, 10 days after acceptance |
+| `inactive_flags` | Flags *Inactive* when no session has been held recently, counting from acceptance if there is none; a new held session resolves the flag (US-17) | `session_inactive`, 14 days |
+| `reassign_inactive` | Still no session after the *Inactive* flag: flags *Reassignment needed* and returns the problem to IIC's queue. The student keeps the mentor until IIC assigns a new one, which ends the old mentorship (US-21) | `reassignment_needed`, 7 days after the *Inactive* flag |
+
+The escalation checks are in `app/monitoring/escalations.py`, and the flags are raised and resolved with `app/monitoring/flags.py`. Each flag is raised once, and raising and resolving are recorded in the audit log.
 
 **Running it on a schedule.** Every reminder goes out once, so the scheduler can run the checks as often as it likes; every hour keeps the session reminders close to 24 hours ahead.
 
@@ -275,7 +283,8 @@ flask run-checks --only session_reminders     # one check
 - Use the `now` it is given, never the clock, so tests and `--now` can choose the time.
 - Read each window with `timing_hours("rule_name", default)`, so IIC can change it.
 - Send reminders with `send_once(kind, record_id, user, template_key, now=now, link=..., **values)` from `app/monitoring/reminders.py`. It records each reminder in `sent_reminder` and never sends the same one twice; pass `occurrence=` for reminders that repeat for the same record, such as each feedback checkpoint.
-- Test it by calling `run_checks(now=..., only=["your_check"])`; see `tests/test_checks.py`.
+- Raise a flag on a mentorship with `flags.raise_flag(mentorship, flag_type, now=now, rule="rule_name")` from `app/monitoring/flags.py`, and resolve it with `flags.resolve(...)`.
+- Test it by calling `run_checks(now=..., only=["your_check"])`; see `tests/test_checks.py` and `tests/test_escalations.py`.
 
 ## Errors
 

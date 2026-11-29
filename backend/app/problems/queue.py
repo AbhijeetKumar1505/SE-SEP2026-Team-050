@@ -16,6 +16,7 @@ from ..mentors.models import Mentor
 from ..mentors.services import assignable_mentors, pool_loads
 from ..mentorships.models import Mentorship
 from ..models import as_utc, utcnow
+from ..monitoring import flags
 from ..notifications import services as notifications
 from ..settings.services import timing_hours
 from .models import Problem
@@ -93,16 +94,26 @@ def serialize(problem: Problem) -> dict:
 def assign_mentor(problem_id: int, mentor_id: int, *, actor: User) -> Problem:
     """IIC assigns a mentor (US-16). The mentor is asked to accept within the response window (US-09).
 
+    A problem handed back for reassignment while its mentorship is still active (the Inactive rule of
+    US-21) keeps its mentor until now: assigning the new mentor ends that mentorship.
+
     409 when the problem is not waiting for a mentor, the student already has one, the mentor
     cannot take students now, or the mentor is at capacity until they agree to an extra student.
     """
     problem = get_problem(problem_id)
     if problem.status not in ASSIGNABLE_STATUSES:
         abort(409, message="This problem is not waiting for a mentor.")
+    replaced = (
+        [m for m in problem.mentorships if m.status == "active"] if problem.status == "reassignment_needed" else []
+    )
     student_has_mentor = (
         db.session.query(Mentorship.id)
         .join(Problem, Problem.id == Mentorship.problem_id)
-        .filter(Problem.student_id == problem.student_id, Mentorship.status.in_(LIVE_MENTORSHIP))
+        .filter(
+            Problem.student_id == problem.student_id,
+            Mentorship.status.in_(LIVE_MENTORSHIP),
+            Mentorship.id.not_in([m.id for m in replaced]),
+        )
         .first()
     )
     if student_has_mentor is not None:
@@ -128,6 +139,8 @@ def assign_mentor(problem_id: int, mentor_id: int, *, actor: User) -> Problem:
     problem.close_reason = None
     db.session.flush()
     audit.record("assign_mentor", "mentorship", mentorship.id, actor=actor, details=f"Asked {mentor.name}.")
+    for old in replaced:
+        end_replaced_mentorship(old, new_mentor=mentor, actor=actor)
     notifications.notify(mentor.user, "assignment_notice", link="/mentor", mentor_name=mentor.name)
     notifications.notify(
         problem.student.user,
@@ -160,3 +173,28 @@ def close_problem(problem_id: int, reason: str, *, actor: User) -> Problem:
     )
     db.session.commit()
     return problem
+
+
+def end_replaced_mentorship(mentorship: Mentorship, *, new_mentor: Mentor, actor: User) -> None:
+    """End the mentorship a new assignment replaces, resolve its flags, and tell its mentor."""
+    now = utcnow()
+    mentorship.status = "ended_by_iic"
+    mentorship.ended_at = now
+    mentorship.end_reason = "IIC assigned a new mentor."
+    flags.resolve(mentorship, now=now)
+    audit.record(
+        "end_mentorship",
+        "mentorship",
+        mentorship.id,
+        actor=actor,
+        details=f"Ended because IIC asked {new_mentor.name} to mentor the student instead.",
+    )
+    old_mentor = mentorship.mentor
+    if old_mentor.user is not None:
+        notifications.notify(
+            old_mentor.user,
+            "mentorship_reassigned",
+            link="/mentor",
+            mentor_name=old_mentor.name,
+            student_name=mentorship.problem.student.name,
+        )

@@ -79,7 +79,7 @@ TIMING_WINDOWS_DATA = [
     ("first_session_reminder", 168, "Reminder to both participants after 7 days without a held session"),
     ("first_session_overdue", 240, "Flag first session overdue after 10 days without a session"),
     ("session_inactive", 336, "Flag mentorship inactive after 14 days without a held session"),
-    ("reassignment_needed", 504, "Reassignment needed flag 7 days after inactive flag"),
+    ("reassignment_needed", 168, "Reassignment needed flag 7 days after inactive flag"),
     ("feedback_checkpoint", 336, "Feedback checkpoint interval every 14 days / 2 weeks"),
     ("feedback_overdue", 168, "Flag feedback overdue 7 days after checkpoint falls due"),
     ("session_reminder", 24, "Remind both participants this many hours before a planned session"),
