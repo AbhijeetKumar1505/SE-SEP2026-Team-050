@@ -474,6 +474,27 @@ components:
       required:
       - reason
       type: object
+    DailyChecks:
+      additionalProperties: false
+      properties:
+        failed:
+          description: Checks that failed in that run
+          items:
+            type: string
+          type: array
+        last_run:
+          description: The time the latest full run of the checks ran as of (UTC)
+          format: date-time
+          nullable: true
+          type: string
+        reminders:
+          description: Reminders sent in the 24 hours up to that run
+          example: 3
+          type: integer
+      required:
+      - failed
+      - reminders
+      type: object
     Dashboard:
       additionalProperties: false
       properties:
@@ -1122,6 +1143,154 @@ components:
           type: string
       required:
       - goal
+      type: object
+    Monitoring:
+      additionalProperties: false
+      properties:
+        cases:
+          items:
+            $ref: '#/components/schemas/MonitoringCase'
+          type: array
+        daily_checks:
+          $ref: '#/components/schemas/DailyChecks'
+        rows:
+          items:
+            $ref: '#/components/schemas/MonitoringRow'
+          type: array
+        settings:
+          $ref: '#/components/schemas/MonitoringSettings'
+      required:
+      - cases
+      - daily_checks
+      - rows
+      - settings
+      type: object
+    MonitoringCase:
+      additionalProperties: false
+      properties:
+        case_type:
+          description: change, end or misconduct
+          example: change
+          type: string
+        id:
+          example: 2
+          type: integer
+        mentor:
+          example: Rahul Menon
+          type: string
+        mentorship_id:
+          example: 7
+          type: integer
+        opened_at:
+          format: date-time
+          type: string
+        status:
+          example: under_review
+          type: string
+        student:
+          example: Asha Verma
+          type: string
+      required:
+      - case_type
+      - id
+      - mentor
+      - mentorship_id
+      - opened_at
+      - status
+      - student
+      type: object
+    MonitoringRow:
+      additionalProperties: false
+      properties:
+        case_id:
+          description: The case open about it, if any
+          nullable: true
+          type: integer
+        comment:
+          description: The comment given with that feedback
+          nullable: true
+          type: string
+        confirmed:
+          description: Held sessions the other participant confirmed
+          example: 2
+          type: integer
+        flags:
+          description: 'Active flags: reassignment_needed, first_session_overdue,
+            inactive or feedback_overdue'
+          example:
+          - inactive
+          items:
+            type: string
+          type: array
+        id:
+          description: The mentorship
+          example: 7
+          type: integer
+        last_session:
+          description: The latest held session (UTC)
+          format: date-time
+          nullable: true
+          type: string
+        logged:
+          description: Held sessions
+          example: 3
+          type: integer
+        mentor:
+          example: Rahul Menon
+          type: string
+        progress:
+          description: 'Latest progress feedback: no_progress, some_progress or goal_met'
+          example: some_progress
+          nullable: true
+          type: string
+        started_at:
+          description: When the mentor accepted (UTC)
+          format: date-time
+          type: string
+        student:
+          example: Asha Verma
+          type: string
+      required:
+      - confirmed
+      - flags
+      - id
+      - logged
+      - mentor
+      - started_at
+      - student
+      type: object
+    MonitoringSettings:
+      additionalProperties: false
+      properties:
+        accept_hours:
+          description: The assignment_response window, in hours
+          type: number
+        feedback_days:
+          description: The feedback_checkpoint window, in days
+          type: number
+        feedback_overdue_days:
+          description: The feedback_overdue window, in days
+          type: number
+        first_session_days:
+          description: The first_session_overdue window, in days
+          type: number
+        inactive_days:
+          description: The session_inactive window, in days
+          type: number
+        reassign_days:
+          description: The reassignment_needed window, in days
+          type: number
+        reminder_hours:
+          description: The assignment_reminder window, in hours
+          type: number
+      required:
+      - accept_hours
+      - feedback_days
+      - feedback_overdue_days
+      - first_session_days
+      - inactive_days
+      - reassign_days
+      - reminder_hours
       type: object
     MyMentorship:
       additionalProperties: false
@@ -3346,6 +3515,64 @@ paths:
       - mentor
       x-user-stories:
       - US-06
+  /api/monitoring:
+    get:
+      description: 'Every active mentorship with its student, mentor, start date,
+        held and confirmed sessions, last
+
+        session date, latest progress feedback and active flags. Flagged mentorships
+        come first. The flags
+
+        are raised by the scheduled checks: *Inactive* after a time without a held
+        session (US-17), and
+
+        *First session overdue* and *Reassignment needed* from the escalation rules
+        (US-21).
+
+
+        Also: the cases waiting for IIC''s decision, the timing windows the flags
+        use, and when the checks
+
+        last ran. Sessions'' private notes and conversation content never appear.'
+      parameters:
+      - description: 'Only mentorships with this active flag: reassignment_needed,
+          first_session_overdue, inactive or feedback_overdue'
+        in: query
+        name: flag
+        required: false
+        schema:
+          enum:
+          - reassignment_needed
+          - first_session_overdue
+          - inactive
+          - feedback_overdue
+          example: inactive
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoring'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: IIC's monitoring view
+      tags:
+      - monitoring
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-17
+      - US-21
   /api/notifications:
     get:
       description: 'The logged-in user''s dashboard notices, newest first: assignments,

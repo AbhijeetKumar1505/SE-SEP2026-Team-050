@@ -6,7 +6,8 @@
     run_checks(now=datetime(2026, 12, 5, 9, 0, tzinfo=UTC), only=["session_reminders"])
 
 Each check's changes are committed as soon as it finishes, which also sends its emails. A check that
-fails is rolled back and logged, and the others still run.
+fails is rolled back and logged, and the others still run. A run of every check is recorded in
+CHECK_RUN, for the monitoring view's "Last daily check".
 """
 
 from collections.abc import Iterable
@@ -18,6 +19,7 @@ from flask import current_app
 from ..extensions import db
 from ..models import as_utc, utcnow
 from . import checks
+from .models import CheckRun
 
 
 @dataclass(frozen=True)
@@ -53,4 +55,8 @@ def run_checks(now: datetime | None = None, only: Iterable[str] | None = None) -
         else:
             current_app.logger.info("The %s check as of %s: %d", name, now.isoformat(timespec="minutes"), count)
             outcomes.append(Outcome(name, count))
+    if not only:
+        failed = [outcome.check for outcome in outcomes if not outcome.ok]
+        db.session.add(CheckRun(ran_at=now, count=sum(o.count for o in outcomes), failed=", ".join(failed) or None))
+        db.session.commit()
     return outcomes
