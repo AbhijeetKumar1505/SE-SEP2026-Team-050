@@ -1,4 +1,4 @@
-"""C11 tables: MONITORING_FLAG and SENT_REMINDER."""
+"""C11 tables: MONITORING_FLAG, SENT_REMINDER and CHECK_RUN."""
 
 from ..extensions import db
 from ..models import utcnow
@@ -48,3 +48,21 @@ class SentReminder(db.Model):
 
     def __repr__(self) -> str:
         return f"<SentReminder {self.kind} subject={self.subject_id} to={self.recipient_user_id}>"
+
+
+class CheckRun(db.Model):
+    """A full run of the scheduled checks, for IIC's "Last daily check" on the monitoring view (US-17).
+
+    `flask run-checks --only ...` runs some checks only, and is not recorded.
+    """
+
+    __tablename__ = "check_run"
+
+    id = db.Column(db.Integer, primary_key=True)
+    ran_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)  # the time the checks ran as of
+    finished_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    count = db.Column(db.Integer, nullable=False, default=0)  # reminders sent and flags raised
+    failed = db.Column(db.String(255))  # the checks that failed, comma-separated
+
+    def __repr__(self) -> str:
+        return f"<CheckRun {self.id} ran_at={self.ran_at} count={self.count}>"

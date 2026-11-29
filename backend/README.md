@@ -149,6 +149,21 @@ All IIC only:
 
 Assigning returns 409 in these cases: the problem isn't waiting for a mentor; the student already has a mentor or a pending assignment; the mentor isn't in `assignable_mentors()`; or the mentor is at capacity. Each mentorship records who assigned it (`assigned_by_user_id`).
 
+One exception: a problem the escalation checks handed back as *Reassignment needed* while its mentorship was still active (no session for too long, US-21) can be given a new mentor. The new assignment ends the old mentorship (*Ended by IIC*), resolves its flags and tells the old mentor.
+
+### IIC's monitoring view (US-17)
+
+`GET /api/monitoring`, IIC only, returns four parts:
+
+| Part | What it holds |
+|---|---|
+| `rows` | Every active mentorship: student, mentor, start date, held and confirmed sessions, last session date, latest progress feedback with its comment, active flags, and the open case if there is one. Flagged rows come first. `?flag=inactive` (or `reassignment_needed`, `first_session_overdue`, `feedback_overdue`) keeps only the rows with that flag |
+| `cases` | Cases waiting for IIC's decision, oldest first |
+| `settings` | The timing windows behind the flags, as IIC has set them, such as `inactive_days` |
+| `daily_checks` | When the checks last ran in full (`last_run`), the reminders sent in the 24 hours up to then, and any check that failed |
+
+The view only reads what the scheduled checks stored: the flags in `monitoring_flag` and each full run in `check_run`. It never shows a session's private note or what was discussed.
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:
@@ -269,7 +284,7 @@ flask run-checks --only session_reminders     # one check
 
 The escalation checks are in `app/monitoring/escalations.py`, and the flags are raised and resolved with `app/monitoring/flags.py`. Each flag is raised once, and raising and resolving are recorded in the audit log.
 
-**Running it on a schedule.** Every reminder goes out once, so the scheduler can run the checks as often as it likes; every hour keeps the session reminders close to 24 hours ahead.
+**Running it on a schedule.** Every reminder goes out once, so the scheduler can run the checks as often as it likes; every hour keeps the session reminders close to 24 hours ahead. Each run of every check is recorded in `check_run`, which the monitoring view shows as the last daily check; runs with `--only` are not.
 
 - In WSL, `scripts/wsl/start.sh` starts an hourly systemd timer and `stop.sh` stops it. Its output: `journalctl --user -u se050-checks`.
 - On a Linux host, use cron (`crontab -e`), with the virtual environment's `flask`:

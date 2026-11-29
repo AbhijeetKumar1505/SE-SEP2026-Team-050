@@ -53,11 +53,13 @@ def _mentorships(status: str) -> list[Mentorship]:
     return db.session.query(Mentorship).filter_by(status=status).order_by(Mentorship.id).all()
 
 
-def _accepted_at(mentorship: Mentorship) -> datetime:
+def accepted_at(mentorship: Mentorship) -> datetime:
+    """When the mentor accepted: the mentorship's start (the assignment time for older records)."""
     return as_utc(mentorship.answered_at or mentorship.assigned_at)
 
 
-def _last_held(mentorship: Mentorship) -> datetime | None:
+def last_held_at(mentorship: Mentorship) -> datetime | None:
+    """When the latest held session took place, or None before the first one."""
     held = [as_utc(s.held_at or s.planned_at or s.created_at) for s in mentorship.sessions if s.status == "held"]
     return max(held, default=None)
 
@@ -158,8 +160,8 @@ def first_session_reminders(now: datetime) -> int:
     after = _hours("first_session_reminder", FIRST_SESSION_REMINDER_HOURS)
     sent = 0
     for mentorship in _mentorships("active"):
-        accepted = _accepted_at(mentorship)
-        if _last_held(mentorship) is not None or now - accepted < after:
+        accepted = accepted_at(mentorship)
+        if last_held_at(mentorship) is not None or now - accepted < after:
             continue
         student, mentor = mentorship.problem.student, mentorship.mentor
         details = {"student_name": student.name, "mentor_name": mentor.name, "days": (now - accepted).days}
@@ -180,10 +182,10 @@ def first_session_overdue(now: datetime) -> int:
     after = _hours("first_session_overdue", FIRST_SESSION_OVERDUE_HOURS)
     raised = 0
     for mentorship in _mentorships("active"):
-        if _last_held(mentorship) is not None:
+        if last_held_at(mentorship) is not None:
             flags.resolve(mentorship, flags.FIRST_SESSION_OVERDUE, now=now)
             continue
-        waited = now - _accepted_at(mentorship)
+        waited = now - accepted_at(mentorship)
         if waited >= after:
             raised += flags.raise_flag(
                 mentorship,
@@ -200,7 +202,7 @@ def inactive_flags(now: datetime) -> int:
     after = _hours("session_inactive", INACTIVE_HOURS)
     raised = 0
     for mentorship in _mentorships("active"):
-        quiet = now - (_last_held(mentorship) or _accepted_at(mentorship))
+        quiet = now - (last_held_at(mentorship) or accepted_at(mentorship))
         if quiet < after:
             flags.resolve(mentorship, flags.INACTIVE, now=now)
             continue
@@ -223,7 +225,7 @@ def reassign_inactive(now: datetime) -> int:
         inactive = flags.active_flag(mentorship, flags.INACTIVE)
         if inactive is None or now - as_utc(inactive.raised_at) < grace:
             continue
-        quiet = now - (_last_held(mentorship) or _accepted_at(mentorship))
+        quiet = now - (last_held_at(mentorship) or accepted_at(mentorship))
         if quiet < inactive_after or mentorship.problem.status != "mentor_assigned":
             continue  # a session was held after all, or IIC is already dealing with the problem
         mentor, student = mentorship.mentor, mentorship.problem.student
