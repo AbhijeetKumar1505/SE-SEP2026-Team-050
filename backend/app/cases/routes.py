@@ -18,11 +18,15 @@ blp = ApiBlueprint(
 @blp.arguments(CaseCreateSchema)
 @blp.response(201, CaseSchema)
 def open_case(values):
-    """Ask IIC to change or end a mentorship
+    """Ask IIC to change or end a mentorship, or raise a concern
 
-    The student (or the mentor) explains what happened. IIC reviews it and decides; the other
-    participant is not told until then. Only one case per mentorship can be open at a time, so a
-    second one gets 409.
+    The student asks for a different mentor (`change`) or to end the mentorship (`end`); either
+    participant can raise a concern (`misconduct`). They tell IIC what happened in 30 to 500
+    characters. IIC is notified, reviews the case and decides (US-18). The mentorship stays active
+    until then, and the other participant is not told.
+
+    A mentor asking to change or end gets 403: a mentor ends the mentorship themselves, with a
+    reason. A mentorship that is not active, or that already has a case with IIC, gets 409.
     """
     case = services.open_case(values["mentorship_id"], values, user=get_current_user())
     return services.serialize_case(case)

@@ -130,4 +130,12 @@ TEMPLATES: dict[str, Template] = {
             "ended. Thank you for your time."
         ),
     ),
+    # US-07 / US-18: a change, end or concern case for IIC. What the reporter wrote stays on the case page.
+    "case_opened": Template(
+        subject="New case: {student_name} and {mentor_name}",
+        body=(
+            "{reporter_name} has {request} in the mentorship between {student_name} and {mentor_name}. The "
+            "mentorship stays active until you decide. Open the case to read it and hear the other side."
+        ),
+    ),
 }

@@ -39,7 +39,9 @@ class MentorshipSchema(Schema):
         required=True,
         metadata={"description": "When the student's next progress feedback is due", "example": "2026-11-30"},
     )
-    case_open = fields.Boolean(required=True, metadata={"description": "True while IIC is reviewing a case"})
+    case_open = fields.Boolean(
+        required=True, metadata={"description": "True while IIC is reviewing a case that you raised"}
+    )
     topics = fields.List(fields.String(), required=True, metadata={"description": "The problem's topic tags"})
     mentor = fields.Nested(MentorSummarySchema, required=True)
     sessions = fields.Nested(SessionSchema, many=True, required=True)

@@ -23,11 +23,9 @@ new one, which ends the old mentorship (problems/queue.assign_mentor).
 import math
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
-
 from ..audit import services as audit
-from ..auth.models import IIC, Role, User, user_role
 from ..extensions import db
+from ..mentorships.access import coordinators
 from ..mentorships.models import Mentorship
 from ..models import as_utc
 from ..notifications import services as notifications
@@ -64,14 +62,6 @@ def last_held_at(mentorship: Mentorship) -> datetime | None:
     return max(held, default=None)
 
 
-def _coordinators(mentorship: Mentorship) -> list[User]:
-    """Who hears about a reassignment: the coordinator who assigned the mentor, or else every IIC user."""
-    if mentorship.assigned_by is not None:
-        return [mentorship.assigned_by]
-    iic = select(user_role.c.user_id).join(Role, Role.id == user_role.c.role_id).where(Role.name == IIC)
-    return db.session.query(User).filter(User.id.in_(iic)).order_by(User.id).all()
-
-
 def _needs_reassignment(mentorship: Mentorship, *, reason: str, student_reason: str) -> None:
     """Put the problem back at the top of IIC's queue, and tell the student and IIC (US-21)."""
     problem: Problem = mentorship.problem
@@ -87,7 +77,7 @@ def _needs_reassignment(mentorship: Mentorship, *, reason: str, student_reason: 
             title=problem.title,
             reason=student_reason,
         )
-    for coordinator in _coordinators(mentorship):
+    for coordinator in coordinators(mentorship):
         notifications.notify(
             coordinator,
             "reassignment_needed",
