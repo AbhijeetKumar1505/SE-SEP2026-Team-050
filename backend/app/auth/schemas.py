@@ -69,6 +69,15 @@ class EmailSchema(Schema):
         return data
 
 
+class NewPasswordSchema(Schema):
+    password = fields.String(
+        required=True,
+        load_only=True,
+        validate=validate.Length(min=MIN_PASSWORD_LENGTH, max=128),
+        metadata={"description": f"At least {MIN_PASSWORD_LENGTH} characters", "example": "a-new-strong-password"},
+    )
+
+
 class VerifyEmailSchema(Schema):
     token = fields.String(
         required=True,

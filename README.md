@@ -17,8 +17,8 @@ Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 De
   - IIC's monitoring view, `GET /api/monitoring`: every active mentorship with its sessions, latest progress and flags, the open cases, the timing windows and the last run of the checks (US-17);
   - `flask seed-data` for sample data, the OpenAPI document with Swagger UI, and a pytest suite that CI runs on every pull request.
 
-  Still to come in Sprint 2: changing or ending a mentorship and the cases about it, settings, insights, password reset and the AI features.
-- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up and email verification. Password reset and the Sprint 2 pages (monitoring, cases, settings, insights and the AI features) still use an in-memory mock. The monitoring page moves to its new endpoint next (SCRUM-143), and the others as their endpoints are built.
+  Still to come in Sprint 2: changing or ending a mentorship and the cases about it, settings, insights and the AI features.
+- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up, email verification and password reset. The Sprint 2 pages (monitoring, cases, settings, insights and the AI features) still use an in-memory mock. The monitoring page moves to its new endpoint next (SCRUM-143), and the others as their endpoints are built.
 
 ## Team
 

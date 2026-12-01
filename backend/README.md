@@ -90,6 +90,11 @@ Students create their own accounts. Mentors are activated by IIC instead (US-14)
 2. **`POST /api/auth/verify-email`** with the `token` from the link. This activates the account and returns a login token, like `POST /api/auth/login`. An unknown or replaced link gets 404, a used one 409, and an expired one 410.
 3. **`POST /api/auth/resend-verification`** with `email` sends a new link. It always answers 204, so it doesn't reveal who has signed up.
 
+**Password reset (SCRUM-172).** Any account that can log in (a verified student, an activated mentor, IIC or leadership):
+
+1. **`POST /api/auth/password-reset`** with `email` emails a link that works once, for one hour. It always answers 204. Asking again replaces the link, and accounts that can't log in yet get nothing (they use their sign-up or activation link).
+2. **`POST /api/auth/password-reset/<token>`** with the new `password` (at least 8 characters) sets it and answers 204. An unknown or replaced link gets 404, and a used or expired one 410. The owner is emailed that the password changed, and the reset is in the audit log. Tokens already issued stay valid until they expire (8 hours).
+
 Only a SHA-256 hash of each link's token is stored. In development the email, with its link, is written to the Flask log. `flask seed-data` puts three students on the roster who haven't signed up yet, to try it with: `23F1002345`, `23F1002346` and `24F1000101`, each with the email `<roll number>@ds.study.iitm.ac.in`.
 
 ### IIC's roster (US-15)
