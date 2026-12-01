@@ -13,6 +13,7 @@ from ..auth.models import User
 from ..extensions import db
 from ..feedback.models import Feedback
 from ..models import utcnow
+from ..monitoring import flags
 from ..problems.models import Problem
 from ..sessions.services import serialize_session
 from ..settings.services import timing_hours
@@ -31,6 +32,19 @@ def active_mentorship_for(student_id: int) -> Mentorship | None:
         .order_by(Mentorship.assigned_at.desc(), Mentorship.id.desc())
         .first()
     )
+
+
+def end_by_iic(mentorship: Mentorship, *, reason: str, details: str, actor: User) -> None:
+    """IIC ends a mentorship: it frees the mentor's capacity, resolves its flags and is logged.
+
+    `reason` is kept on the mentorship; `details` goes in the audit log. The caller tells people.
+    """
+    now = utcnow()
+    mentorship.status = "ended_by_iic"
+    mentorship.ended_at = now
+    mentorship.end_reason = reason
+    flags.resolve(mentorship, now=now)
+    audit.record("end_mentorship", "mentorship", mentorship.id, actor=actor, details=details)
 
 
 def get_participant_mentorship(mentorship_id: int, *, user: User) -> Mentorship:

@@ -138,4 +138,12 @@ TEMPLATES: dict[str, Template] = {
             "mentorship stays active until you decide. Open the case to read it and hear the other side."
         ),
     ),
+    # US-18: both participants hear IIC's decision and its reason.
+    "case_decided": Template(
+        subject="IIC's decision about your mentorship",
+        body=(
+            "Hello {name}, IIC has looked into the case about the mentorship between {student_name} and "
+            "{mentor_name}. {outcome} IIC's reason: {reason}"
+        ),
+    ),
 }
