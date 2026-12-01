@@ -233,6 +233,20 @@ All IIC only. The topic tags are at `/api/settings/tags`.
 - The checks read the windows through `timing_hours()`, so a change applies from their next run.
 - The default capacity applies to mentors added from then on; current mentors keep theirs.
 
+### Programme insights (US-19)
+
+`GET /api/insights?range=3m` (also `6m` and `12m`) is for leadership and IIC. `GET /api/insights/export?range=3m` returns the same report as a CSV file. Both give aggregates only, never a name, an email or a problem's text.
+
+| Figure | How it is counted |
+|---|---|
+| `problems_submitted`, `change_pct` | Problems submitted in the range, and the change on the previous period of the same length (`null` if that period had none) |
+| `median_days_to_assignment` | For problems submitted in the range: from submission to IIC's first assignment (`null` if none was assigned) |
+| `still_unassigned` | Problems from the range that are *Submitted*, *Under review* or *Reassignment needed* |
+| `active_mentorships` | Active now |
+| `topics` | Per topic tag: problems from the range, mentors available now (`assignable_mentors()` with that expertise), and those problems still unassigned. Most demand first |
+| `outcomes` | Mentorships that ended in the range (by the mentor or IIC), by their latest progress feedback: `goal_met`, `some_progress`, `no_progress`, or `no_feedback` |
+| `ratio_threshold` | 3: the page flags a topic when it has this many problems per available mentor |
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:

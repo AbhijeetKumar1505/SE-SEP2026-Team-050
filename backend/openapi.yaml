@@ -870,6 +870,61 @@ components:
       - course_count
       - level
       type: object
+    Insights:
+      additionalProperties: false
+      properties:
+        active_mentorships:
+          description: As of now
+          type: integer
+        as_of:
+          description: 'End of the range: now (UTC)'
+          format: date-time
+          type: string
+        change_pct:
+          description: Change on the previous period of the same length; null if it
+            had none
+          nullable: true
+          type: integer
+        median_days_to_assignment:
+          description: From submission to IIC's first assignment; null if none was
+            assigned
+          example: 2.4
+          nullable: true
+          type: number
+        outcomes:
+          $ref: '#/components/schemas/Outcomes'
+        problems_submitted:
+          example: 42
+          type: integer
+        range:
+          example: 3m
+          type: string
+        ratio_threshold:
+          description: Problems per available mentor at which a topic's demand outstrips
+            supply
+          type: integer
+        start:
+          description: Start of the range (UTC)
+          format: date-time
+          type: string
+        still_unassigned:
+          description: Problems submitted in the range
+          type: integer
+        topics:
+          items:
+            $ref: '#/components/schemas/TopicInsight'
+          type: array
+      required:
+      - active_mentorships
+      - as_of
+      - outcomes
+      - problems_submitted
+      - range
+      - ratio_threshold
+      - start
+      - still_unassigned
+      - topics
+      type: object
     Login:
       additionalProperties: false
       properties:
@@ -1486,6 +1541,28 @@ components:
       - link
       - read
       - subject
+      type: object
+    Outcomes:
+      additionalProperties: false
+      properties:
+        ended:
+          description: Mentorships that ended in the range
+          type: integer
+        goal_met:
+          type: integer
+        no_feedback:
+          description: Ended without any progress feedback
+          type: integer
+        no_progress:
+          type: integer
+        some_progress:
+          type: integer
+      required:
+      - ended
+      - goal_met
+      - no_feedback
+      - no_progress
+      - some_progress
       type: object
     PaginationMetadata:
       additionalProperties: false
@@ -2370,6 +2447,32 @@ components:
       - token_type
       - user
       type: object
+    TopicInsight:
+      additionalProperties: false
+      properties:
+        id:
+          description: The topic tag
+          example: 4
+          type: integer
+        mentors:
+          description: Mentors with this expertise available now
+          type: integer
+        problems:
+          description: Problems submitted in the range
+          type: integer
+        topic:
+          example: Data engineering
+          type: string
+        unassigned:
+          description: Of those problems, still without a mentor
+          type: integer
+      required:
+      - id
+      - mentors
+      - problems
+      - topic
+      - unassigned
+      type: object
     User:
       additionalProperties: false
       properties:
@@ -3066,6 +3169,104 @@ paths:
       summary: Report that the API is running
       tags:
       - system
+  /api/insights:
+    get:
+      description: 'For the last 3, 6 or 12 months (`range`):
+
+        - **Demand:** problems submitted, with the change on the previous period of
+        the same length.
+
+        - **Supply:** mentors available now for each topic.
+
+        - **Time to assignment:** the median from submission to IIC''s first assignment.
+
+        - **Still unassigned:** problems from the range without a mentor.
+
+        - **Active mentorships:** as of now.
+
+        - **Outcomes:** mentorships that ended in the range, counted by their latest
+        progress feedback.
+
+
+        Aggregates only: no names, contact details or problem text.'
+      parameters:
+      - description: 'The last 3, 6 or 12 months: 3m, 6m or 12m'
+        in: query
+        name: range
+        required: false
+        schema:
+          default: 3m
+          enum:
+          - 3m
+          - 6m
+          - 12m
+          example: 3m
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insights'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Programme insights
+      tags:
+      - insights
+      x-roles:
+      - leadership
+      - iic
+      x-user-stories:
+      - US-19
+  /api/insights/export:
+    get:
+      description: 'The same figures as the report, as a CSV file: one row per topic
+        (problems submitted, mentors
+
+        available, still unassigned), then the totals and outcomes. Aggregates only.'
+      parameters:
+      - description: 'The last 3, 6 or 12 months: 3m, 6m or 12m'
+        in: query
+        name: range
+        required: false
+        schema:
+          default: 3m
+          enum:
+          - 3m
+          - 6m
+          - 12m
+          example: 3m
+          type: string
+      responses:
+        '200':
+          description: 'The report as CSV: a row per topic, then the totals'
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Download the insights as CSV
+      tags:
+      - insights
+      x-roles:
+      - leadership
+      - iic
+      x-user-stories:
+      - US-19
   /api/matching/problems/{problem_id}/eligible-mentors:
     get:
       description: 'All verified, activated and available mentors below their capacity,
