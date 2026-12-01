@@ -27,6 +27,22 @@ TEMPLATES: dict[str, Template] = {
             "The link works for {hours} hours. If you did not sign up, you can ignore this email."
         ),
     ),
+    # Email only (send_email): password reset (SCRUM-172). The reset link works for one hour, once.
+    "password_reset": Template(
+        subject="Reset your IITM BS Mentoring password",
+        body=(
+            "Hello {name}, we received a request to reset your password. Open the link below to choose a new "
+            "one. It works once, for one hour. If you did not ask for this, ignore this email: your password "
+            "stays the same."
+        ),
+    ),
+    "password_changed": Template(
+        subject="Your IITM BS Mentoring password was changed",
+        body=(
+            "Hello {name}, the password for your account was just changed with a reset link. If this was not "
+            "you, reset it again now with the link below, and tell IIC."
+        ),
+    ),
     # Email only (send_email): the mentor has no password until they use the link (US-14).
     "mentor_activation": Template(
         subject="Activate your IITM BS Mentoring account",

@@ -15,7 +15,7 @@ from ..notifications.services import send_email
 from ..settings.services import approved_domain
 from ..students import services as roster
 from ..students.models import Student
-from .models import ACTIVATE_MENTOR, ROLES, STUDENT, VERIFY_EMAIL, EmailVerification, Role, User
+from .models import ACTIVATE_MENTOR, RESET_PASSWORD, ROLES, STUDENT, VERIFY_EMAIL, EmailVerification, Role, User
 
 MIN_PASSWORD_LENGTH = 8
 WRONG_LOGIN = "Email or password is incorrect."
@@ -216,6 +216,49 @@ def activate_mentor(token: str, password: str) -> User:
     audit.record(
         "activate_mentor", "mentor", user.mentor_profile.id, actor=user, details="Mentor activated their account."
     )
+    db.session.commit()
+    return user
+
+
+# Password reset (SCRUM-172). A one-hour link by email, which works once.
+
+RESET_HOURS = 1
+RESET_USED = "This link has already been used. Ask for a new one if you need to."
+
+
+def request_password_reset(email: str) -> None:
+    """Email a reset link to an account that can log in; otherwise do nothing.
+
+    The caller always gets the same answer, so it does not reveal which emails have accounts. Asking
+    again replaces the previous link. Accounts that cannot log in yet use their sign-up or activation
+    link instead.
+    """
+    user = db.session.query(User).filter_by(email=normalize_email(email)).one_or_none()
+    if user is None or user.password_hash is None or user.email_verified_at is None:
+        return
+    token = _new_link(user, RESET_PASSWORD, timedelta(hours=RESET_HOURS))
+    send_email(user.email, "password_reset", link=f"/reset-password/{token}", name=display_name(user))
+    db.session.commit()
+
+
+def reset_password(token: str, password: str) -> User:
+    """Set a new password from a reset link: 404 if unknown or replaced, 410 if used or expired.
+
+    The account owner is emailed that the password changed, in case it was not them.
+    """
+    link = _find_link(token, RESET_PASSWORD)
+    if link is None:
+        abort(404, message=LINK_INVALID)
+    if link.used_at is not None:
+        abort(410, message=RESET_USED)
+    now = utcnow()
+    if as_utc(link.expires_at) <= now:
+        abort(410, message=LINK_EXPIRED)
+    user = link.user
+    link.used_at = now
+    user.password_hash = generate_password_hash(password)
+    audit.record("reset_password", "user", user.id, actor=user, details="Password reset from an emailed link.")
+    send_email(user.email, "password_changed", link="/forgot-password", name=display_name(user))
     db.session.commit()
     return user
 

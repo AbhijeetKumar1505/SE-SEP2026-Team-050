@@ -8,7 +8,7 @@ Pages get their data through `src/api/`, which calls the Flask REST API for ever
 
 | Calls the API | Still uses the in-memory mock (`src/api/mock/`) |
 |---|---|
-| Login, logout, sign-up, email verification and the notification bell | Password reset |
+| Login, logout, sign-up, email verification, password reset and the notification bell | |
 | Student profile, problem, status, mentorship workspace | Monitoring, mentorship review and cases (IIC) |
 | Mentor dashboard, assignments, profile and availability, activation | Domain and timing settings (IIC) |
 | IIC problem queue, review, recommendations, assignment and closing | Leadership insights |
@@ -65,7 +65,7 @@ These are the accounts `flask seed-data` creates in the backend. All use the pas
 | IIC | deepa.iic@ds.study.iitm.ac.in |
 | Leadership | leadership@ds.study.iitm.ac.in |
 
-Sign-up creates a real account in the backend. The password-reset pages still use the mock until their endpoint exists (SCRUM-172), so a reset there does not change the backend account.
+Sign-up creates a real account in the backend. *Forgot password?* emails a reset link that works once, for one hour; in development it arrives in Mailpit (http://localhost:8025).
 
 ### Pages
 

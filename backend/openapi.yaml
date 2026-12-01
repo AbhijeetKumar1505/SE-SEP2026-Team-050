@@ -1441,6 +1441,19 @@ components:
             type: object
           - $ref: '#/components/schemas/Mentorship'
       type: object
+    NewPassword:
+      additionalProperties: false
+      properties:
+        password:
+          description: At least 8 characters
+          example: a-new-strong-password
+          maxLength: 128
+          minLength: 8
+          type: string
+          writeOnly: true
+      required:
+      - password
+      type: object
     Notification:
       additionalProperties: false
       properties:
@@ -2624,6 +2637,74 @@ paths:
       x-user-stories:
       - US-01
       - US-14
+  /api/auth/password-reset:
+    post:
+      description: 'Emails a link to reset the password if an account that can log
+        in uses this email. The link works
+
+        once, for one hour, and asking again replaces it. The response is the same
+        whether or not an
+
+        account exists, so it does not reveal who has one.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Email'
+        required: true
+      responses:
+        '204':
+          description: No Content
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      summary: Ask for a password reset link
+      tags:
+      - auth
+      x-user-stories:
+      - US-01
+  /api/auth/password-reset/{token}:
+    parameters:
+    - in: path
+      name: token
+      required: true
+      schema:
+        minLength: 1
+        type: string
+    post:
+      description: 'Uses the token from the link in the reset email. The person then
+        logs in with the new password,
+
+        and the account''s owner is emailed that it changed.
+
+
+        - **404** when the token is unknown, or a newer link has replaced it.
+
+        - **410** when the link has been used or is more than an hour old. Ask for
+        a new one.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPassword'
+        required: true
+      responses:
+        '204':
+          description: No Content
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '410':
+          $ref: '#/components/responses/GONE'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      summary: Set a new password
+      tags:
+      - auth
+      x-user-stories:
+      - US-01
   /api/auth/resend-verification:
     post:
       description: 'Emails a new link if a student signed up with this email and has

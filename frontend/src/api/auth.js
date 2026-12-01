@@ -1,13 +1,9 @@
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../constants/demo'
 import { clearToken, request, setToken } from './client'
-import { db } from './mock/db'
-import { delay, uid } from './mock/mockUtils'
 import { session } from './mock/session'
 
-// Login, logout, "who am I", sign-up and email verification call the Flask API. Password reset
-// stays on the in-memory mock until its backend endpoint exists (Sprint 2).
+// Login, logout, "who am I", sign-up, email verification and password reset call the Flask API.
 
-const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 const fail = (message) => Promise.reject(new Error(message))
 
 // The backend answers with every role, but the pages route by one role. Prefer the profile role.
@@ -55,15 +51,6 @@ export function switchDemoRole(role) {
   const account = DEMO_ACCOUNTS.find((a) => a.role === role)
   return account ? login(account.email, DEMO_PASSWORD) : fail('That demo account isn’t available.')
 }
-
-// ---- Mock: endpoint not built on the backend yet ----
-
-// Every account as { role, record }, so password changes land on the stored record.
-const accounts = () => [
-  ...db.students.filter((s) => s.signedUp).map((record) => ({ role: 'student', record })),
-  ...db.mentors.filter((m) => m.status === 'Active').map((record) => ({ role: 'mentor', record })),
-  ...db.staff.map((record) => ({ role: record.role, record })),
-]
 
 // ---- Sign-up and email verification (US-01) ----
 // The API checks the email domain and IIC's roster and emails the link; in development the email
@@ -120,19 +107,19 @@ async function verifyOnce(token) {
   }
 }
 
-// ---- Password reset: still the mock, the backend has no endpoint yet ----
-
-// Always succeeds, so nobody can probe which emails have accounts.
-export function requestPasswordReset(email) {
-  const account = accounts().find((a) => same(a.record.email, email))
-  if (account) account.record.resetToken = uid()
-  return delay(account ? { link: `/reset-password/${account.record.resetToken}` } : {})
+// ---- Password reset (SCRUM-172) ----
+// The API emails a link that works once, for one hour (in development it arrives in Mailpit). The
+// answer is the same whether or not the email has an account, so nobody can probe who is registered.
+export async function requestPasswordReset(email) {
+  await request('/api/auth/password-reset', { method: 'POST', body: { email }, auth: false })
 }
 
-export function resetPassword(token, password) {
-  const account = accounts().find((a) => a.record.resetToken === token)
-  if (!account) return fail('This reset link has expired.')
-  account.record.password = password
-  delete account.record.resetToken
-  return delay()
+// 404: unknown, or replaced by a newer link. 410: used, or over an hour old. Both carry a message
+// the page shows next to a "Request a new one" link.
+export async function resetPassword(token, password) {
+  await request(`/api/auth/password-reset/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    body: { password },
+    auth: false,
+  })
 }

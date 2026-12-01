@@ -4,6 +4,7 @@ from .access import get_current_user
 from .schemas import (
     EmailSchema,
     LoginSchema,
+    NewPasswordSchema,
     SignUpResultSchema,
     SignUpSchema,
     TokenSchema,
@@ -82,6 +83,37 @@ def resend_verification(values):
     reveal who has signed up.
     """
     services.resend_verification(values["email"])
+
+
+@blp.route("/password-reset", methods=["POST"])
+@blp.stories("US-01")
+@blp.arguments(EmailSchema)
+@blp.response(204)
+def request_password_reset(values):
+    """Ask for a password reset link
+
+    Emails a link to reset the password if an account that can log in uses this email. The link works
+    once, for one hour, and asking again replaces it. The response is the same whether or not an
+    account exists, so it does not reveal who has one.
+    """
+    services.request_password_reset(values["email"])
+
+
+@blp.route("/password-reset/<string:token>", methods=["POST"])
+@blp.stories("US-01")
+@blp.errors(404, 410)
+@blp.arguments(NewPasswordSchema)
+@blp.response(204)
+def reset_password(values, token):
+    """Set a new password
+
+    Uses the token from the link in the reset email. The person then logs in with the new password,
+    and the account's owner is emailed that it changed.
+
+    - **404** when the token is unknown, or a newer link has replaced it.
+    - **410** when the link has been used or is more than an hour old. Ask for a new one.
+    """
+    services.reset_password(token, values["password"])
 
 
 @blp.route("/login", methods=["POST"])
