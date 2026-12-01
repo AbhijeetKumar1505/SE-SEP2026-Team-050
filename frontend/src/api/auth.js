@@ -1,13 +1,8 @@
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../constants/demo'
 import { clearToken, request, setToken } from './client'
-import { db } from './mock/db'
-import { delay, uid } from './mock/mockUtils'
-import { session } from './mock/session'
 
-// Login, logout, "who am I", sign-up and email verification call the Flask API. Password reset
-// stays on the in-memory mock until its backend endpoint exists (Sprint 2).
+// Login, logout, "who am I", sign-up, email verification and password reset call the Flask API.
 
-const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 const fail = (message) => Promise.reject(new Error(message))
 
 // The backend answers with every role, but the pages route by one role. Prefer the profile role.
@@ -18,13 +13,6 @@ function toUser({ id, email, roles, name, roll }) {
   return { id, email, roles, role, name: name || email, roll: roll ?? undefined }
 }
 
-// The other pages still read the mock, so point it at a demo record for the role that logged in.
-// Removed with src/api/mock/ once every page calls the API.
-function setMockRecord(role) {
-  if (role === 'student') session.studentId = '23f1002345'
-  if (role === 'mentor') session.mentorId = 'm01'
-}
-
 export async function login(email, password) {
   const { access_token: token, user: account } = await request('/api/auth/login', {
     method: 'POST',
@@ -32,9 +20,7 @@ export async function login(email, password) {
     auth: false,
   })
   setToken(token)
-  const user = toUser(account)
-  setMockRecord(user.role)
-  return user
+  return toUser(account)
 }
 
 export async function me() {
@@ -55,15 +41,6 @@ export function switchDemoRole(role) {
   const account = DEMO_ACCOUNTS.find((a) => a.role === role)
   return account ? login(account.email, DEMO_PASSWORD) : fail('That demo account isn’t available.')
 }
-
-// ---- Mock: endpoint not built on the backend yet ----
-
-// Every account as { role, record }, so password changes land on the stored record.
-const accounts = () => [
-  ...db.students.filter((s) => s.signedUp).map((record) => ({ role: 'student', record })),
-  ...db.mentors.filter((m) => m.status === 'Active').map((record) => ({ role: 'mentor', record })),
-  ...db.staff.map((record) => ({ role: record.role, record })),
-]
 
 // ---- Sign-up and email verification (US-01) ----
 // The API checks the email domain and IIC's roster and emails the link; in development the email
@@ -110,9 +87,7 @@ async function verifyOnce(token) {
       auth: false,
     })
     setToken(accessToken)
-    const user = toUser(account)
-    setMockRecord(user.role)
-    return { status: 'verified', user }
+    return { status: 'verified', user: toUser(account) }
   } catch (error) {
     if (error.status === 410) return { status: 'expired' }
     if (error.status === 404 || error.status === 409) return { status: 'invalid', message: error.message }
@@ -120,19 +95,16 @@ async function verifyOnce(token) {
   }
 }
 
-// ---- Password reset: still the mock, the backend has no endpoint yet ----
+// ---- Password reset ----
 
-// Always succeeds, so nobody can probe which emails have accounts.
-export function requestPasswordReset(email) {
-  const account = accounts().find((a) => same(a.record.email, email))
-  if (account) account.record.resetToken = uid()
-  return delay(account ? { link: `/reset-password/${account.record.resetToken}` } : {})
+// Always succeeds, so nobody can probe which emails have accounts. In development the server may
+// return the link as `reset_link`, so the prototype can still open it.
+export async function requestPasswordReset(email) {
+  const d = await request('/api/auth/forgot-password', { method: 'POST', body: { email }, auth: false })
+  return d?.reset_link ? { link: d.reset_link } : {}
 }
 
-export function resetPassword(token, password) {
-  const account = accounts().find((a) => a.record.resetToken === token)
-  if (!account) return fail('This reset link has expired.')
-  account.record.password = password
-  delete account.record.resetToken
-  return delay()
+// Fails with the server's message when the link has expired or was already used.
+export async function resetPassword(token, password) {
+  await request('/api/auth/reset-password', { method: 'POST', body: { token, password }, auth: false })
 }

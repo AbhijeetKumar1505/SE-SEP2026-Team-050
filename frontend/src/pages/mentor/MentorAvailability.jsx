@@ -8,7 +8,7 @@ import Section from '../../components/Section'
 import Tags from '../../components/Tags'
 import { CHANNELS, CONTACT } from '../../constants/mentor'
 import useFetch from '../../hooks/useFetch'
-import { required } from '../../utils/rules'
+import { optional, required } from '../../utils/rules'
 
 export default function MentorAvailability() {
   const [profile, reload] = useFetch(getProfile)
@@ -52,6 +52,14 @@ export default function MentorAvailability() {
               />
               <Field label="Time zone" error={errors.timezone} {...register('timezone', required('Enter your time zone.', 60))} />
               <Form.Text className="d-block mb-3">Shared with a student once you accept them.</Form.Text>
+              <Field
+                label="Your mentoring style (optional)"
+                as="textarea"
+                rows={2}
+                error={errors.mentoringStyle}
+                {...register('mentoringStyle', optional(300))}
+              />
+              <Form.Text className="d-block mb-3">IIC sees this beside a student’s guidance preferences when matching.</Form.Text>
 
               <Button type="submit" disabled={!isDirty || isSubmitting}>
                 Save changes

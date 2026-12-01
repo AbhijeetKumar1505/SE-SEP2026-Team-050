@@ -1,15 +1,10 @@
 // Mentor-side API. Each call goes through the shared request() wrapper in client.js.
 // The backend stays snake_case; this layer maps responses to the camelCase shapes the
 // mentor pages expect, and request bodies to the backend's snake_case fields.
-// Same function names, arguments and return shapes as the old mock, so no page changes.
 import { ApiError, request, setToken } from './client'
 import { me } from './auth'
-import { PROGRESS_FEEDBACK, SESSION_STATUS } from './student'
-
-// Sprint 2 (issue #8): ending a mentorship has no backend endpoint yet. The API version further
-// down (endMentorshipFromApi) is ready; export it as endMentorship once the endpoint is built.
-export const endMentorship = () =>
-  Promise.reject(new Error('Ending a mentorship from the web app comes in Sprint 2. Ask IIC to end it for now.'))
+import { camelize } from './casing'
+import { mapStep, PROGRESS_FEEDBACK, SESSION_STATUS } from './student'
 
 const sessionStatusLabel = (status) => SESSION_STATUS[status] ?? status
 
@@ -25,6 +20,13 @@ const mapSession = (s) => ({
   confirmed: s.confirmed,
   loggedBy: s.logged_by,
 })
+
+// US-20: a student's guidance preferences are visible to IIC only, so never pass them on.
+const withoutGuidance = (problem) => {
+  if (!problem || typeof problem !== 'object') return problem
+  const { guidance_preferences, guidance, ...rest } = problem // eslint-disable-line no-unused-vars
+  return rest
+}
 
 // ---- Dashboard ----
 
@@ -80,13 +82,15 @@ export async function answerCapacityRequest(id, accept) {
 
 // ---- Profile ----
 
-// The backend already uses the page's field names here.
-export const getProfile = () => request('/api/mentors/me')
+// Includes the mentor's mentoringStyle (US-20), which IIC sees beside a student's guidance preferences.
+export async function getProfile() {
+  return camelize(await request('/api/mentors/me'))
+}
 
-export async function updateProfile({ available, channel, contact, availability, timezone }) {
+export async function updateProfile({ available, channel, contact, availability, timezone, mentoringStyle }) {
   return request('/api/mentors/me', {
     method: 'PUT',
-    body: { available, channel, contact, availability, timezone }, // capacity & expertise are read-only
+    body: { available, channel, contact, availability, timezone, mentoring_style: mentoringStyle }, // capacity & expertise are read-only
   })
 }
 
@@ -98,20 +102,21 @@ export async function getMentorship(id) {
     id: m.id,
     status: m.status,
     goal: m.goal,
-    steps: m.steps,
+    steps: (m.steps ?? []).map(mapStep),
     startedAt: m.answered_at ?? m.assigned_at,
     assignedAt: m.assigned_at,
     reachedOutAt: m.reached_out_at,
     checkpointDue: m.checkpoint_due,
     topics: m.topics,
-    problem: m.problem,
-    student: m.student,
+    problem: withoutGuidance(m.problem),
+    student: withoutGuidance(m.student),
     mentor: m.mentor,
     sessions: m.sessions.map(mapSession),
   }
 }
 
 // Same endpoint the student uses: the server reads the role from the token.
+// Time-stamped and visible only to IIC.
 export async function submitProgress(id, progress, comment) {
   return request('/api/feedback', {
     method: 'POST',
@@ -119,15 +124,13 @@ export async function submitProgress(id, progress, comment) {
   })
 }
 
-// TODO(backend): route not built yet. Proposed: POST /api/mentors/mentorships/<id>/end
 // Moves the problem back to IIC's queue (status "reassignment_needed"), audit-logs it, notifies IIC.
-export async function endMentorshipFromApi(id, reason, note) {
+export async function endMentorship(id, reason, note) {
   return request(`/api/mentors/mentorships/${id}/end`, { method: 'POST', body: { reason, note: note || null } })
 }
 
 // ---- A4: account activation (public page) ----
 
-// TODO(backend): routes not built yet. Proposed: GET and POST /api/mentors/activation/<token> (no auth).
 export async function getActivation(token) {
   try {
     const d = await request(`/api/mentors/activation/${encodeURIComponent(token)}`, { auth: false })

@@ -78,7 +78,7 @@ export default function ReviewAssign() {
                 ['Completed courses', student.courses],
                 ['Problem', p.problem],
                 ['Hopes to achieve', p.goal],
-                ['Guidance preferences', p.guidance],
+                ['Guidance preferences', p.guidance.length ? <Tags tags={p.guidance} /> : 'None chosen'],
               ]}
             />
             <div className="my-3">
@@ -154,7 +154,11 @@ export default function ReviewAssign() {
                         Shared tags: {m.shared} · {m.load} of {m.capacity} mentees
                       </div>
                       <div className="small text-muted">
-                        {m.availability} · {m.timezone} · Style: {m.style}
+                        {m.availability} · {m.timezone}
+                      </div>
+                      <div className="small">
+                        Mentoring style: {m.mentoringStyle || 'Not stated'}
+                        {p.guidance.length > 0 && <> · Student prefers: {p.guidance.join(', ')}</>}
                       </div>
                       {notesShown && notes[m.id] && (
                         <div className="small bg-primary-subtle text-primary-emphasis rounded p-2 mt-2">
