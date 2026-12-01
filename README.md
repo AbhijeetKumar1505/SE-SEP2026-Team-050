@@ -97,20 +97,21 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 
 ## Project tracking
 
-Backlog, sprints and tasks are tracked in Jira on the [SCRUM board](https://youmat.atlassian.net/jira/software/projects/SCRUM/boards/1).
+Backlog, sprints and tasks are tracked in GitHub Discussions, on the pinned [project board](https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050/discussions/68). We used Jira until our subscription ended and the project was suspended on 1 Dec 2026; everything in it, SCRUM-1 to SCRUM-186 with descriptions, acceptance criteria and comments, is archived in Discussions #69 to #79, one post per epic.
 
 - There is one sprint per milestone (M1–M5).
-- Each user story, US-01 to US-21, is a Jira story with backend, frontend and test sub-tasks.
-- Issues move from **To Do** to **In Progress** to **In Review** (pull request open) to **Done** (merged into `main`).
+- Each user story has backend, frontend and test sub-tasks. Each Sprint 2 story has its own discussion, where its sub-tasks, owners and progress are kept.
+- Items move from **To Do** to **In Progress** to **In Review** (pull request open) to **Done** (merged into `main`). To move one, say so in a comment on its discussion; the board is updated from there.
+- Items keep their SCRUM keys. New work gets the next key, from SCRUM-188 on, by asking on the board.
 
 ## Working on the code
 
-- **Branches.** Each member works on their own branch (`abhijeet`, `priyanshu`, `shreya`, `khushi`) or on a feature branch named after its Jira issues, such as `feature/scrum-70-74-models-and-ci`. Update your branch from `main` before starting new work: `git pull origin main`.
+- **Branches.** Each member works on their own branch (`abhijeet`, `priyanshu`, `shreya`, `khushi`) or on a feature branch named after its SCRUM keys, such as `feature/scrum-70-74-models-and-ci`. Update your branch from `main` before starting new work: `git pull origin main`.
 - **Pull requests.** `main` is protected, so every change goes in through a pull request. A pull request can be merged only after:
   - the **Backend Tests & Linting** check passes;
   - it has one approving review.
 
-  Abhijeet reviews and merges. Copilot also reviews each pull request automatically. Put the Jira keys (for example `SCRUM-97`) in the pull request's title or description.
+  Abhijeet reviews and merges. Copilot also reviews each pull request automatically. Put the SCRUM keys (for example `SCRUM-97`) in the pull request's title or description.
 - **Continuous integration.** [`ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and on every pull request into `main`:
   - It runs Ruff and the pytest suite with coverage.
   - The pytest output and the coverage report are saved as artifacts, for the sprint submissions.

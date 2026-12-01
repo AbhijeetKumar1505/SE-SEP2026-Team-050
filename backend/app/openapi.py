@@ -41,7 +41,7 @@ ERROR_RESPONSES = {
     500: "Unexpected server error. It is logged; the response never includes its details.",
 }
 
-# Jira epics (SCRUM-7 to SCRUM-12) and the modules, shown as tags, that belong to each.
+# The product epics (SCRUM-7 to SCRUM-12, on the project board) and the modules, shown as tags, that belong to each.
 EPICS = {
     "Platform foundation": ["system", "settings", "notifications", "audit"],
     "Onboarding and profiles": ["auth", "students", "mentors"],
@@ -67,7 +67,7 @@ SPEC_OPTIONS = {
         "contact": {"name": "Team 050, IITM BS Software Engineering"},
     },
     "servers": [{"url": "http://127.0.0.1:5000", "description": "Local development server (flask run)"}],
-    # Groups the module tags by Jira epic in tools that support it (Redoc); other viewers ignore it.
+    # Groups the module tags by epic in tools that support it (Redoc); other viewers ignore it.
     "x-tagGroups": [{"name": epic, "tags": tags} for epic, tags in EPICS.items()],
 }
 
