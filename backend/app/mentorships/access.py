@@ -17,6 +17,17 @@ def participant_side(mentorship: Mentorship, user: User) -> str:
     abort(403, message="You are not part of this mentorship.")
 
 
+def require_participant_or_iic(mentorship: Mentorship, user: User) -> str:
+    """Return "student", "mentor", or "iic"; 403 for anyone else."""
+    if mentorship.problem.student.user_id == user.id:
+        return "student"
+    if mentorship.mentor.user_id == user.id:
+        return "mentor"
+    if IIC in user.role_names:
+        return IIC
+    abort(403, message="You are not part of this mentorship.")
+
+
 def coordinators(mentorship: Mentorship) -> list[User]:
     """Who at IIC hears about a mentorship: the coordinator who assigned the mentor, or else every IIC user."""
     if mentorship.assigned_by is not None:

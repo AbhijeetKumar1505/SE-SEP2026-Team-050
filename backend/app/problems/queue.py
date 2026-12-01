@@ -20,6 +20,7 @@ from ..models import as_utc, utcnow
 from ..notifications import services as notifications
 from ..settings.services import timing_hours
 from .models import Problem
+from .services import parse_guidance_preferences
 
 # The queue: problems IIC still has to act on, problems needing a new mentor first.
 QUEUE_STATUSES = ("reassignment_needed", "submitted", "under_review", "awaiting_mentor")
@@ -71,7 +72,7 @@ def serialize(problem: Problem) -> dict:
         "description": problem.description,
         "tags": sorted(tag.name for tag in problem.tags),
         "desired_outcome": problem.desired_outcome,
-        "guidance_preferences": problem.guidance_preferences,
+        "guidance_preferences": parse_guidance_preferences(problem.guidance_preferences),
         "close_reason": problem.close_reason if problem.status == "closed" else None,
         "closed_at": problem.closed_at,
         "reassign_reason": problem.close_reason if problem.status == "reassignment_needed" else None,

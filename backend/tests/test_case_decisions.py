@@ -322,3 +322,29 @@ def test_a_removed_mentor_leaves_the_pool_and_their_students_return_to_the_queue
 
     entry = db.session.query(AuditLog).filter_by(action="remove_mentor").one()
     assert (entry.entity_type, entry.entity_id) == ("mentor", sample_mentor.id)
+
+
+def test_removed_mentor_is_excluded_from_recommendations_and_assignment(
+    iic_client, open_case, sample_mentorship, sample_mentor, sample_problem
+):
+    from app.settings.models import TopicTag
+
+    tag = db.session.query(TopicTag).first()
+    sample_mentor.tags = [tag]
+    sample_problem.tags = [tag]
+    db.session.commit()
+
+    case = open_case("misconduct")
+    respond(iic_client, case)
+    assert decide(iic_client, case, "remove_mentor").status_code == 200
+
+    recs = iic_client.get(f"/api/matching/problems/{sample_problem.id}/recommendations")
+    assert recs.status_code == 200
+    assert [m["id"] for m in recs.get_json()] == []
+
+    eligible = iic_client.get(f"/api/matching/problems/{sample_problem.id}/eligible-mentors")
+    assert eligible.status_code == 200
+    assert [m["id"] for m in eligible.get_json()] == []
+
+    assign = iic_client.post(f"/api/problems/{sample_problem.id}/assign", json={"mentor_id": sample_mentor.id})
+    assert assign.status_code == 409

@@ -13,7 +13,7 @@ NEW_PROBLEM = {
     "description": "I want advice on choosing between two Computer Vision electives and planning a portfolio project.",
     "tags": ["Computer vision", "Choosing electives"],
     "desired_outcome": "A shortlist of electives and an outline for a project.",
-    "guidance_preferences": "Written feedback first, then a call.",
+    "guidance_preferences": ["Written review before we speak"],
 }
 
 
@@ -150,3 +150,121 @@ def test_a_closed_problem_is_not_open(student_client, sample_problem):
     sample_problem.closed_at = datetime.now(UTC)
     db.session.commit()
     assert student_client.get(STATUS).get_json() == {"has_open_problem": False}
+
+
+def test_withdraw_closes_pending_assignment_blocks_accept_and_frees_capacity(
+    client, student_client, mentor_client, iic_client, sample_student, sample_mentor, sample_problem
+):
+    from app.audit.models import AuditLog
+    from app.mentors.services import pool_loads
+    from app.mentorships.models import Mentorship
+    from app.notifications.models import Notification
+
+    assign_res = iic_client.post(f"{PROBLEMS}/{sample_problem.id}/assign", json={"mentor_id": sample_mentor.id})
+    assert assign_res.status_code == 200
+    mentorship = Mentorship.query.filter_by(problem_id=sample_problem.id).one()
+    assert mentorship.status == "pending"
+
+    # Student withdraws while awaiting mentor
+    withdraw_res = student_client.post(f"{PROBLEMS}/{sample_problem.id}/withdraw")
+    assert withdraw_res.status_code == 200
+    assert withdraw_res.get_json()["status"] == "withdrawn"
+
+    db.session.refresh(mentorship)
+    db.session.refresh(sample_problem)
+    assert mentorship.status == "withdrawn"
+    assert mentorship.ended_at is not None
+
+    # Mentor cannot accept or decline the withdrawn assignment, and problem stays withdrawn
+    assert mentor_client.post(f"/api/mentors/mentorships/{mentorship.id}/accept").status_code == 409
+    assert (
+        mentor_client.post(
+            f"/api/mentors/mentorships/{mentorship.id}/decline",
+            json={"reason": "No time right now"},
+        ).status_code
+        == 409
+    )
+    db.session.refresh(sample_problem)
+    assert sample_problem.status == "withdrawn"
+
+    # Mentor's load is 0 and they received a withdrawal notice + audit log
+    loads, _ = pool_loads()
+    assert loads.get(sample_mentor.id, 0) == 0
+    assert (
+        Notification.query.join(Notification.template)
+        .filter(
+            Notification.recipient_user_id == sample_mentor.user_id,
+            Notification.template.has(template_key="assignment_withdrawn"),
+        )
+        .count()
+        == 1
+    )
+    assert AuditLog.query.filter_by(action="withdraw_assignment", entity_id=mentorship.id).count() == 1
+
+    # Student can submit a new problem and IIC can assign it to the mentor
+    resubmit = student_client.post(PROBLEMS, json=NEW_PROBLEM)
+    assert resubmit.status_code == 201
+    new_problem_id = resubmit.get_json()["id"]
+    reassign = iic_client.post(f"{PROBLEMS}/{new_problem_id}/assign", json={"mentor_id": sample_mentor.id})
+    assert reassign.status_code == 200
+
+
+# ---------- Guidance preferences (US-20, SCRUM-151) ----------
+
+
+def test_guidance_options_requires_login_and_returns_fixed_list(client, student_client):
+    assert client.get("/api/guidance-options").status_code == 401
+    res = student_client.get("/api/guidance-options")
+    assert res.status_code == 200
+    options = res.get_json()["options"]
+    assert isinstance(options, list) and len(options) >= 4
+    assert "Written review before we speak" in options
+
+
+def test_guidance_preferences_are_optional_validated_and_iic_only(
+    client, student_client, iic_client, mentor_client, sample_student, sample_mentor, login_as
+):
+    sample_mentor.tags = [db.session.query(TopicTag).filter_by(name="Computer vision").one()]
+    db.session.commit()
+
+    # Empty preferences are accepted
+    without_prefs = {k: v for k, v in NEW_PROBLEM.items() if k != "guidance_preferences"}
+    res = student_client.post(PROBLEMS, json={**without_prefs, "guidance_preferences": []})
+    assert res.status_code == 201
+    assert res.get_json()["guidance_preferences"] == []
+    problem_id = res.get_json()["id"]
+
+    # Unknown option is rejected
+    bad = student_client.put(f"{PROBLEMS}/{problem_id}", json={**without_prefs, "guidance_preferences": ["Telepathy"]})
+    assert bad.status_code == 422
+    assert "guidance_preferences" in bad.get_json()["errors"]["json"]
+
+    # Selecting multiple valid options saves them
+    chosen = ["Direction first, then detailed steps", "Practical code or portfolio critique"]
+    edited = student_client.put(f"{PROBLEMS}/{problem_id}", json={**without_prefs, "guidance_preferences": chosen})
+    assert edited.status_code == 200
+    assert edited.get_json()["guidance_preferences"] == chosen
+
+    # IIC sees guidance_preferences beside recommended mentors' mentoring_style
+    review = iic_client.get(f"{PROBLEMS}/{problem_id}")
+    assert review.status_code == 200
+    assert review.get_json()["guidance_preferences"] == chosen
+    recs = iic_client.get(f"/api/matching/problems/{problem_id}/recommendations")
+    assert recs.status_code == 200
+    assert recs.get_json()[0]["mentoring_style"] == sample_mentor.mentoring_style
+
+    # Another student or unassigned mentor cannot see the problem or recommendations
+    assert client.get(f"{PROBLEMS}/{problem_id}", headers=login_as("student")).status_code == 403
+    assert mentor_client.get(f"{PROBLEMS}/{problem_id}").status_code == 403
+    assert mentor_client.get(f"/api/matching/problems/{problem_id}/recommendations").status_code == 403
+
+    # Even after assignment and acceptance, mentor views never include guidance_preferences
+    iic_client.post(f"{PROBLEMS}/{problem_id}/assign", json={"mentor_id": sample_mentor.id})
+    dash = mentor_client.get("/api/mentors/me/dashboard").get_json()
+    assert "guidance_preferences" not in dash["assignments"][0]
+    assert "guidance_preferences" not in dash["assignments"][0]["student"]
+    mentorship_id = dash["assignments"][0]["id"]
+    mentor_client.post(f"/api/mentors/mentorships/{mentorship_id}/accept")
+    detail = mentor_client.get(f"/api/mentors/mentorships/{mentorship_id}").get_json()
+    assert "guidance_preferences" not in detail
+    assert "guidance_preferences" not in detail["student"]

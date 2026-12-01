@@ -13,6 +13,8 @@ from .schemas import (
     DashboardSchema,
     DeclineAssignmentSchema,
     DeclineResponseSchema,
+    EndMentorshipResponseSchema,
+    EndMentorshipSchema,
     MentorAddSchema,
     MentorImportResultSchema,
     MentorImportSchema,
@@ -264,3 +266,23 @@ def get_mentorship(mentorship_id):
     and the next planned session.
     """
     return services.get_mentorship_detail(mentorship_id, get_current_user().mentor_profile)
+
+
+@blp.route("/mentorships/<int:mentorship_id>/end", methods=["POST"])
+@blp.stories("US-13")
+@blp.auth("mentor")
+@blp.errors(403, 404, 409, 422)
+@blp.arguments(EndMentorshipSchema)
+@blp.response(200, EndMentorshipResponseSchema)
+def end_mentorship(values, mentorship_id):
+    """End an active mentorship from the mentor's side
+
+    Sets the mentorship to ended_by_mentor, frees the mentor's capacity, and notifies the student
+    and IIC. Unless the goal was achieved, the problem returns to IIC's queue for reassignment.
+    """
+    return services.end_mentorship(
+        mentorship_id,
+        values["reason"],
+        values.get("note"),
+        get_current_user().mentor_profile,
+    )

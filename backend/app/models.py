@@ -10,4 +10,4 @@ def utcnow() -> datetime:
 
 def as_utc(moment: datetime) -> datetime:
     """A stored timestamp as an aware UTC datetime. SQLite returns them without their time zone."""
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC) if moment.tzinfo is not None else moment.replace(tzinfo=UTC)

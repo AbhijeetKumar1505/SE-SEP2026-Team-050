@@ -299,3 +299,12 @@ def test_the_view_takes_as_many_queries_for_many_mentorships_as_for_one(iic_clie
     for n in range(4):
         busy(f"Student {n}")
     assert queries() == (rows_for_one + 4, queries_for_one)
+
+
+def test_cancelled_session_does_not_prevent_inactive_and_all_flag_filters_work(iic_client, make_mentorship):
+    quiet = make_mentorship("Cancelled Only", days_ago=0)
+    session(quiet, status="cancelled", when=NOW + 10 * DAY)
+    run_checks(now=NOW + 14 * DAY)
+    assert [row["id"] for row in view(iic_client, flag="inactive")["rows"]] == [quiet.id]
+    assert [row["id"] for row in view(iic_client, flag="first_session_overdue")["rows"]] == [quiet.id]
+    assert view(iic_client, flag="reassignment_needed")["rows"] == []

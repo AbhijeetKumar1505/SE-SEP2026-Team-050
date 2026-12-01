@@ -180,3 +180,14 @@ def test_the_student_sees_their_case_is_open(student_client, sample_mentorship):
 def test_the_student_is_not_shown_a_concern_the_mentor_raised(student_client, mentor_client, sample_mentorship):
     mentor_client.post(CASES, json=case(sample_mentorship.id, case_type="misconduct"))
     assert student_client.get("/api/mentorships/me").get_json()["mentorship"]["case_open"] is False
+
+
+def test_case_details_boundary_lengths_and_duplicate_open_case(student_client, sample_mentorship):
+    too_short = student_client.post(CASES, json=case(sample_mentorship.id, details="  " + "x" * 29 + "  "))
+    assert too_short.status_code == 422
+    assert student_client.post(CASES, json=case(sample_mentorship.id, details="x" * 501)).status_code == 422
+
+    opened = student_client.post(CASES, json=case(sample_mentorship.id, details="  " + "x" * 30 + "  "))
+    assert opened.status_code == 201
+    assert opened.get_json()["status"] == "under_review"
+    assert student_client.post(CASES, json=case(sample_mentorship.id, details="y" * 500)).status_code == 409

@@ -289,6 +289,10 @@ components:
           description: Pending and active mentorships
           example: 1
           type: integer
+        mentoring_style:
+          description: How this mentor prefers to guide students (US-20)
+          nullable: true
+          type: string
         name:
           example: Rahul Menon
           type: string
@@ -726,6 +730,55 @@ components:
       required:
       - email
       type: object
+    EndMentorship:
+      additionalProperties: false
+      properties:
+        note:
+          default: null
+          description: Details (required when reason is Other)
+          example: Starting a new role.
+          maxLength: 500
+          nullable: true
+          type: string
+        reason:
+          enum:
+          - No longer available
+          - Goal achieved
+          - Not a good fit
+          - Other
+          example: No longer available
+          type: string
+      required:
+      - reason
+      type: object
+    EndMentorshipResponse:
+      additionalProperties: false
+      properties:
+        end_reason:
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        id:
+          example: 2
+          type: integer
+        problem_id:
+          example: 5
+          type: integer
+        problem_status:
+          example: reassignment_needed
+          type: string
+        status:
+          example: ended_by_mentor
+          type: string
+      required:
+      - end_reason
+      - ended_at
+      - id
+      - problem_id
+      - problem_status
+      - status
+      type: object
     Error:
       additionalProperties: false
       properties:
@@ -802,6 +855,19 @@ components:
       required:
       - mentorship_id
       - progress_status
+      type: object
+    GuidanceOptions:
+      additionalProperties: false
+      properties:
+        options:
+          example:
+          - Direction first, then detailed steps
+          - Written review before we speak
+          items:
+            type: string
+          type: array
+      required:
+      - options
       type: object
     Health:
       additionalProperties: false
@@ -1048,6 +1114,10 @@ components:
         id:
           example: 2
           type: integer
+        mentoring_style:
+          example: Practical guidance and code reviews.
+          nullable: true
+          type: string
         name:
           example: Arun Kumar
           type: string
@@ -1088,6 +1158,11 @@ components:
         contact:
           example: arun.mentor@ds.study.iitm.ac.in
           maxLength: 120
+          type: string
+        mentoring_style:
+          example: Practical guidance and code reviews.
+          maxLength: 200
+          nullable: true
           type: string
         timezone:
           example: Asia/Kolkata
@@ -1184,6 +1259,10 @@ components:
           example: '2026-11-30'
           format: date
           type: string
+        confirmed_sessions:
+          description: Confirmed held sessions
+          example: 1
+          type: integer
         end_reason:
           nullable: true
           type: string
@@ -1195,6 +1274,10 @@ components:
           nullable: true
           type: string
         id:
+          example: 2
+          type: integer
+        logged_sessions:
+          description: Held sessions
           example: 2
           type: integer
         mentor:
@@ -1224,7 +1307,9 @@ components:
       - assigned_at
       - case_open
       - checkpoint_due
+      - confirmed_sessions
       - id
+      - logged_sessions
       - mentor
       - sessions
       - status
@@ -1274,13 +1359,8 @@ components:
           example: active
           type: string
         steps:
-          example:
-          - done: false
-            id: s1
-            text: Review syllabus
           items:
-            additionalProperties: {}
-            type: object
+            $ref: '#/components/schemas/Step'
           type: array
         student:
           additionalProperties: {}
@@ -1636,6 +1716,10 @@ components:
           description: Pending and active mentorships
           example: 1
           type: integer
+        mentoring_style:
+          description: How this mentor prefers to guide students (US-20)
+          nullable: true
+          type: string
         name:
           example: Rahul Menon
           type: string
@@ -1689,8 +1773,11 @@ components:
           nullable: true
           type: string
         guidance_preferences:
-          nullable: true
-          type: string
+          example:
+          - Written review before we speak
+          items:
+            type: string
+          type: array
         id:
           example: 4
           type: integer
@@ -1715,6 +1802,7 @@ components:
           type: string
       required:
       - description
+      - guidance_preferences
       - id
       - status
       - submitted_at
@@ -1746,8 +1834,9 @@ components:
           nullable: true
           type: string
         guidance_preferences:
-          nullable: true
-          type: string
+          items:
+            type: string
+          type: array
         id:
           example: 3
           type: integer
@@ -1784,6 +1873,7 @@ components:
           type: string
       required:
       - description
+      - guidance_preferences
       - id
       - status
       - student
@@ -1805,10 +1895,13 @@ components:
           minLength: 1
           type: string
         guidance_preferences:
-          description: How the student likes to be guided (optional)
-          maxLength: 300
+          description: Zero or more options from GET /api/guidance-options (optional)
+          items:
+            maxLength: 120
+            minLength: 1
+            type: string
           nullable: true
-          type: string
+          type: array
         tags:
           description: One to five topic tag names
           items:
@@ -2047,6 +2140,11 @@ components:
           example: 45
           nullable: true
           type: integer
+        held_at:
+          description: Held session timestamp (UTC)
+          format: date-time
+          nullable: true
+          type: string
         id:
           example: 5
           type: integer
@@ -2059,12 +2157,17 @@ components:
           example: student
           nullable: true
           type: string
+        planned_at:
+          description: Scheduled start time (UTC)
+          format: date-time
+          nullable: true
+          type: string
         status:
           description: planned, held or cancelled
           example: planned
           type: string
         time:
-          description: The start time of a planned session, HH:MM
+          description: The start time of a planned session, HH:MM (UTC)
           example: '18:00'
           nullable: true
           type: string
@@ -2087,13 +2190,16 @@ components:
           nullable: true
           type: string
         date:
-          example: '2026-11-20'
+          default: null
+          example: '2026-12-10'
           format: date
+          nullable: true
           type: string
         duration:
-          description: Minutes, for a held session
+          default: null
+          description: "Minutes (5\u2013240), for a held session"
           example: 45
-          maximum: 480
+          maximum: 240
           minimum: 5
           nullable: true
           type: integer
@@ -2107,6 +2213,13 @@ components:
           description: 'Only on create: which mentorship the session belongs to'
           nullable: true
           type: integer
+        scheduled_at:
+          default: null
+          description: ISO timestamp with time zone offset (converted to UTC before
+            storing)
+          format: date-time
+          nullable: true
+          type: string
         status:
           enum:
           - planned
@@ -2114,7 +2227,8 @@ components:
           example: planned
           type: string
         time:
-          description: Start time of a planned session, HH:MM
+          default: null
+          description: Start time of a planned session (HH:MM or with offset)
           example: '18:00'
           nullable: true
           type: string
@@ -2124,7 +2238,6 @@ components:
           nullable: true
           type: string
       required:
-      - date
       - status
       type: object
     SignUp:
@@ -2171,10 +2284,19 @@ components:
     Step:
       additionalProperties: false
       properties:
+        completed_at:
+          description: When the step was marked done (UTC)
+          format: date-time
+          nullable: true
+          type: string
         done:
           type: boolean
         id:
           example: 8f14e45fceea167a5a36dedd4bea2543
+          type: string
+        status:
+          description: open or done
+          example: open
           type: string
         text:
           example: Implement a baseline object detector
@@ -2182,6 +2304,7 @@ components:
       required:
       - done
       - id
+      - status
       - text
       type: object
     StepWrite:
@@ -3115,6 +3238,49 @@ paths:
       x-user-stories:
       - US-18
   /api/feedback:
+    get:
+      description: 'Returns progress feedback entries submitted by students and mentors,
+        newest first. Only IIC
+
+        may read feedback; students, mentors and leadership are refused with 403.'
+      parameters:
+      - description: Filter feedback entries to one mentorship
+        in: query
+        name: mentorship_id
+        required: false
+        schema:
+          default: null
+          nullable: true
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Feedback'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Read progress feedback (IIC only)
+      tags:
+      - feedback
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-08
+      - US-12
     post:
       description: 'The student and the mentor each report progress separately: no
         progress, some progress or goal
@@ -3140,6 +3306,8 @@ paths:
           $ref: '#/components/responses/FORBIDDEN'
         '404':
           $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
         '422':
           $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
         default:
@@ -3154,6 +3322,69 @@ paths:
       - mentor
       x-user-stories:
       - US-08
+      - US-12
+  /api/feedback/mentorships/{mentorship_id}:
+    get:
+      description: Returns every student and mentor progress feedback entry for one
+        mentorship, newest first.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Feedback'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Read progress feedback for a mentorship (IIC only)
+      tags:
+      - feedback
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-08
+      - US-12
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+  /api/guidance-options:
+    get:
+      description: 'Returns the predefined options a student may pick zero or more
+        of when submitting or editing
+
+        a problem (US-20).'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuidanceOptions'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List fixed guidance preference options
+      tags:
+      - system
+      x-user-stories:
+      - US-20
   /api/health:
     get:
       description: Used by the host's health check and by CI. Needs no login.
@@ -3817,6 +4048,54 @@ paths:
       x-user-stories:
       - US-05
       - US-09
+  /api/mentors/mentorships/{mentorship_id}/end:
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: 'Sets the mentorship to ended_by_mentor, frees the mentor''s capacity,
+        and notifies the student
+
+        and IIC. Unless the goal was achieved, the problem returns to IIC''s queue
+        for reassignment.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndMentorship'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndMentorshipResponse'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: End an active mentorship from the mentor's side
+      tags:
+      - mentors
+      x-roles:
+      - mentor
+      x-user-stories:
+      - US-13
   /api/mentors/{mentor_id}/capacity-requests:
     parameters:
     - in: path
@@ -3982,6 +4261,35 @@ paths:
       - US-05
       - US-06
   /api/mentorships/{mentorship_id}:
+    get:
+      description: Readable by the mentorship's student, its mentor or IIC. Non-participants
+        are refused with 403.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mentorship'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Get a mentorship's goal, next steps and details
+      tags:
+      - mentorships
+      x-roles:
+      - student
+      - mentor
+      - iic
+      x-user-stories:
+      - US-06
     parameters:
     - in: path
       name: mentorship_id
@@ -4061,6 +4369,37 @@ paths:
       x-user-stories:
       - US-05
   /api/mentorships/{mentorship_id}/steps:
+    get:
+      description: Readable by the mentorship's student, its mentor or IIC. Non-participants
+        are refused with 403.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Step'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List a mentorship's next steps
+      tags:
+      - mentorships
+      x-roles:
+      - student
+      - mentor
+      - iic
+      x-user-stories:
+      - US-06
     parameters:
     - in: path
       name: mentorship_id
@@ -4723,6 +5062,8 @@ paths:
           $ref: '#/components/responses/FORBIDDEN'
         '404':
           $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
         '422':
           $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
         default:

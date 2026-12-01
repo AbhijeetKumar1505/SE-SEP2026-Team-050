@@ -15,6 +15,13 @@ class FeedbackWriteSchema(Schema):
     )
 
 
+class FeedbackQuerySchema(Schema):
+    mentorship_id = fields.Integer(
+        load_default=None,
+        metadata={"description": "Filter feedback entries to one mentorship"},
+    )
+
+
 class FeedbackSchema(Schema):
     id = fields.Integer(required=True, metadata={"example": 7})
     mentorship_id = fields.Integer(required=True)

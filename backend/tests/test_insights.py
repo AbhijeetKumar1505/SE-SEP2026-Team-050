@@ -255,3 +255,15 @@ def test_the_csv_export_has_a_row_per_topic_and_the_totals(leadership_client, ma
 
 def test_the_export_checks_the_range_too(leadership_client):
     assert leadership_client.get(f"{URL}/export", query_string={"range": "1w"}).status_code == 422
+
+
+def test_null_change_pct_and_median_when_empty_and_12m_includes_older(leadership_client, make_problem):
+    make_problem(200)  # older than 6m, inside 12m
+    make_problem(5)
+    body_3m = report(leadership_client, "3m")
+    assert body_3m["problems_submitted"] == 1
+    assert body_3m["change_pct"] is None
+    assert body_3m["median_days_to_assignment"] is None
+
+    body_12m = report(leadership_client, "12m")
+    assert body_12m["problems_submitted"] == 2
