@@ -14,24 +14,12 @@ from ..extensions import db
 from ..mentorships.models import Mentorship
 from ..models import as_utc
 from ..problems.models import Problem
-from ..settings.services import timing_hours
+from ..settings.timing import window_settings
 from . import escalations, flags
 from .models import CheckRun, SentReminder
 
 # Flag types in the order the view lists them; a row's flags come in this order too.
 FLAG_TYPES = (flags.REASSIGNMENT_NEEDED, flags.FIRST_SESSION_OVERDUE, flags.INACTIVE, flags.FEEDBACK_OVERDUE)
-
-# The windows the view explains its flags with: name in the response -> (C4 rule, default hours, unit).
-# The feedback defaults are the design's, until the checkpoint reminders (SCRUM-136) define them.
-WINDOWS = {
-    "accept_hours": ("assignment_response", escalations.ASSIGNMENT_RESPONSE_HOURS, "hours"),
-    "reminder_hours": ("assignment_reminder", escalations.ASSIGNMENT_REMINDER_HOURS, "hours"),
-    "first_session_days": ("first_session_overdue", escalations.FIRST_SESSION_OVERDUE_HOURS, "days"),
-    "inactive_days": ("session_inactive", escalations.INACTIVE_HOURS, "days"),
-    "reassign_days": ("reassignment_needed", escalations.REASSIGN_AFTER_INACTIVE_HOURS, "days"),
-    "feedback_days": ("feedback_checkpoint", 14 * 24, "days"),
-    "feedback_overdue_days": ("feedback_overdue", 7 * 24, "days"),
-}
 
 
 def active_flags(mentorship: Mentorship) -> list[str]:
@@ -104,18 +92,6 @@ def open_cases() -> list[dict]:
         }
         for case in cases
     ]
-
-
-def _in_unit(hours: int, unit: str) -> float:
-    if unit == "hours":
-        return hours
-    days = hours / 24
-    return int(days) if days.is_integer() else round(days, 1)
-
-
-def window_settings() -> dict:
-    """The current timing windows, which IIC can change (C4), in the units the view shows them in."""
-    return {name: _in_unit(timing_hours(rule, default), unit) for name, (rule, default, unit) in WINDOWS.items()}
 
 
 def daily_checks() -> dict:

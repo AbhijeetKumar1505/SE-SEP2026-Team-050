@@ -691,6 +691,31 @@ components:
       - id
       - status
       type: object
+    Domain:
+      additionalProperties: false
+      properties:
+        domain:
+          example: ds.study.iitm.ac.in
+          type: string
+        users:
+          description: Accounts on this domain
+          example: 120
+          type: integer
+      required:
+      - domain
+      - users
+      type: object
+    DomainCreate:
+      additionalProperties: false
+      properties:
+        domain:
+          example: es.study.iitm.ac.in
+          maxLength: 253
+          pattern: ^[a-z0-9-]+(\.[a-z0-9-]+)+$
+          type: string
+      required:
+      - domain
+      type: object
     Email:
       additionalProperties: false
       properties:
@@ -2212,6 +2237,105 @@ components:
           type: boolean
       required:
       - active
+      type: object
+    Timing:
+      additionalProperties: false
+      properties:
+        accept_hours:
+          description: How long a mentor has to accept or decline, in hours
+          type: number
+        default_capacity:
+          description: Students a newly added mentor can take at once; current mentors
+            keep theirs
+          type: integer
+        feedback_days:
+          description: How often progress feedback is due, in days
+          type: number
+        feedback_overdue_days:
+          description: When missing feedback is flagged Feedback overdue, in days
+          type: number
+        first_session_days:
+          description: When a missing first session is flagged, in days
+          type: number
+        inactive_days:
+          description: When a mentorship without a held session is flagged Inactive,
+            in days
+          type: number
+        reassign_days:
+          description: How much longer after Inactive before Reassignment needed,
+            in days
+          type: number
+        reminder_hours:
+          description: When the mentor is reminded of an unanswered assignment, in
+            hours
+          type: number
+      required:
+      - accept_hours
+      - default_capacity
+      - feedback_days
+      - feedback_overdue_days
+      - first_session_days
+      - inactive_days
+      - reassign_days
+      - reminder_hours
+      type: object
+    TimingUpdate:
+      additionalProperties: false
+      properties:
+        accept_hours:
+          description: How long a mentor has to accept or decline, in whole hours
+          maximum: 720
+          minimum: 1
+          type: integer
+        default_capacity:
+          description: Students a newly added mentor can take at once; current mentors
+            keep theirs
+          maximum: 20
+          minimum: 1
+          type: integer
+        feedback_days:
+          description: How often progress feedback is due, in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        feedback_overdue_days:
+          description: When missing feedback is flagged Feedback overdue, in whole
+            days
+          maximum: 90
+          minimum: 1
+          type: integer
+        first_session_days:
+          description: When a missing first session is flagged, in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        inactive_days:
+          description: When a mentorship without a held session is flagged Inactive,
+            in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        reassign_days:
+          description: How much longer after Inactive before Reassignment needed,
+            in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        reminder_hours:
+          description: When the mentor is reminded of an unanswered assignment, in
+            whole hours
+          maximum: 720
+          minimum: 1
+          type: integer
+      required:
+      - accept_hours
+      - default_capacity
+      - feedback_days
+      - feedback_overdue_days
+      - first_session_days
+      - inactive_days
+      - reassign_days
+      - reminder_hours
       type: object
     Token:
       additionalProperties: false
@@ -4457,6 +4581,108 @@ paths:
       - mentor
       x-user-stories:
       - US-11
+  /api/settings/domains:
+    get:
+      description: 'Students can sign up only with an email on one of these domains,
+        such as ds.study.iitm.ac.in.
+
+        `users` is how many accounts are on each.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Domain'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List the approved email domains
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+    post:
+      description: 'New students can sign up with it straight away. A domain that
+        was removed is approved again; one
+
+        that is already approved gets 409.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: Created
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Approve an email domain
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+  /api/settings/domains/{domain}:
+    delete:
+      description: 'New sign-ups from it are refused. Accounts already on it keep
+        working. The last approved domain
+
+        can''t be removed (409), or no student could sign up.'
+      responses:
+        '204':
+          description: No Content
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Remove an approved email domain
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+    parameters:
+    - in: path
+      name: domain
+      required: true
+      schema:
+        minLength: 1
+        type: string
   /api/settings/tags:
     get:
       description: 'Every tag IIC has, with the number of problems using it. `active`
@@ -4561,6 +4787,76 @@ paths:
       security:
       - bearerAuth: []
       summary: Retire or restore a topic tag
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-21
+  /api/settings/timing:
+    get:
+      description: 'The windows the scheduled checks use, as IIC set them (the design''s
+        defaults until then): the
+
+        mentor''s response window and reminder in hours, and the first-session, *Inactive*,
+
+        *Reassignment needed* and feedback windows in days. Also the capacity a new
+        mentor starts with.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timing'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Get the timing windows and default capacity
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-21
+    put:
+      description: 'Send every value as a whole number. The checks use the new windows
+        from their next run. The
+
+        reminder must come before the response window ends (422 otherwise). The default
+        capacity applies
+
+        to mentors added from now on; current mentors keep theirs. The audit log records
+        what changed.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimingUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timing'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Change the timing windows and default capacity
       tags:
       - settings
       x-roles:

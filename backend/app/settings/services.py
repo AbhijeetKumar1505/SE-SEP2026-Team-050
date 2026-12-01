@@ -1,4 +1,5 @@
-"""C4 business rules: approved email domains (US-01), timing windows and topic tags (US-03, US-21)."""
+"""C4 business rules: approved email domains (US-01), timing windows, the default mentor capacity and
+topic tags (US-03, US-21). The settings page's windows are in timing.py."""
 
 from flask_smorest import abort
 from sqlalchemy import func
@@ -7,7 +8,10 @@ from ..audit import services as audit
 from ..auth.models import User
 from ..extensions import db
 from ..problems.models import problem_tag
-from .models import EmailDomain, TimingWindow, TopicTag
+from .models import EmailDomain, Setting, TimingWindow, TopicTag
+
+DEFAULT_CAPACITY = 1  # the design's default (C4), until IIC changes it
+CAPACITY_SETTING = "default_mentor_capacity"
 
 
 def approved_domain(email: str) -> EmailDomain | None:
@@ -18,10 +22,59 @@ def approved_domain(email: str) -> EmailDomain | None:
     return db.session.query(EmailDomain).filter_by(domain=domain, enabled=True).one_or_none()
 
 
+def list_domains() -> list[dict]:
+    """The approved domains, with how many accounts use each."""
+    users = dict(db.session.query(User.email_domain_id, func.count(User.id)).group_by(User.email_domain_id).all())
+    domains = db.session.query(EmailDomain).filter_by(enabled=True).order_by(EmailDomain.domain).all()
+    return [{"domain": d.domain, "users": users.get(d.id, 0)} for d in domains]
+
+
+def add_domain(domain: str, *, actor: User) -> dict:
+    """Approve a domain for sign-up. A domain removed before is approved again."""
+    existing = db.session.query(EmailDomain).filter_by(domain=domain).one_or_none()
+    if existing is not None and existing.enabled:
+        abort(409, message=f"{domain} is already approved.")
+    if existing is None:
+        existing = EmailDomain(domain=domain)
+        db.session.add(existing)
+    existing.enabled = True
+    db.session.flush()
+    audit.record("approve_email_domain", "email_domain", existing.id, actor=actor, details=f"Approved {domain}.")
+    db.session.commit()
+    return next(d for d in list_domains() if d["domain"] == domain)
+
+
+def remove_domain(domain: str, *, actor: User) -> None:
+    """Stop new sign-ups from a domain. Accounts already on it keep working, so the row stays."""
+    existing = db.session.query(EmailDomain).filter_by(domain=domain, enabled=True).one_or_none()
+    if existing is None:
+        abort(404, message=f"{domain} is not an approved domain.")
+    if db.session.query(EmailDomain).filter_by(enabled=True).count() == 1:
+        abort(409, message="Keep at least one approved domain, or no student can sign up.")
+    existing.enabled = False
+    audit.record("remove_email_domain", "email_domain", existing.id, actor=actor, details=f"Removed {domain}.")
+    db.session.commit()
+
+
 def timing_hours(rule_name: str, default: int) -> int:
     """The hours of an enabled timing window, or the given default when the rule is absent."""
     window = db.session.query(TimingWindow).filter_by(rule_name=rule_name).one_or_none()
     return window.hours if window is not None and window.enabled else default
+
+
+def default_capacity() -> int:
+    """How many students a new mentor can take at once until they agree to more (C3, C4)."""
+    setting = db.session.query(Setting).filter_by(name=CAPACITY_SETTING).one_or_none()
+    return setting.value if setting is not None else DEFAULT_CAPACITY
+
+
+def set_default_capacity(value: int) -> None:
+    """Applies to mentors added from now on; current mentors keep their capacity. The caller commits."""
+    setting = db.session.query(Setting).filter_by(name=CAPACITY_SETTING).one_or_none()
+    if setting is None:
+        setting = Setting(name=CAPACITY_SETTING, description="Capacity a newly added mentor starts with")
+        db.session.add(setting)
+    setting.value = value
 
 
 def _usage_counts() -> dict[int, int]:

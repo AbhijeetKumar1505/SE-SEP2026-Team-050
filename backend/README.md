@@ -201,6 +201,33 @@ All IIC only:
 - A decided case can't be changed (409). If the mentorship has already ended, only `no_change` and `remove_mentor` are allowed.
 - A concern on its own never removes a mentor; only a coordinator's `remove_mentor` decision does.
 
+### IIC's settings: timing windows, capacity and email domains (US-21, US-01)
+
+All IIC only. The topic tags are at `/api/settings/tags`.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/settings/timing` | The windows the scheduled checks use, and the default mentor capacity |
+| `PUT /api/settings/timing` | Changes them all at once (every value, as whole numbers). The audit log records what changed |
+| `GET /api/settings/domains` | The approved email domains, with the number of accounts on each |
+| `POST /api/settings/domains` | Approves a domain, such as `es.study.iitm.ac.in` |
+| `DELETE /api/settings/domains/<domain>` | Stops new sign-ups from it. Accounts already on it keep working, and the last domain can't be removed |
+
+| Value | Window (`timing_window` rule) | Default | Limits |
+|---|---|---|---|
+| `accept_hours` | `assignment_response` | 72 hours | 1 to 720 |
+| `reminder_hours` | `assignment_reminder` | 48 hours | 1 to 720, and less than `accept_hours` |
+| `first_session_days` | `first_session_overdue` | 10 days | 1 to 90 |
+| `inactive_days` | `session_inactive` | 14 days | 1 to 90 |
+| `reassign_days` | `reassignment_needed` | 7 days | 1 to 90 |
+| `feedback_days` | `feedback_checkpoint` | 14 days | 1 to 90 |
+| `feedback_overdue_days` | `feedback_overdue` | 7 days | 1 to 90 |
+| `default_capacity` | the `setting` table | 1 student | 1 to 20 |
+
+- The windows are stored in hours (`app/settings/timing.py` converts days).
+- The checks read the windows through `timing_hours()`, so a change applies from their next run.
+- The default capacity applies to mentors added from then on; current mentors keep theirs.
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:

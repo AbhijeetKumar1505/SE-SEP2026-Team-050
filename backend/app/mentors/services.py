@@ -16,7 +16,7 @@ from ..models import utcnow
 from ..notifications import services as notifications
 from ..sessions.services import serialize_session
 from ..settings.models import TopicTag
-from ..settings.services import timing_hours
+from ..settings.services import default_capacity, timing_hours
 from .models import ACTIVE, PENDING, VERIFIED, CapacityRequest, Mentor
 
 PENDING_STATUSES = {"pending"}
@@ -427,7 +427,14 @@ def _pick_tags(names: list[str], tags: dict[str, TopicTag]) -> list[TopicTag]:
 
 def _new_mentor(name: str, email: str, *, headline=None) -> Mentor:
     user = User(email=email, roles=get_roles([MENTOR]))  # no password until the mentor activates
-    mentor = Mentor(user=user, name=name, headline=headline, verification_status=PENDING, available=False)
+    mentor = Mentor(
+        user=user,
+        name=name,
+        headline=headline,
+        verification_status=PENDING,
+        available=False,
+        capacity=default_capacity(),  # the C4 setting IIC can change
+    )
     db.session.add(mentor)
     return mentor
 

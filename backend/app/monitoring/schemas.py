@@ -1,6 +1,7 @@
 from marshmallow import Schema, fields, validate
 
-from .services import FLAG_TYPES, WINDOWS
+from ..settings.timing import WINDOWS
+from .services import FLAG_TYPES
 
 # The API uses the database's short names. The web app maps them to the labels it shows.
 FLAGS_DESCRIPTION = "reassignment_needed, first_session_overdue, inactive or feedback_overdue"
