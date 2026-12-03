@@ -8,13 +8,14 @@ import urllib.error
 import pytest
 
 from app.ai import provider as ai_provider
-from app.ai.coach import MAX_TAGS, rule_coach
+from app.ai.coach import MAX_HINTS, MAX_TAGS, rule_coach
 from app.ai.fit import NOTE_MAX
 from app.ai.provider import AIUnavailable, FakeProvider, OpenRouterProvider, get_provider
 from app.ai.services import ask, parse_json, redact
 from app.auth.models import IIC, MENTOR, STUDENT
 from app.extensions import db
 from app.mentors.models import ACTIVE, Mentor
+from app.problems.models import Problem
 from app.settings.models import TopicTag
 
 COACH = "/api/ai/problem-coach"
@@ -158,13 +159,23 @@ def test_the_coach_uses_the_models_tags_and_hints(student_client, fake_ai):
     assert call["user"].endswith(CLEAR)
 
 
-def test_only_the_description_is_sent_with_personal_details_removed(student_client, student_user, fake_ai):
+def test_only_the_description_is_sent_with_personal_details_removed(
+    student_client, student_user, sample_student, fake_ai
+):
     fake = fake_ai('{"tags": [], "hints": []}')
-    student_client.post(COACH, json={"description": f"{CLEAR} Reach me at {student_user.email}."})
+    description = f"{CLEAR} Roll {sample_student.student_number}, email {student_user.email}, phone +91 98765 43210."
+    student_client.post(COACH, json={"description": description})
     [call] = fake.calls
-    assert student_user.email not in call["user"]
-    assert "Reach me at [email]." in call["user"]
-    assert "Sample Student" not in call["user"] + call["system"]
+    sent = call["user"] + call["system"]
+    assert "Roll [roll number], email [email], phone [phone number]." in call["user"]
+    for private in (
+        student_user.email,
+        sample_student.name,
+        sample_student.student_number,
+        str(sample_student.cgpa),
+        "+91 98765 43210",
+    ):
+        assert private not in sent
 
 
 def test_retired_tags_are_never_suggested(student_client, fake_ai):
@@ -174,11 +185,35 @@ def test_retired_tags_are_never_suggested(student_client, fake_ai):
     assert student_client.post(COACH, json={"description": CLEAR}).get_json()["tags"] == ["Python programming"]
     assert "- Data engineering" not in fake.calls[0]["user"]
 
+    fake_ai(AIUnavailable("rate limit"))
+    fallback = student_client.post(COACH, json={"description": CLEAR}).get_json()
+    assert fallback["source"] == "rules"
+    assert "Data engineering" not in fallback["tags"]
+    assert "Python programming" in fallback["tags"]
 
-def test_at_most_five_tags_are_suggested(student_client, fake_ai):
+
+def test_at_most_five_tags_and_four_short_hints_are_returned(student_client, fake_ai):
     names = [t.name for t in db.session.query(TopicTag).filter_by(retired=False).limit(8)]
-    fake_ai(json.dumps({"tags": names, "hints": []}))
-    assert len(student_client.post(COACH, json={"description": CLEAR}).get_json()["tags"]) == MAX_TAGS
+    hints = [f"Hint {i}: " + ("a" * 250) for i in range(6)]
+    fake_ai(json.dumps({"tags": names, "hints": hints}))
+    body = student_client.post(COACH, json={"description": CLEAR}).get_json()
+    assert len(body["tags"]) == MAX_TAGS
+    assert len(body["hints"]) == MAX_HINTS
+    assert all(len(hint) <= 200 for hint in body["hints"])
+
+
+def test_coach_never_modifies_existing_or_new_problems(student_client, sample_problem, fake_ai):
+    before_description = sample_problem.description
+    before_tags = [tag.name for tag in sample_problem.tags]
+    before_count = db.session.query(Problem).count()
+    fake_ai('{"tags": ["Data engineering"], "hints": ["Add a timeframe."]}')
+
+    response = student_client.post(COACH, json={"description": CLEAR})
+    assert response.status_code == 200
+    assert db.session.query(Problem).count() == before_count
+    db.session.refresh(sample_problem)
+    assert sample_problem.description == before_description
+    assert [tag.name for tag in sample_problem.tags] == before_tags
 
 
 @pytest.mark.parametrize("reply", [AIUnavailable("timeout"), '{"tags": "Data engineering", "hints": []}'])
@@ -331,17 +366,23 @@ def test_the_prompts_labels_never_reach_the_page(iic_client, fit_problem, fit_me
     }
 
 
-def test_only_tags_guidance_and_styles_are_sent(iic_client, fit_problem, fit_mentors, student_user, fake_ai):
+def test_only_tags_guidance_and_styles_are_sent(
+    iic_client, fit_problem, fit_mentors, student_user, sample_student, fake_ai
+):
     fit_problem.guidance_preferences = f"Weekly calls. Reach me at {student_user.email} or +91 98765 43210."
+    fit_mentors[0].mentoring_style = f"Hands-on reviews; ping {fit_mentors[0].user.email} or 98765 43210."
     db.session.commit()
     fake = fake_ai('{"notes": {}}')
     ask_fit(iic_client, fit_problem, fit_mentors)
     [call] = fake.calls
     sent = call["system"] + call["user"]
     assert "Weekly calls. Reach me at [email] or [phone number]." in sent
+    assert "Hands-on reviews; ping [email] or [phone number]." in sent
     for private in [
         student_user.email,
-        "Sample Student",
+        sample_student.name,
+        sample_student.student_number,
+        str(sample_student.cgpa),
         fit_problem.description,
         fit_problem.desired_outcome,
         *(m.name for m in fit_mentors),
@@ -353,7 +394,13 @@ def test_only_tags_guidance_and_styles_are_sent(iic_client, fit_problem, fit_men
 def test_the_ranking_is_never_changed(iic_client, fit_problem, fit_mentors, fake_ai):
     before = iic_client.get(f"/api/matching/problems/{fit_problem.id}/recommendations").get_json()
     fake_ai('{"notes": {"Mentor 1": "Pick this one first.", "Mentor 2": "Skip."}}')
-    ask_fit(iic_client, fit_problem, fit_mentors)
+    ask_fit(iic_client, fit_problem, list(reversed(fit_mentors)))
+    assert iic_client.get(f"/api/matching/problems/{fit_problem.id}/recommendations").get_json() == before
+
+    fake_ai(AIUnavailable("HTTP 429"))
+    fallback = ask_fit(iic_client, fit_problem, fit_mentors)
+    assert fallback.status_code == 200
+    assert fallback.get_json()["source"] == "rules"
     assert iic_client.get(f"/api/matching/problems/{fit_problem.id}/recommendations").get_json() == before
 
 
@@ -363,7 +410,9 @@ def test_the_ranking_is_never_changed(iic_client, fit_problem, fit_mentors, fake
         AIUnavailable("HTTP 429"),
         '{"notes": {"Mentor 1": "Only one note."}}',
         '{"notes": {"Mentor 1": "One.", "Mentor 2": "   "}}',
+        '{"notes": {"Mentor 1": "One.", "Mentor 2": 123}}',
         '{"notes": ["One.", "Two."]}',
+        "{}",
         "No JSON at all",
     ],
 )
