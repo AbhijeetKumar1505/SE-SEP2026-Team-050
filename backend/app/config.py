@@ -62,6 +62,11 @@ class Config:
 
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
+    # The AI features (app/ai): OpenRouter with a free model. Without a key and a model they use rules.
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+    OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "")
+    AI_TIMEOUT_SECONDS = float(os.environ.get("AI_TIMEOUT_SECONDS", "20"))
+
 
 class DevelopmentConfig(Config):
     DEBUG = True
@@ -74,6 +79,7 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"  # in memory, fresh for every app
     MAIL_SUPPRESS_SEND = True
     LOG_LEVEL = "WARNING"
+    OPENROUTER_API_KEY = ""  # tests never call the network: they use app.ai.provider.FakeProvider
 
 
 class ProductionConfig(Config):

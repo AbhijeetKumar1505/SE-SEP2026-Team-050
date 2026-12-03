@@ -247,6 +247,22 @@ All IIC only. The topic tags are at `/api/settings/tags`.
 | `outcomes` | Mentorships that ended in the range (by the mentor or IIC), by their latest progress feedback: `goal_met`, `some_progress`, `no_progress`, or `no_feedback` |
 | `ratio_threshold` | 3: the page flags a topic when it has this many problems per available mentor |
 
+### AI features (US-22 to US-24)
+
+The AI features call [OpenRouter](https://openrouter.ai)'s chat completions API with a free model. Its output only advises; people decide.
+
+- **Turning it on:** set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (an id ending in `:free`) in `backend/.env`. Never put the key in git or the web app. Without them every feature still works, using its rules.
+- **Fallback:** a timeout (`AI_TIMEOUT_SECONDS`, 20 by default), an HTTP error such as a rate limit, or a reply that can't be used never fails a request. The rule-based answer is returned instead, and `source` says which one answered (`model` or `rules`). Only the reason is logged, never the prompt or the reply.
+- **Privacy:** each feature sends only what it needs, and `app/ai/services.redact()` removes emails, roll numbers and phone numbers first.
+- **Tests:** they never call the network. The `fake_ai` fixture in `tests/test_ai.py` puts a `FakeProvider` with scripted replies in `app.extensions["ai_provider"]`, and the testing config never has a key.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /api/ai/problem-coach` | Student | `{description}` → up to 5 suggested tags from IIC's active list, and hints about what the description is missing (US-22) |
+| `POST /api/ai/mentor-fit` | IIC | `{problem_id, mentor_ids}` → `{notes: {"<mentor_id>": "..."}}`: the tags each mentor covers and misses, and their mentoring style beside the student's guidance preference. Keyed by ID, so the US-04 ranking never changes. Only tags, the preference and styles are sent, with no names (US-23) |
+
+To add a feature, put its prompt, its checks on the reply and its rules in a module like `app/ai/coach.py`, and call `services.ask(system, user, parse=..., fallback=...)`.
+
 ### Protecting endpoints
 
 Protect an endpoint with `@blp.auth(...)`. It refuses the request and also documents the rule in the YAML:

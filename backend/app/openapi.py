@@ -49,6 +49,7 @@ EPICS = {
     "Mentorship tracking and feedback": ["sessions", "feedback", "monitoring"],
     "Changes, termination and safety": ["cases"],
     "Programme insights": ["insights"],
+    "AI features": ["ai"],
 }
 
 SPEC_OPTIONS = {
@@ -59,10 +60,12 @@ SPEC_OPTIONS = {
             "Every endpoint lists the user stories it implements in `x-user-stories`, and every error uses "
             "the shared `Error` schema. Endpoints that need a login take a bearer token in the "
             "`Authorization` header.\n\n"
-            "**External and GenAI APIs.** The API calls no external or GenAI service yet. Emails "
-            "(verification and activation links, notices) are sent over SMTP with Flask-Mail to the "
-            "provider chosen with hosting; in development they go to Mailpit or the log. The AI features "
-            "(problem coach, mentor-fit notes, mentorship summary) come in Sprint 2."
+            "**External and GenAI APIs.** The AI features (`/api/ai`: the problem coach, mentor fit notes "
+            "and the mentorship summary) call the OpenRouter chat completions API with a free model. Only "
+            "what each feature needs is sent, with personal details removed, and when the model is slow, "
+            "rate-limited or not configured a rule-based answer is returned instead (`source: rules`). "
+            "Emails (verification and activation links, notices) are sent over SMTP with Flask-Mail to the "
+            "provider chosen with hosting; in development they go to Mailpit or the log."
         ),
         "contact": {"name": "Team 050, IITM BS Software Engineering"},
     },

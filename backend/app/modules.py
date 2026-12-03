@@ -1,5 +1,6 @@
 """The API modules (components C1-C14 of the Milestone 2 design), in the order they are registered."""
 
+from .ai.routes import blp as ai_blp
 from .audit.routes import blp as audit_blp
 from .auth.routes import blp as auth_blp
 from .cases.routes import blp as cases_blp
@@ -30,6 +31,7 @@ BLUEPRINTS = [
     feedback_blp,
     monitoring_blp,
     insights_blp,
+    ai_blp,
     notifications_blp,
     audit_blp,
 ]

@@ -10,7 +10,7 @@ from app.modules import BLUEPRINTS
 
 MODULES = [
     "auth", "students", "mentors", "settings", "problems", "matching", "mentorships",
-    "cases", "sessions", "feedback", "monitoring", "insights", "notifications", "audit",
+    "cases", "sessions", "feedback", "monitoring", "insights", "ai", "notifications", "audit",
 ]  # fmt: skip
 
 
