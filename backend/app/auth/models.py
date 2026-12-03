@@ -61,11 +61,12 @@ class RevokedToken(db.Model):
     expires_at = db.Column(db.DateTime(timezone=True), nullable=False)  # safe to delete after this
 
 
-VERIFY_EMAIL, ACTIVATE_MENTOR = "verify_email", "activate_mentor"
+VERIFY_EMAIL, ACTIVATE_MENTOR, RESET_PASSWORD = "verify_email", "activate_mentor", "reset_password"
 
 
 class EmailVerification(db.Model):
-    """A one-time link sent by email: sign-up verification (24 hours, US-01) or mentor activation (7 days, US-14).
+    """A one-time link sent by email: sign-up verification (24 hours, US-01), mentor activation (7 days, US-14)
+    or password reset (1 hour, SCRUM-172).
 
     Only a hash of the token is stored. A link works only for its purpose.
     """

@@ -1,4 +1,4 @@
-"""C4 tables (Milestone 2 ER diagram): EMAIL_DOMAIN, TOPIC_TAG, TIMING_WINDOW."""
+"""C4 tables (Milestone 2 ER diagram): EMAIL_DOMAIN, TOPIC_TAG, TIMING_WINDOW, and SETTING (Sprint 2)."""
 
 from ..extensions import db
 from ..models import utcnow
@@ -45,3 +45,18 @@ class TimingWindow(db.Model):
 
     def __repr__(self) -> str:
         return f"<TimingWindow {self.rule_name}={self.hours}h>"
+
+
+class Setting(db.Model):
+    """A whole-number value IIC can change that is not a timing window, such as the default mentor
+    capacity (C4). Added in Sprint 2: the Milestone 2 ER diagram had no table for it."""
+
+    __tablename__ = "setting"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(64), nullable=False, unique=True)
+    value = db.Column(db.Integer, nullable=False)
+    description = db.Column(db.String(255))
+
+    def __repr__(self) -> str:
+        return f"<Setting {self.name}={self.value}>"

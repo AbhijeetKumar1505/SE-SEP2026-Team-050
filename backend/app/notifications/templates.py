@@ -27,6 +27,22 @@ TEMPLATES: dict[str, Template] = {
             "The link works for {hours} hours. If you did not sign up, you can ignore this email."
         ),
     ),
+    # Email only (send_email): password reset (SCRUM-172). The reset link works for one hour, once.
+    "password_reset": Template(
+        subject="Reset your IITM BS Mentoring password",
+        body=(
+            "Hello {name}, we received a request to reset your password. Open the link below to choose a new "
+            "one. It works once, for one hour. If you did not ask for this, ignore this email: your password "
+            "stays the same."
+        ),
+    ),
+    "password_changed": Template(
+        subject="Your IITM BS Mentoring password was changed",
+        body=(
+            "Hello {name}, the password for your account was just changed with a reset link. If this was not "
+            "you, reset it again now with the link below, and tell IIC."
+        ),
+    ),
     # Email only (send_email): the mentor has no password until they use the link (US-14).
     "mentor_activation": Template(
         subject="Activate your IITM BS Mentoring account",
@@ -39,6 +55,14 @@ TEMPLATES: dict[str, Template] = {
     "assignment_notice": Template(
         subject="New student problem assigned to you",
         body="Hello {mentor_name}, a student has been assigned to you. Please review and respond within 72 hours.",
+    ),
+    # Sent when a student withdraws a problem with a pending assignment (SCRUM-186).
+    "assignment_withdrawn": Template(
+        subject="An assignment has been withdrawn",
+        body=(
+            'Hello {mentor_name}, {student_name} has withdrawn their request "{title}", '
+            "so the assignment is closed and your capacity is free. You do not need to do anything."
+        ),
     ),
     "mentor_requested": Template(
         subject="IIC has asked a mentor to take your request",
@@ -145,5 +169,22 @@ TEMPLATES: dict[str, Template] = {
             "Hello {name}, IIC has looked into the case about the mentorship between {student_name} and "
             "{mentor_name}. {outcome} IIC's reason: {reason}"
         ),
+    ),
+    # US-12: two-week progress feedback checkpoint reminder for mentors.
+    "feedback_checkpoint_reminder": Template(
+        subject="Progress feedback due for {student_name}",
+        body=(
+            "Hello {mentor_name}, your progress feedback checkpoint for {student_name} is due. "
+            "Please share a brief status for IIC on your mentorship page."
+        ),
+    ),
+    # US-13: mentor ends an active mentorship from their side.
+    "mentorship_ended_student": Template(
+        subject="Your mentorship with {mentor_name} has ended",
+        body=("Hello {student_name}, {mentor_name} has ended your mentorship ({reason}). {next_step}"),
+    ),
+    "mentorship_ended_iic": Template(
+        subject="Mentor ended mentorship: {student_name} and {mentor_name}",
+        body=("{mentor_name} ended their mentorship with {student_name} ({reason}). {next_step}"),
     ),
 }

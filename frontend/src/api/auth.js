@@ -95,16 +95,19 @@ async function verifyOnce(token) {
   }
 }
 
-// ---- Password reset ----
-
-// Always succeeds, so nobody can probe which emails have accounts. In development the server may
-// return the link as `reset_link`, so the prototype can still open it.
+// ---- Password reset (SCRUM-172) ----
+// The API emails a link that works once, for one hour (in development it arrives in Mailpit). The
+// answer is the same whether or not the email has an account, so nobody can probe who is registered.
 export async function requestPasswordReset(email) {
-  const d = await request('/api/auth/forgot-password', { method: 'POST', body: { email }, auth: false })
-  return d?.reset_link ? { link: d.reset_link } : {}
+  await request('/api/auth/password-reset', { method: 'POST', body: { email }, auth: false })
 }
 
-// Fails with the server's message when the link has expired or was already used.
+// 404: unknown, or replaced by a newer link. 410: used, or over an hour old. Both carry a message
+// the page shows next to a "Request a new one" link.
 export async function resetPassword(token, password) {
-  await request('/api/auth/reset-password', { method: 'POST', body: { token, password }, auth: false })
+  await request(`/api/auth/password-reset/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    body: { password },
+    auth: false,
+  })
 }

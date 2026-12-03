@@ -1,7 +1,7 @@
 from ..auth.access import get_current_user
 from ..openapi import ApiBlueprint
 from . import services
-from .schemas import FeedbackSchema, FeedbackWriteSchema
+from .schemas import FeedbackQuerySchema, FeedbackSchema, FeedbackWriteSchema
 
 blp = ApiBlueprint(
     "feedback",
@@ -11,10 +11,39 @@ blp = ApiBlueprint(
 )
 
 
+@blp.route("")
+@blp.stories("US-08", "US-12")
+@blp.auth("iic")
+@blp.errors(404)
+@blp.arguments(FeedbackQuerySchema, location="query")
+@blp.response(200, FeedbackSchema(many=True))
+def list_feedback(query):
+    """Read progress feedback (IIC only)
+
+    Returns progress feedback entries submitted by students and mentors, newest first. Only IIC
+    may read feedback; students, mentors and leadership are refused with 403.
+    """
+    rows = services.list_feedback(query.get("mentorship_id"))
+    return [services.serialize_feedback(item) for item in rows]
+
+
+@blp.route("/mentorships/<int:mentorship_id>")
+@blp.stories("US-08", "US-12")
+@blp.auth("iic")
+@blp.errors(404)
+@blp.response(200, FeedbackSchema(many=True))
+def list_mentorship_feedback(mentorship_id):
+    """Read progress feedback for a mentorship (IIC only)
+
+    Returns every student and mentor progress feedback entry for one mentorship, newest first.
+    """
+    return [services.serialize_feedback(item) for item in services.list_feedback(mentorship_id)]
+
+
 @blp.route("", methods=["POST"])
-@blp.stories("US-08")
+@blp.stories("US-08", "US-12")
 @blp.auth("student", "mentor")
-@blp.errors(403, 404, 422)
+@blp.errors(403, 404, 409, 422)
 @blp.arguments(FeedbackWriteSchema)
 @blp.response(201, FeedbackSchema)
 def submit_feedback(values):

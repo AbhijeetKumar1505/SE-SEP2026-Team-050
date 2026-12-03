@@ -1,13 +1,23 @@
 """SCRUM-11: planning, logging, editing, confirming and cancelling a session (C9)."""
 
+from datetime import UTC, datetime, timedelta
+
 SESSIONS = "/api/sessions"
+
+
+def _future_date() -> str:
+    return (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
+
+
+def _past_date() -> str:
+    return (datetime.now(UTC) - timedelta(days=1)).date().isoformat()
 
 
 def planned(mentorship_id, **overrides):
     return {
         "mentorship_id": mentorship_id,
         "status": "planned",
-        "date": "2026-12-01",
+        "date": _future_date(),
         "time": "18:00",
         "channel": "Google Meet",
         "link": "https://meet.google.com/abc-defg-hij",
@@ -19,7 +29,7 @@ def held(mentorship_id, **overrides):
     return {
         "mentorship_id": mentorship_id,
         "status": "held",
-        "date": "2026-12-01",
+        "date": _past_date(),
         "duration": 45,
         "topic": "Project code review",
         **overrides,
@@ -30,7 +40,7 @@ def test_a_student_plans_a_session(student_client, sample_mentorship):
     response = student_client.post(SESSIONS, json=planned(sample_mentorship.id))
     assert response.status_code == 201
     body = response.get_json()
-    assert body["date"] == "2026-12-01"
+    assert body["date"] == _future_date()
     assert body["time"] == "18:00"
     assert body["status"] == "planned"
     assert body["link"] == "https://meet.google.com/abc-defg-hij"
@@ -123,3 +133,68 @@ def test_a_held_session_cannot_be_cancelled(student_client, sample_mentorship):
 def test_an_unknown_session_gets_404(student_client):
     assert student_client.post(f"{SESSIONS}/9999/confirm").status_code == 404
     assert student_client.post(f"{SESSIONS}/9999/cancel").status_code == 404
+
+
+def test_a_planned_session_must_be_in_the_future(student_client, sample_mentorship):
+    response = student_client.post(SESSIONS, json=planned(sample_mentorship.id, date=_past_date(), time="18:00"))
+    assert response.status_code == 422
+    assert "date" in response.get_json()["errors"]["json"]
+
+
+def test_a_held_session_cannot_be_in_the_future(student_client, sample_mentorship):
+    response = student_client.post(SESSIONS, json=held(sample_mentorship.id, date=_future_date()))
+    assert response.status_code == 422
+    assert "date" in response.get_json()["errors"]["json"]
+
+
+def test_held_session_duration_must_be_5_to_240_minutes(student_client, sample_mentorship):
+    too_short = student_client.post(SESSIONS, json=held(sample_mentorship.id, duration=4))
+    assert too_short.status_code == 422
+    assert "duration" in too_short.get_json()["errors"]["json"]
+
+    too_long = student_client.post(SESSIONS, json=held(sample_mentorship.id, duration=241))
+    assert too_long.status_code == 422
+    assert "duration" in too_long.get_json()["errors"]["json"]
+
+    assert student_client.post(SESSIONS, json=held(sample_mentorship.id, duration=5)).status_code == 201
+    assert student_client.post(SESSIONS, json=held(sample_mentorship.id, duration=240)).status_code == 201
+
+
+def test_timezone_offset_is_converted_to_utc(student_client, sample_mentorship):
+    target_day = _future_date()
+    via_scheduled = student_client.post(
+        SESSIONS,
+        json={
+            "mentorship_id": sample_mentorship.id,
+            "status": "planned",
+            "scheduled_at": f"{target_day}T18:00:00+05:30",
+            "channel": "Google Meet",
+        },
+    )
+    assert via_scheduled.status_code == 201
+    assert via_scheduled.get_json()["time"] == "12:30"
+
+    via_time = student_client.post(
+        SESSIONS,
+        json=planned(sample_mentorship.id, date=target_day, time="18:00:00+05:30"),
+    )
+    assert via_time.status_code == 201
+    assert via_time.get_json()["time"] == "12:30"
+
+
+def test_iic_sees_logged_and_confirmed_counts_excluding_cancelled(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    held_one = student_client.post(SESSIONS, json=held(sample_mentorship.id)).get_json()
+    mentor_client.post(f"{SESSIONS}/{held_one['id']}/confirm")
+    student_client.post(SESSIONS, json=held(sample_mentorship.id))
+    planned_one = student_client.post(SESSIONS, json=planned(sample_mentorship.id)).get_json()
+    student_client.post(f"{SESSIONS}/{planned_one['id']}/cancel")
+
+    detail = iic_client.get(f"/api/mentorships/{sample_mentorship.id}").get_json()
+    assert detail["logged_sessions"] == 2
+    assert detail["confirmed_sessions"] == 1
+
+    [row] = iic_client.get("/api/monitoring").get_json()["rows"]
+    assert row["logged"] == 2
+    assert row["confirmed"] == 1

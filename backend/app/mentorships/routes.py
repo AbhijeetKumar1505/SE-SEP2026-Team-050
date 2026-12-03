@@ -37,6 +37,21 @@ def my_mentorship():
     return {"mentorship": services.serialize_mentorship(mentorship, user) if mentorship is not None else None}
 
 
+@blp.route("/<int:mentorship_id>")
+@blp.stories("US-06")
+@blp.auth("student", "mentor", "iic")
+@blp.errors(403, 404)
+@blp.response(200, MentorshipSchema)
+def get_mentorship(mentorship_id):
+    """Get a mentorship's goal, next steps and details
+
+    Readable by the mentorship's student, its mentor or IIC. Non-participants are refused with 403.
+    """
+    user = get_current_user()
+    mentorship = services.get_readable_mentorship(mentorship_id, user=user)
+    return services.serialize_mentorship(mentorship, user)
+
+
 @blp.route("/<int:mentorship_id>", methods=["PUT"])
 @blp.stories("US-06")
 @blp.auth("student", "mentor")
@@ -67,6 +82,20 @@ def mark_reached_out(mentorship_id):
     """
     mentorship = services.get_participant_mentorship(mentorship_id, user=get_current_user())
     services.mark_reached_out(mentorship, actor=get_current_user())
+
+
+@blp.route("/<int:mentorship_id>/steps")
+@blp.stories("US-06")
+@blp.auth("student", "mentor", "iic")
+@blp.errors(403, 404)
+@blp.response(200, StepSchema(many=True))
+def list_steps(mentorship_id):
+    """List a mentorship's next steps
+
+    Readable by the mentorship's student, its mentor or IIC. Non-participants are refused with 403.
+    """
+    mentorship = services.get_readable_mentorship(mentorship_id, user=get_current_user())
+    return services.load_steps(mentorship)
 
 
 @blp.route("/<int:mentorship_id>/steps", methods=["POST"])

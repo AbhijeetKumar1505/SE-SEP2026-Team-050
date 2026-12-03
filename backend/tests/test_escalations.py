@@ -280,3 +280,18 @@ def test_ended_mentorships_are_left_alone(app, accepted):
     for check in ("first_session_reminders", "first_session_overdue", "inactive_flags", "reassign_inactive"):
         assert run(check, NOW + 30 * DAY) == 0
     assert db.session.query(MonitoringFlag).count() == 0
+
+
+def test_expired_assignment_frees_mentor_capacity(app, pending, sample_mentor):
+    from app.mentors.services import pool_loads
+
+    assert run("expire_assignments", NOW + 72 * HOUR) == 1
+    loads, _ = pool_loads()
+    assert loads.get(sample_mentor.id, 0) == 0
+
+
+def test_changed_first_session_windows_apply_immediately(app, accepted):
+    set_window("first_session_reminder", 48)
+    set_window("first_session_overdue", 72)
+    assert run("first_session_reminders", NOW + 48 * HOUR) == 2
+    assert run("first_session_overdue", NOW + 72 * HOUR) == 1

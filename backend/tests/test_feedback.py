@@ -57,3 +57,55 @@ def test_feedback_for_an_unknown_mentorship_gets_404(student_client):
 def test_an_outsider_cannot_report_progress(client, sample_mentorship, login_as):
     response = client.post(FEEDBACK, json=feedback(sample_mentorship.id), headers=login_as("mentor"))
     assert response.status_code == 403
+
+
+def test_only_iic_can_read_feedback(student_client, mentor_client, iic_client, leadership_client, sample_mentorship):
+    student_client.post(FEEDBACK, json=feedback(sample_mentorship.id, comment="Student note"))
+    mentor_client.post(FEEDBACK, json=feedback(sample_mentorship.id, progress_status="goal_met", comment="Mentor note"))
+
+    for other in (student_client, mentor_client, leadership_client):
+        assert other.get(FEEDBACK).status_code == 403
+        assert other.get(f"{FEEDBACK}/mentorships/{sample_mentorship.id}").status_code == 403
+
+    all_res = iic_client.get(FEEDBACK)
+    assert all_res.status_code == 200
+    assert len(all_res.get_json()) == 2
+    by_id = iic_client.get(f"{FEEDBACK}/mentorships/{sample_mentorship.id}")
+    assert by_id.status_code == 200
+    comments = {item["comment"] for item in by_id.get_json()}
+    assert comments == {"Student note", "Mentor note"}
+    assert iic_client.get(f"{FEEDBACK}/mentorships/9999").status_code == 404
+
+
+def test_feedback_has_no_rating_field(student_client, sample_mentorship):
+    bad = student_client.post(FEEDBACK, json={**feedback(sample_mentorship.id), "rating": 5})
+    assert bad.status_code == 422
+    assert "rating" in bad.get_json()["errors"]["json"]
+
+    good = student_client.post(FEEDBACK, json=feedback(sample_mentorship.id))
+    assert good.status_code == 201
+    assert "rating" not in good.get_json()
+
+
+def test_ended_mentorship_allows_feedback_while_pending_does_not(student_client, sample_mentorship):
+    from app.extensions import db
+
+    sample_mentorship.status = "ended_by_mentor"
+    db.session.commit()
+    assert student_client.post(FEEDBACK, json=feedback(sample_mentorship.id)).status_code == 201
+
+    sample_mentorship.status = "pending"
+    db.session.commit()
+    assert student_client.post(FEEDBACK, json=feedback(sample_mentorship.id)).status_code == 409
+
+
+def test_mentor_feedback_resolves_overdue_flag(mentor_client, iic_client, sample_mentorship):
+    from datetime import UTC, datetime
+
+    from app.monitoring import flags
+
+    flags.raise_flag(sample_mentorship, flags.FEEDBACK_OVERDUE, now=datetime.now(UTC), rule="feedback_overdue")
+    assert len(iic_client.get("/api/monitoring?flag=feedback_overdue").get_json()["rows"]) == 1
+
+    assert mentor_client.post(FEEDBACK, json=feedback(sample_mentorship.id)).status_code == 201
+    assert iic_client.get("/api/monitoring?flag=feedback_overdue").get_json()["rows"] == []

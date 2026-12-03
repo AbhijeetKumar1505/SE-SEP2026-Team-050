@@ -3,7 +3,7 @@
 import json
 import re
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from flask_smorest import abort
 from sqlalchemy import func
@@ -12,12 +12,12 @@ from ..audit import services as audit
 from ..auth.models import User
 from ..extensions import db
 from ..feedback.models import Feedback
-from ..models import utcnow
+from ..models import as_utc, utcnow
 from ..monitoring import flags
 from ..problems.models import Problem
 from ..sessions.services import serialize_session
 from ..settings.services import timing_hours
-from .access import participant_side
+from .access import participant_side, require_participant_or_iic
 from .models import Mentorship
 
 LEGACY_STEP = re.compile(r"(?:^|\s)\d+\.\s*|\s*;\s*|\n+")
@@ -55,6 +55,25 @@ def get_participant_mentorship(mentorship_id: int, *, user: User) -> Mentorship:
     return mentorship
 
 
+def get_readable_mentorship(mentorship_id: int, *, user: User) -> Mentorship:
+    mentorship = db.session.get(Mentorship, mentorship_id)
+    if mentorship is None:
+        abort(404, message=f"No mentorship with ID {mentorship_id}.")
+    require_participant_or_iic(mentorship, user)
+    return mentorship
+
+
+def _parse_completed_at(value) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return as_utc(value)
+    try:
+        return as_utc(datetime.fromisoformat(str(value)))
+    except ValueError:
+        return None
+
+
 def load_steps(mentorship: Mentorship) -> list[dict]:
     """Next steps are stored as JSON. Older rows hold plain text, which is split into steps."""
     text = (mentorship.next_steps or "").strip()
@@ -68,24 +87,50 @@ def load_steps(mentorship: Mentorship) -> list[dict]:
         steps = []
         for index, item in enumerate(data):
             if isinstance(item, dict) and item.get("text"):
+                done = bool(item.get("done")) or item.get("status") == "done"
+                completed_at = _parse_completed_at(item.get("completed_at")) if done else None
                 steps.append(
                     {
                         "id": str(item.get("id") or f"step-{index + 1}"),
                         "text": str(item["text"]),
-                        "done": bool(item.get("done")),
+                        "status": "done" if done else "open",
+                        "done": done,
+                        "completed_at": completed_at,
                     }
                 )
             elif isinstance(item, str) and item.strip():
-                steps.append({"id": f"step-{index + 1}", "text": item.strip(), "done": False})
+                steps.append(
+                    {
+                        "id": f"step-{index + 1}",
+                        "text": item.strip(),
+                        "status": "open",
+                        "done": False,
+                        "completed_at": None,
+                    }
+                )
         return steps
     return [
-        {"id": f"step-{index + 1}", "text": part.strip(), "done": False}
+        {"id": f"step-{index + 1}", "text": part.strip(), "status": "open", "done": False, "completed_at": None}
         for index, part in enumerate(part for part in LEGACY_STEP.split(text) if part.strip())
     ]
 
 
 def save_steps(mentorship: Mentorship, steps: list[dict]) -> None:
-    mentorship.next_steps = json.dumps(steps)
+    serializable = [
+        {
+            "id": step["id"],
+            "text": step["text"],
+            "status": step["status"],
+            "done": bool(step["done"]),
+            "completed_at": (
+                step["completed_at"].isoformat()
+                if isinstance(step.get("completed_at"), datetime)
+                else step.get("completed_at")
+            ),
+        }
+        for step in steps
+    ]
+    mentorship.next_steps = json.dumps(serializable)
 
 
 def checkpoint_due(mentorship: Mentorship):
@@ -122,6 +167,7 @@ def serialize_mentor(mentor) -> dict:
 def serialize_mentorship(mentorship: Mentorship, viewer: User) -> dict:
     """A participant's view of the mentorship. case_open covers only the cases the viewer raised: the
     other participant hears about a case only when IIC decides it (C8)."""
+    held = [session for session in mentorship.sessions if session.status == "held"]
     return {
         "id": mentorship.id,
         "status": mentorship.status,
@@ -139,6 +185,8 @@ def serialize_mentorship(mentorship: Mentorship, viewer: User) -> dict:
         "topics": [tag.name for tag in mentorship.problem.tags],
         "mentor": serialize_mentor(mentorship.mentor),
         "sessions": [serialize_session(session) for session in mentorship.sessions],
+        "logged_sessions": len(held),
+        "confirmed_sessions": sum(1 for session in held if session.confirmed_by_user_id is not None),
     }
 
 
@@ -164,7 +212,15 @@ def update_goal(mentorship: Mentorship, goal: str, *, actor: User) -> Mentorship
 
 def add_step(mentorship: Mentorship, text: str, *, actor: User) -> list[dict]:
     steps = load_steps(mentorship)
-    steps.append({"id": uuid.uuid4().hex, "text": text.strip(), "done": False})
+    steps.append(
+        {
+            "id": uuid.uuid4().hex,
+            "text": text.strip(),
+            "status": "open",
+            "done": False,
+            "completed_at": None,
+        }
+    )
     save_steps(mentorship, steps)
     audit.record("add_next_step", "mentorship", mentorship.id, actor=actor, details="Next step added.")
     db.session.commit()
@@ -176,7 +232,10 @@ def toggle_step(mentorship: Mentorship, step_id: str, *, actor: User) -> list[di
     step = next((item for item in steps if item["id"] == step_id), None)
     if step is None:
         abort(404, message=f"No next step with ID {step_id}.")
-    step["done"] = not step["done"]
+    done = not step["done"]
+    step["done"] = done
+    step["status"] = "done" if done else "open"
+    step["completed_at"] = utcnow() if done else None
     save_steps(mentorship, steps)
     audit.record(
         "toggle_next_step",

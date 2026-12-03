@@ -289,6 +289,10 @@ components:
           description: Pending and active mentorships
           example: 1
           type: integer
+        mentoring_style:
+          description: How this mentor prefers to guide students (US-20)
+          nullable: true
+          type: string
         name:
           example: Rahul Menon
           type: string
@@ -691,6 +695,31 @@ components:
       - id
       - status
       type: object
+    Domain:
+      additionalProperties: false
+      properties:
+        domain:
+          example: ds.study.iitm.ac.in
+          type: string
+        users:
+          description: Accounts on this domain
+          example: 120
+          type: integer
+      required:
+      - domain
+      - users
+      type: object
+    DomainCreate:
+      additionalProperties: false
+      properties:
+        domain:
+          example: es.study.iitm.ac.in
+          maxLength: 253
+          pattern: ^[a-z0-9-]+(\.[a-z0-9-]+)+$
+          type: string
+      required:
+      - domain
+      type: object
     Email:
       additionalProperties: false
       properties:
@@ -700,6 +729,55 @@ components:
           type: string
       required:
       - email
+      type: object
+    EndMentorship:
+      additionalProperties: false
+      properties:
+        note:
+          default: null
+          description: Details (required when reason is Other)
+          example: Starting a new role.
+          maxLength: 500
+          nullable: true
+          type: string
+        reason:
+          enum:
+          - No longer available
+          - Goal achieved
+          - Not a good fit
+          - Other
+          example: No longer available
+          type: string
+      required:
+      - reason
+      type: object
+    EndMentorshipResponse:
+      additionalProperties: false
+      properties:
+        end_reason:
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        id:
+          example: 2
+          type: integer
+        problem_id:
+          example: 5
+          type: integer
+        problem_status:
+          example: reassignment_needed
+          type: string
+        status:
+          example: ended_by_mentor
+          type: string
+      required:
+      - end_reason
+      - ended_at
+      - id
+      - problem_id
+      - problem_status
+      - status
       type: object
     Error:
       additionalProperties: false
@@ -778,6 +856,19 @@ components:
       - mentorship_id
       - progress_status
       type: object
+    GuidanceOptions:
+      additionalProperties: false
+      properties:
+        options:
+          example:
+          - Direction first, then detailed steps
+          - Written review before we speak
+          items:
+            type: string
+          type: array
+      required:
+      - options
+      type: object
     Health:
       additionalProperties: false
       properties:
@@ -845,6 +936,61 @@ components:
       - course_count
       - level
       type: object
+    Insights:
+      additionalProperties: false
+      properties:
+        active_mentorships:
+          description: As of now
+          type: integer
+        as_of:
+          description: 'End of the range: now (UTC)'
+          format: date-time
+          type: string
+        change_pct:
+          description: Change on the previous period of the same length; null if it
+            had none
+          nullable: true
+          type: integer
+        median_days_to_assignment:
+          description: From submission to IIC's first assignment; null if none was
+            assigned
+          example: 2.4
+          nullable: true
+          type: number
+        outcomes:
+          $ref: '#/components/schemas/Outcomes'
+        problems_submitted:
+          example: 42
+          type: integer
+        range:
+          example: 3m
+          type: string
+        ratio_threshold:
+          description: Problems per available mentor at which a topic's demand outstrips
+            supply
+          type: integer
+        start:
+          description: Start of the range (UTC)
+          format: date-time
+          type: string
+        still_unassigned:
+          description: Problems submitted in the range
+          type: integer
+        topics:
+          items:
+            $ref: '#/components/schemas/TopicInsight'
+          type: array
+      required:
+      - active_mentorships
+      - as_of
+      - outcomes
+      - problems_submitted
+      - range
+      - ratio_threshold
+      - start
+      - still_unassigned
+      - topics
+      type: object
     Login:
       additionalProperties: false
       properties:
@@ -884,6 +1030,46 @@ components:
       required:
       - email
       - name
+      type: object
+    MentorFit:
+      additionalProperties: false
+      properties:
+        notes:
+          additionalProperties:
+            type: string
+          description: One note per mentor asked about, keyed by mentor ID. The ranking
+            is unchanged
+          example:
+            '4': Covers Data engineering. Doesn't cover SQL and database design.
+          type: object
+        source:
+          description: model when the AI model answered; rules when it could not and
+            the rule-based answer is shown
+          example: rules
+          type: string
+      required:
+      - notes
+      - source
+      type: object
+    MentorFitRequest:
+      additionalProperties: false
+      properties:
+        mentor_ids:
+          description: The recommended mentors, as listed on the page
+          example:
+          - 4
+          - 9
+          items:
+            type: integer
+          maxItems: 10
+          minItems: 1
+          type: array
+        problem_id:
+          example: 12
+          type: integer
+      required:
+      - mentor_ids
+      - problem_id
       type: object
     MentorImport:
       additionalProperties: false
@@ -968,6 +1154,10 @@ components:
         id:
           example: 2
           type: integer
+        mentoring_style:
+          example: Practical guidance and code reviews.
+          nullable: true
+          type: string
         name:
           example: Arun Kumar
           type: string
@@ -1008,6 +1198,11 @@ components:
         contact:
           example: arun.mentor@ds.study.iitm.ac.in
           maxLength: 120
+          type: string
+        mentoring_style:
+          example: Practical guidance and code reviews.
+          maxLength: 200
+          nullable: true
           type: string
         timezone:
           example: Asia/Kolkata
@@ -1104,6 +1299,10 @@ components:
           example: '2026-11-30'
           format: date
           type: string
+        confirmed_sessions:
+          description: Confirmed held sessions
+          example: 1
+          type: integer
         end_reason:
           nullable: true
           type: string
@@ -1115,6 +1314,10 @@ components:
           nullable: true
           type: string
         id:
+          example: 2
+          type: integer
+        logged_sessions:
+          description: Held sessions
           example: 2
           type: integer
         mentor:
@@ -1144,7 +1347,9 @@ components:
       - assigned_at
       - case_open
       - checkpoint_due
+      - confirmed_sessions
       - id
+      - logged_sessions
       - mentor
       - sessions
       - status
@@ -1194,13 +1399,8 @@ components:
           example: active
           type: string
         steps:
-          example:
-          - done: false
-            id: s1
-            text: Review syllabus
           items:
-            additionalProperties: {}
-            type: object
+            $ref: '#/components/schemas/Step'
           type: array
         student:
           additionalProperties: {}
@@ -1416,6 +1616,19 @@ components:
             type: object
           - $ref: '#/components/schemas/Mentorship'
       type: object
+    NewPassword:
+      additionalProperties: false
+      properties:
+        password:
+          description: At least 8 characters
+          example: a-new-strong-password
+          maxLength: 128
+          minLength: 8
+          type: string
+          writeOnly: true
+      required:
+      - password
+      type: object
     Notification:
       additionalProperties: false
       properties:
@@ -1448,6 +1661,28 @@ components:
       - link
       - read
       - subject
+      type: object
+    Outcomes:
+      additionalProperties: false
+      properties:
+        ended:
+          description: Mentorships that ended in the range
+          type: integer
+        goal_met:
+          type: integer
+        no_feedback:
+          description: Ended without any progress feedback
+          type: integer
+        no_progress:
+          type: integer
+        some_progress:
+          type: integer
+      required:
+      - ended
+      - goal_met
+      - no_feedback
+      - no_progress
+      - some_progress
       type: object
     PaginationMetadata:
       additionalProperties: false
@@ -1521,6 +1756,10 @@ components:
           description: Pending and active mentorships
           example: 1
           type: integer
+        mentoring_style:
+          description: How this mentor prefers to guide students (US-20)
+          nullable: true
+          type: string
         name:
           example: Rahul Menon
           type: string
@@ -1574,8 +1813,11 @@ components:
           nullable: true
           type: string
         guidance_preferences:
-          nullable: true
-          type: string
+          example:
+          - Written review before we speak
+          items:
+            type: string
+          type: array
         id:
           example: 4
           type: integer
@@ -1600,11 +1842,54 @@ components:
           type: string
       required:
       - description
+      - guidance_preferences
       - id
       - status
       - submitted_at
       - tags
       - title
+      type: object
+    ProblemCoach:
+      additionalProperties: false
+      properties:
+        hints:
+          description: What would make the problem clearer
+          example:
+          - Add a timeframe.
+          items:
+            type: string
+          type: array
+        source:
+          description: model when the AI model answered; rules when it could not and
+            the rule-based answer is shown
+          example: model
+          type: string
+        tags:
+          description: Suggested topic tags, only from IIC's active list, at most
+            5
+          example:
+          - Data engineering
+          items:
+            type: string
+          type: array
+      required:
+      - hints
+      - source
+      - tags
+      type: object
+    ProblemCoachRequest:
+      additionalProperties: false
+      properties:
+        description:
+          description: The problem as the student has written it so far. Nothing else
+            is sent
+          example: I want to move into data engineering but don't know which tools
+            to learn first.
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+      - description
       type: object
     ProblemReview:
       additionalProperties: false
@@ -1631,8 +1916,9 @@ components:
           nullable: true
           type: string
         guidance_preferences:
-          nullable: true
-          type: string
+          items:
+            type: string
+          type: array
         id:
           example: 3
           type: integer
@@ -1669,6 +1955,7 @@ components:
           type: string
       required:
       - description
+      - guidance_preferences
       - id
       - status
       - student
@@ -1690,10 +1977,13 @@ components:
           minLength: 1
           type: string
         guidance_preferences:
-          description: How the student likes to be guided (optional)
-          maxLength: 300
+          description: Zero or more options from GET /api/guidance-options (optional)
+          items:
+            maxLength: 120
+            minLength: 1
+            type: string
           nullable: true
-          type: string
+          type: array
         tags:
           description: One to five topic tag names
           items:
@@ -1932,6 +2222,11 @@ components:
           example: 45
           nullable: true
           type: integer
+        held_at:
+          description: Held session timestamp (UTC)
+          format: date-time
+          nullable: true
+          type: string
         id:
           example: 5
           type: integer
@@ -1944,12 +2239,17 @@ components:
           example: student
           nullable: true
           type: string
+        planned_at:
+          description: Scheduled start time (UTC)
+          format: date-time
+          nullable: true
+          type: string
         status:
           description: planned, held or cancelled
           example: planned
           type: string
         time:
-          description: The start time of a planned session, HH:MM
+          description: The start time of a planned session, HH:MM (UTC)
           example: '18:00'
           nullable: true
           type: string
@@ -1972,13 +2272,16 @@ components:
           nullable: true
           type: string
         date:
-          example: '2026-11-20'
+          default: null
+          example: '2026-12-10'
           format: date
+          nullable: true
           type: string
         duration:
-          description: Minutes, for a held session
+          default: null
+          description: "Minutes (5\u2013240), for a held session"
           example: 45
-          maximum: 480
+          maximum: 240
           minimum: 5
           nullable: true
           type: integer
@@ -1992,6 +2295,13 @@ components:
           description: 'Only on create: which mentorship the session belongs to'
           nullable: true
           type: integer
+        scheduled_at:
+          default: null
+          description: ISO timestamp with time zone offset (converted to UTC before
+            storing)
+          format: date-time
+          nullable: true
+          type: string
         status:
           enum:
           - planned
@@ -1999,7 +2309,8 @@ components:
           example: planned
           type: string
         time:
-          description: Start time of a planned session, HH:MM
+          default: null
+          description: Start time of a planned session (HH:MM or with offset)
           example: '18:00'
           nullable: true
           type: string
@@ -2009,7 +2320,6 @@ components:
           nullable: true
           type: string
       required:
-      - date
       - status
       type: object
     SignUp:
@@ -2056,10 +2366,19 @@ components:
     Step:
       additionalProperties: false
       properties:
+        completed_at:
+          description: When the step was marked done (UTC)
+          format: date-time
+          nullable: true
+          type: string
         done:
           type: boolean
         id:
           example: 8f14e45fceea167a5a36dedd4bea2543
+          type: string
+        status:
+          description: open or done
+          example: open
           type: string
         text:
           example: Implement a baseline object detector
@@ -2067,6 +2386,7 @@ components:
       required:
       - done
       - id
+      - status
       - text
       type: object
     StepWrite:
@@ -2213,6 +2533,105 @@ components:
       required:
       - active
       type: object
+    Timing:
+      additionalProperties: false
+      properties:
+        accept_hours:
+          description: How long a mentor has to accept or decline, in hours
+          type: number
+        default_capacity:
+          description: Students a newly added mentor can take at once; current mentors
+            keep theirs
+          type: integer
+        feedback_days:
+          description: How often progress feedback is due, in days
+          type: number
+        feedback_overdue_days:
+          description: When missing feedback is flagged Feedback overdue, in days
+          type: number
+        first_session_days:
+          description: When a missing first session is flagged, in days
+          type: number
+        inactive_days:
+          description: When a mentorship without a held session is flagged Inactive,
+            in days
+          type: number
+        reassign_days:
+          description: How much longer after Inactive before Reassignment needed,
+            in days
+          type: number
+        reminder_hours:
+          description: When the mentor is reminded of an unanswered assignment, in
+            hours
+          type: number
+      required:
+      - accept_hours
+      - default_capacity
+      - feedback_days
+      - feedback_overdue_days
+      - first_session_days
+      - inactive_days
+      - reassign_days
+      - reminder_hours
+      type: object
+    TimingUpdate:
+      additionalProperties: false
+      properties:
+        accept_hours:
+          description: How long a mentor has to accept or decline, in whole hours
+          maximum: 720
+          minimum: 1
+          type: integer
+        default_capacity:
+          description: Students a newly added mentor can take at once; current mentors
+            keep theirs
+          maximum: 20
+          minimum: 1
+          type: integer
+        feedback_days:
+          description: How often progress feedback is due, in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        feedback_overdue_days:
+          description: When missing feedback is flagged Feedback overdue, in whole
+            days
+          maximum: 90
+          minimum: 1
+          type: integer
+        first_session_days:
+          description: When a missing first session is flagged, in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        inactive_days:
+          description: When a mentorship without a held session is flagged Inactive,
+            in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        reassign_days:
+          description: How much longer after Inactive before Reassignment needed,
+            in whole days
+          maximum: 90
+          minimum: 1
+          type: integer
+        reminder_hours:
+          description: When the mentor is reminded of an unanswered assignment, in
+            whole hours
+          maximum: 720
+          minimum: 1
+          type: integer
+      required:
+      - accept_hours
+      - default_capacity
+      - feedback_days
+      - feedback_overdue_days
+      - first_session_days
+      - inactive_days
+      - reassign_days
+      - reminder_hours
+      type: object
     Token:
       additionalProperties: false
       properties:
@@ -2232,6 +2651,32 @@ components:
       - expires_in
       - token_type
       - user
+      type: object
+    TopicInsight:
+      additionalProperties: false
+      properties:
+        id:
+          description: The topic tag
+          example: 4
+          type: integer
+        mentors:
+          description: Mentors with this expertise available now
+          type: integer
+        problems:
+          description: Problems submitted in the range
+          type: integer
+        topic:
+          example: Data engineering
+          type: string
+        unassigned:
+          description: Of those problems, still without a mentor
+          type: integer
+      required:
+      - id
+      - mentors
+      - problems
+      - topic
+      - unassigned
       type: object
     User:
       additionalProperties: false
@@ -2318,15 +2763,122 @@ info:
     token in the `Authorization` header.
 
 
-    **External and GenAI APIs.** The API calls no external or GenAI service yet. Emails
-    (verification and activation links, notices) are sent over SMTP with Flask-Mail
-    to the provider chosen with hosting; in development they go to Mailpit or the
-    log. The AI features (problem coach, mentor-fit notes, mentorship summary) come
-    in Sprint 2.'
+    **External and GenAI APIs.** The AI features (`/api/ai`: the problem coach, mentor
+    fit notes and the mentorship summary) call the OpenRouter chat completions API
+    with a free model. Only what each feature needs is sent, with personal details
+    removed, and when the model is slow, rate-limited or not configured a rule-based
+    answer is returned instead (`source: rules`). Emails (verification and activation
+    links, notices) are sent over SMTP with Flask-Mail to the provider chosen with
+    hosting; in development they go to Mailpit or the log.'
   title: IITM BS Mentoring API
   version: 0.1.0
 openapi: 3.0.3
 paths:
+  /api/ai/mentor-fit:
+    post:
+      description: 'One note per mentor asked about: the problem''s topic tags they
+        cover and miss, and how their
+
+        mentoring style fits the student''s guidance preference. The notes only explain
+        the ranking
+
+        from US-04: they are keyed by mentor ID, so the order and the mentors listed
+        never change.
+
+
+        Only the problem''s tags and guidance preference, and the mentors'' tags and
+        mentoring styles,
+
+        go to the AI model, with no names or contact details. If the model is slow,
+        rate-limited or not
+
+        configured, the rule-based notes answer instead: `source` says which one did.
+        404 if the
+
+        problem is unknown, 409 if it is no longer waiting for a mentor, 422 if a
+        mentor is unknown.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentorFitRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorFit'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Explain why each recommended mentor fits
+      tags:
+      - ai
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-23
+  /api/ai/problem-coach:
+    post:
+      description: 'Suggests up to 5 topic tags from IIC''s active list, and hints
+        about what the description is
+
+        missing, such as the role aimed for, a timeframe, or what the student has
+        already tried. The
+
+        student decides what to use.
+
+
+        Only the description goes to the AI model (OpenRouter, a free model), with
+        emails, roll numbers
+
+        and phone numbers removed. If the model is slow, rate-limited or not configured,
+        the rule-based
+
+        coach answers instead: `source` says which one did.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProblemCoachRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemCoach'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Coach a problem description
+      tags:
+      - ai
+      x-roles:
+      - student
+      x-user-stories:
+      - US-22
   /api/audit:
     get:
       description: 'Who did what, to which record, when and why, newest first. With
@@ -2500,6 +3052,74 @@ paths:
       x-user-stories:
       - US-01
       - US-14
+  /api/auth/password-reset:
+    post:
+      description: 'Emails a link to reset the password if an account that can log
+        in uses this email. The link works
+
+        once, for one hour, and asking again replaces it. The response is the same
+        whether or not an
+
+        account exists, so it does not reveal who has one.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Email'
+        required: true
+      responses:
+        '204':
+          description: No Content
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      summary: Ask for a password reset link
+      tags:
+      - auth
+      x-user-stories:
+      - US-01
+  /api/auth/password-reset/{token}:
+    parameters:
+    - in: path
+      name: token
+      required: true
+      schema:
+        minLength: 1
+        type: string
+    post:
+      description: 'Uses the token from the link in the reset email. The person then
+        logs in with the new password,
+
+        and the account''s owner is emailed that it changed.
+
+
+        - **404** when the token is unknown, or a newer link has replaced it.
+
+        - **410** when the link has been used or is more than an hour old. Ask for
+        a new one.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPassword'
+        required: true
+      responses:
+        '204':
+          description: No Content
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '410':
+          $ref: '#/components/responses/GONE'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      summary: Set a new password
+      tags:
+      - auth
+      x-user-stories:
+      - US-01
   /api/auth/resend-verification:
     post:
       description: 'Emails a new link if a student signed up with this email and has
@@ -2807,6 +3427,49 @@ paths:
       x-user-stories:
       - US-18
   /api/feedback:
+    get:
+      description: 'Returns progress feedback entries submitted by students and mentors,
+        newest first. Only IIC
+
+        may read feedback; students, mentors and leadership are refused with 403.'
+      parameters:
+      - description: Filter feedback entries to one mentorship
+        in: query
+        name: mentorship_id
+        required: false
+        schema:
+          default: null
+          nullable: true
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Feedback'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Read progress feedback (IIC only)
+      tags:
+      - feedback
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-08
+      - US-12
     post:
       description: 'The student and the mentor each report progress separately: no
         progress, some progress or goal
@@ -2832,6 +3495,8 @@ paths:
           $ref: '#/components/responses/FORBIDDEN'
         '404':
           $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
         '422':
           $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
         default:
@@ -2846,6 +3511,69 @@ paths:
       - mentor
       x-user-stories:
       - US-08
+      - US-12
+  /api/feedback/mentorships/{mentorship_id}:
+    get:
+      description: Returns every student and mentor progress feedback entry for one
+        mentorship, newest first.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Feedback'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Read progress feedback for a mentorship (IIC only)
+      tags:
+      - feedback
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-08
+      - US-12
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+  /api/guidance-options:
+    get:
+      description: 'Returns the predefined options a student may pick zero or more
+        of when submitting or editing
+
+        a problem (US-20).'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuidanceOptions'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List fixed guidance preference options
+      tags:
+      - system
+      x-user-stories:
+      - US-20
   /api/health:
     get:
       description: Used by the host's health check and by CI. Needs no login.
@@ -2861,6 +3589,104 @@ paths:
       summary: Report that the API is running
       tags:
       - system
+  /api/insights:
+    get:
+      description: 'For the last 3, 6 or 12 months (`range`):
+
+        - **Demand:** problems submitted, with the change on the previous period of
+        the same length.
+
+        - **Supply:** mentors available now for each topic.
+
+        - **Time to assignment:** the median from submission to IIC''s first assignment.
+
+        - **Still unassigned:** problems from the range without a mentor.
+
+        - **Active mentorships:** as of now.
+
+        - **Outcomes:** mentorships that ended in the range, counted by their latest
+        progress feedback.
+
+
+        Aggregates only: no names, contact details or problem text.'
+      parameters:
+      - description: 'The last 3, 6 or 12 months: 3m, 6m or 12m'
+        in: query
+        name: range
+        required: false
+        schema:
+          default: 3m
+          enum:
+          - 3m
+          - 6m
+          - 12m
+          example: 3m
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Insights'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Programme insights
+      tags:
+      - insights
+      x-roles:
+      - leadership
+      - iic
+      x-user-stories:
+      - US-19
+  /api/insights/export:
+    get:
+      description: 'The same figures as the report, as a CSV file: one row per topic
+        (problems submitted, mentors
+
+        available, still unassigned), then the totals and outcomes. Aggregates only.'
+      parameters:
+      - description: 'The last 3, 6 or 12 months: 3m, 6m or 12m'
+        in: query
+        name: range
+        required: false
+        schema:
+          default: 3m
+          enum:
+          - 3m
+          - 6m
+          - 12m
+          example: 3m
+          type: string
+      responses:
+        '200':
+          description: 'The report as CSV: a row per topic, then the totals'
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Download the insights as CSV
+      tags:
+      - insights
+      x-roles:
+      - leadership
+      - iic
+      x-user-stories:
+      - US-19
   /api/matching/problems/{problem_id}/eligible-mentors:
     get:
       description: 'All verified, activated and available mentors below their capacity,
@@ -3411,6 +4237,54 @@ paths:
       x-user-stories:
       - US-05
       - US-09
+  /api/mentors/mentorships/{mentorship_id}/end:
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: 'Sets the mentorship to ended_by_mentor, frees the mentor''s capacity,
+        and notifies the student
+
+        and IIC. Unless the goal was achieved, the problem returns to IIC''s queue
+        for reassignment.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndMentorship'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EndMentorshipResponse'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: End an active mentorship from the mentor's side
+      tags:
+      - mentors
+      x-roles:
+      - mentor
+      x-user-stories:
+      - US-13
   /api/mentors/{mentor_id}/capacity-requests:
     parameters:
     - in: path
@@ -3576,6 +4450,35 @@ paths:
       - US-05
       - US-06
   /api/mentorships/{mentorship_id}:
+    get:
+      description: Readable by the mentorship's student, its mentor or IIC. Non-participants
+        are refused with 403.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mentorship'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Get a mentorship's goal, next steps and details
+      tags:
+      - mentorships
+      x-roles:
+      - student
+      - mentor
+      - iic
+      x-user-stories:
+      - US-06
     parameters:
     - in: path
       name: mentorship_id
@@ -3655,6 +4558,37 @@ paths:
       x-user-stories:
       - US-05
   /api/mentorships/{mentorship_id}/steps:
+    get:
+      description: Readable by the mentorship's student, its mentor or IIC. Non-participants
+        are refused with 403.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Step'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List a mentorship's next steps
+      tags:
+      - mentorships
+      x-roles:
+      - student
+      - mentor
+      - iic
+      x-user-stories:
+      - US-06
     parameters:
     - in: path
       name: mentorship_id
@@ -4317,6 +5251,8 @@ paths:
           $ref: '#/components/responses/FORBIDDEN'
         '404':
           $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
         '422':
           $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
         default:
@@ -4457,6 +5393,108 @@ paths:
       - mentor
       x-user-stories:
       - US-11
+  /api/settings/domains:
+    get:
+      description: 'Students can sign up only with an email on one of these domains,
+        such as ds.study.iitm.ac.in.
+
+        `users` is how many accounts are on each.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Domain'
+                type: array
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: List the approved email domains
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+    post:
+      description: 'New students can sign up with it straight away. A domain that
+        was removed is approved again; one
+
+        that is already approved gets 409.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: Created
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Approve an email domain
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+  /api/settings/domains/{domain}:
+    delete:
+      description: 'New sign-ups from it are refused. Accounts already on it keep
+        working. The last approved domain
+
+        can''t be removed (409), or no student could sign up.'
+      responses:
+        '204':
+          description: No Content
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Remove an approved email domain
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-01
+    parameters:
+    - in: path
+      name: domain
+      required: true
+      schema:
+        minLength: 1
+        type: string
   /api/settings/tags:
     get:
       description: 'Every tag IIC has, with the number of problems using it. `active`
@@ -4561,6 +5599,76 @@ paths:
       security:
       - bearerAuth: []
       summary: Retire or restore a topic tag
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-21
+  /api/settings/timing:
+    get:
+      description: 'The windows the scheduled checks use, as IIC set them (the design''s
+        defaults until then): the
+
+        mentor''s response window and reminder in hours, and the first-session, *Inactive*,
+
+        *Reassignment needed* and feedback windows in days. Also the capacity a new
+        mentor starts with.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timing'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Get the timing windows and default capacity
+      tags:
+      - settings
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-21
+    put:
+      description: 'Send every value as a whole number. The checks use the new windows
+        from their next run. The
+
+        reminder must come before the response window ends (422 otherwise). The default
+        capacity applies
+
+        to mentors added from now on; current mentors keep theirs. The audit log records
+        what changed.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimingUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timing'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Change the timing windows and default capacity
       tags:
       - settings
       x-roles:
@@ -4878,6 +5986,9 @@ tags:
 - description: 'C12 Programme insights: Aggregate demand, supply and outcome figures
     for leadership (US-19).'
   name: insights
+- description: 'AI features: problem coach, mentor fit notes and feedback summaries,
+    through OpenRouter with a free model and rule-based fallbacks (US-22, US-23, US-24).'
+  name: ai
 - description: 'C13 Notifications: Email and dashboard notices for every event (Most
     stories).'
   name: notifications
@@ -4912,3 +6023,6 @@ x-tagGroups:
 - name: Programme insights
   tags:
   - insights
+- name: AI features
+  tags:
+  - ai

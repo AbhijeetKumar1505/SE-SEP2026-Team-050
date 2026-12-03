@@ -90,6 +90,11 @@ Students create their own accounts. Mentors are activated by IIC instead (US-14)
 2. **`POST /api/auth/verify-email`** with the `token` from the link. This activates the account and returns a login token, like `POST /api/auth/login`. An unknown or replaced link gets 404, a used one 409, and an expired one 410.
 3. **`POST /api/auth/resend-verification`** with `email` sends a new link. It always answers 204, so it doesn't reveal who has signed up.
 
+**Password reset (SCRUM-172).** Any account that can log in (a verified student, an activated mentor, IIC or leadership):
+
+1. **`POST /api/auth/password-reset`** with `email` emails a link that works once, for one hour. It always answers 204. Asking again replaces the link, and accounts that can't log in yet get nothing (they use their sign-up or activation link).
+2. **`POST /api/auth/password-reset/<token>`** with the new `password` (at least 8 characters) sets it and answers 204. An unknown or replaced link gets 404, and a used or expired one 410. The owner is emailed that the password changed, and the reset is in the audit log. Tokens already issued stay valid until they expire (8 hours).
+
 Only a SHA-256 hash of each link's token is stored. In development the email, with its link, is written to the Flask log. `flask seed-data` puts three students on the roster who haven't signed up yet, to try it with: `23F1002345`, `23F1002346` and `24F1000101`, each with the email `<roll number>@ds.study.iitm.ac.in`.
 
 ### IIC's roster (US-15)
@@ -200,6 +205,63 @@ All IIC only:
 - Both participants get a `case_decided` notice with the outcome and IIC's reason. The decision, coordinator and time are in the audit log (`decide_case`).
 - A decided case can't be changed (409). If the mentorship has already ended, only `no_change` and `remove_mentor` are allowed.
 - A concern on its own never removes a mentor; only a coordinator's `remove_mentor` decision does.
+
+### IIC's settings: timing windows, capacity and email domains (US-21, US-01)
+
+All IIC only. The topic tags are at `/api/settings/tags`.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/settings/timing` | The windows the scheduled checks use, and the default mentor capacity |
+| `PUT /api/settings/timing` | Changes them all at once (every value, as whole numbers). The audit log records what changed |
+| `GET /api/settings/domains` | The approved email domains, with the number of accounts on each |
+| `POST /api/settings/domains` | Approves a domain, such as `es.study.iitm.ac.in` |
+| `DELETE /api/settings/domains/<domain>` | Stops new sign-ups from it. Accounts already on it keep working, and the last domain can't be removed |
+
+| Value | Window (`timing_window` rule) | Default | Limits |
+|---|---|---|---|
+| `accept_hours` | `assignment_response` | 72 hours | 1 to 720 |
+| `reminder_hours` | `assignment_reminder` | 48 hours | 1 to 720, and less than `accept_hours` |
+| `first_session_days` | `first_session_overdue` | 10 days | 1 to 90 |
+| `inactive_days` | `session_inactive` | 14 days | 1 to 90 |
+| `reassign_days` | `reassignment_needed` | 7 days | 1 to 90 |
+| `feedback_days` | `feedback_checkpoint` | 14 days | 1 to 90 |
+| `feedback_overdue_days` | `feedback_overdue` | 7 days | 1 to 90 |
+| `default_capacity` | the `setting` table | 1 student | 1 to 20 |
+
+- The windows are stored in hours (`app/settings/timing.py` converts days).
+- The checks read the windows through `timing_hours()`, so a change applies from their next run.
+- The default capacity applies to mentors added from then on; current mentors keep theirs.
+
+### Programme insights (US-19)
+
+`GET /api/insights?range=3m` (also `6m` and `12m`) is for leadership and IIC. `GET /api/insights/export?range=3m` returns the same report as a CSV file. Both give aggregates only, never a name, an email or a problem's text.
+
+| Figure | How it is counted |
+|---|---|
+| `problems_submitted`, `change_pct` | Problems submitted in the range, and the change on the previous period of the same length (`null` if that period had none) |
+| `median_days_to_assignment` | For problems submitted in the range: from submission to IIC's first assignment (`null` if none was assigned) |
+| `still_unassigned` | Problems from the range that are *Submitted*, *Under review* or *Reassignment needed* |
+| `active_mentorships` | Active now |
+| `topics` | Per topic tag: problems from the range, mentors available now (`assignable_mentors()` with that expertise), and those problems still unassigned. Most demand first |
+| `outcomes` | Mentorships that ended in the range (by the mentor or IIC), by their latest progress feedback: `goal_met`, `some_progress`, `no_progress`, or `no_feedback` |
+| `ratio_threshold` | 3: the page flags a topic when it has this many problems per available mentor |
+
+### AI features (US-22 to US-24)
+
+The AI features call [OpenRouter](https://openrouter.ai)'s chat completions API with a free model. Its output only advises; people decide.
+
+- **Turning it on:** set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (an id ending in `:free`) in `backend/.env`. Never put the key in git or the web app. Without them every feature still works, using its rules.
+- **Fallback:** a timeout (`AI_TIMEOUT_SECONDS`, 20 by default), an HTTP error such as a rate limit, or a reply that can't be used never fails a request. The rule-based answer is returned instead, and `source` says which one answered (`model` or `rules`). Only the reason is logged, never the prompt or the reply.
+- **Privacy:** each feature sends only what it needs, and `app/ai/services.redact()` removes emails, roll numbers and phone numbers first.
+- **Tests:** they never call the network. The `fake_ai` fixture in `tests/test_ai.py` puts a `FakeProvider` with scripted replies in `app.extensions["ai_provider"]`, and the testing config never has a key.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /api/ai/problem-coach` | Student | `{description}` → up to 5 suggested tags from IIC's active list, and hints about what the description is missing (US-22) |
+| `POST /api/ai/mentor-fit` | IIC | `{problem_id, mentor_ids}` → `{notes: {"<mentor_id>": "..."}}`: the tags each mentor covers and misses, and their mentoring style beside the student's guidance preference. Keyed by ID, so the US-04 ranking never changes. Only tags, the preference and styles are sent, with no names (US-23) |
+
+To add a feature, put its prompt, its checks on the reply and its rules in a module like `app/ai/coach.py`, and call `services.ask(system, user, parse=..., fallback=...)`.
 
 ### Protecting endpoints
 

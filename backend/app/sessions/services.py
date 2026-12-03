@@ -10,7 +10,7 @@ from ..auth.models import User
 from ..extensions import db
 from ..mentorships.access import participant_side
 from ..mentorships.models import Mentorship
-from ..models import utcnow
+from ..models import as_utc, utcnow
 from .models import Session
 
 
@@ -38,11 +38,15 @@ def serialize_session(session: Session) -> dict:
         logged_by = "mentor"
     else:
         logged_by = None
-    planned_time = session.planned_at.strftime("%H:%M") if session.status == "planned" and session.planned_at else None
+    planned_at = as_utc(session.planned_at) if session.planned_at else None
+    held_at = as_utc(session.held_at) if session.held_at else None
+    planned_time = planned_at.strftime("%H:%M") if session.status == "planned" and planned_at else None
     return {
         "id": session.id,
         "date": when.date(),
         "time": planned_time,
+        "planned_at": planned_at if session.status == "planned" else None,
+        "held_at": held_at if session.status == "held" else None,
         "duration": session.duration_minutes,
         "topic": session.topic_category,
         "channel": session.channel,
@@ -53,8 +57,43 @@ def serialize_session(session: Session) -> dict:
     }
 
 
+def _resolve_when(values: dict) -> datetime:
+    scheduled_at = values.get("scheduled_at")
+    if scheduled_at is not None:
+        return as_utc(scheduled_at)
+    day = values.get("date")
+    if day is None:
+        abort(422, message="Choose a date.", errors={"json": {"date": ["Choose a date."]}})
+    raw_time = values.get("time")
+    if values["status"] == "planned" and raw_time is None:
+        abort(422, message="Choose a start time.", errors={"json": {"time": ["Choose a start time."]}})
+    return as_utc(datetime.combine(day, raw_time or clock_time(0, 0)))
+
+
 def _apply_values(session: Session, values: dict, *, user: User) -> None:
-    when = datetime.combine(values["date"], values.get("time") or clock_time(0, 0))
+    when = _resolve_when(values)
+    now = utcnow()
+    if values["status"] == "planned":
+        if when <= now:
+            abort(
+                422,
+                message="A planned session must be in the future.",
+                errors={"json": {"date": ["A planned session must be in the future."]}},
+            )
+    else:
+        if when > now:
+            abort(
+                422,
+                message="A held session cannot be in the future.",
+                errors={"json": {"date": ["A held session cannot be in the future."]}},
+            )
+        if values.get("duration") is None:
+            abort(
+                422,
+                message="Enter how long the session lasted.",
+                errors={"json": {"duration": ["Enter how long the session lasted (5 to 240 minutes)."]}},
+            )
+
     session.status = values["status"]
     session.channel = values.get("channel") or "Google Meet"
     session.logged_by_user_id = user.id
@@ -78,6 +117,8 @@ def create_session(values: dict, *, user: User) -> Session:
         abort(422, message="mentorship_id is required.")
     mentorship = get_mentorship(mentorship_id)
     participant_side(mentorship, user)
+    if mentorship.status != "active":
+        abort(409, message="Only an active mentorship can log or schedule sessions.")
     session = Session(mentorship_id=mentorship.id, status=values["status"])
     _apply_values(session, values, user=user)
     db.session.add(session)
