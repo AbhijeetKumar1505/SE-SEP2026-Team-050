@@ -1,6 +1,5 @@
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../constants/demo'
 import { clearToken, request, setToken } from './client'
-import { session } from './mock/session'
 
 // Login, logout, "who am I", sign-up, email verification and password reset call the Flask API.
 
@@ -14,13 +13,6 @@ function toUser({ id, email, roles, name, roll }) {
   return { id, email, roles, role, name: name || email, roll: roll ?? undefined }
 }
 
-// The other pages still read the mock, so point it at a demo record for the role that logged in.
-// Removed with src/api/mock/ once every page calls the API.
-function setMockRecord(role) {
-  if (role === 'student') session.studentId = '23f1002345'
-  if (role === 'mentor') session.mentorId = 'm01'
-}
-
 export async function login(email, password) {
   const { access_token: token, user: account } = await request('/api/auth/login', {
     method: 'POST',
@@ -28,9 +20,7 @@ export async function login(email, password) {
     auth: false,
   })
   setToken(token)
-  const user = toUser(account)
-  setMockRecord(user.role)
-  return user
+  return toUser(account)
 }
 
 export async function me() {
@@ -97,9 +87,7 @@ async function verifyOnce(token) {
       auth: false,
     })
     setToken(accessToken)
-    const user = toUser(account)
-    setMockRecord(user.role)
-    return { status: 'verified', user }
+    return { status: 'verified', user: toUser(account) }
   } catch (error) {
     if (error.status === 410) return { status: 'expired' }
     if (error.status === 404 || error.status === 409) return { status: 'invalid', message: error.message }

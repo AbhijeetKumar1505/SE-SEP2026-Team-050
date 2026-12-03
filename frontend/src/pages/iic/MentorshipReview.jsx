@@ -6,6 +6,7 @@ import { getMentorshipReview, resolveWellbeingFlag } from '../../api/iic'
 import AuditLog from '../../components/AuditLog'
 import Details from '../../components/Details'
 import Loading from '../../components/Loading'
+import NextSteps from '../../components/NextSteps'
 import Pill from '../../components/Pill'
 import Section from '../../components/Section'
 import StatusBadge from '../../components/StatusBadge'
@@ -129,6 +130,11 @@ export default function MentorshipReview() {
                 AI.
               </p>
             )}
+          </Section>
+
+          <Section title="Goal and next steps">
+            <p className={m.goal ? 'mb-3' : 'text-muted'}>{m.goal || 'No goal set yet.'}</p>
+            <NextSteps steps={m.steps} />
           </Section>
 
           <Section title={`Feedback (${m.feedback.length})`}>

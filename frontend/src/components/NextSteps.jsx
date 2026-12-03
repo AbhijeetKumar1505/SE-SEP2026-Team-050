@@ -1,8 +1,10 @@
 import { Button, Form, InputGroup, ListGroup } from 'react-bootstrap'
 import { useForm } from 'react-hook-form'
+import { fmtDate } from '../utils/format'
 import { required } from '../utils/rules'
 
-// Checklist of agreed next steps. Omit onAdd for a read-only list; onDelete removes unchecked steps.
+// Checklist of agreed next steps, each with its completion date once done. Omit onToggle and onAdd for a
+// read-only list (IIC); onDelete removes unchecked steps.
 export default function NextSteps({ steps, onToggle, onAdd, onDelete }) {
   const {
     register,
@@ -20,13 +22,17 @@ export default function NextSteps({ steps, onToggle, onAdd, onDelete }) {
       <ListGroup variant="flush">
         {steps.map((s) => (
           <ListGroup.Item key={s.id} className="px-0 d-flex justify-content-between align-items-center">
-            <Form.Check
-              id={s.id}
-              checked={s.done}
-              onChange={() => onToggle(s.id)}
-              label={s.text}
-              className={s.done ? 'text-muted text-decoration-line-through' : ''}
-            />
+            <div>
+              <Form.Check
+                id={s.id}
+                checked={s.done}
+                disabled={!onToggle}
+                onChange={() => onToggle?.(s.id)}
+                label={s.text}
+                className={s.done ? 'text-muted text-decoration-line-through' : ''}
+              />
+              {s.done && s.completedAt && <div className="small text-muted ms-4">Done {fmtDate(s.completedAt)}</div>}
+            </div>
             {onDelete && !s.done && (
               <Button variant="link" size="sm" className="text-danger p-0" aria-label={`Delete “${s.text}”`} onClick={() => onDelete(s.id)}>
                 <i className="bi bi-trash" />

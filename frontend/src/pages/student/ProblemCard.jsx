@@ -40,6 +40,14 @@ export default function ProblemCard({ problem: p, acceptHours, onChange }) {
         </div>
         <div className="small text-muted">What you want to achieve</div>
         <p>{p.goal}</p>
+        {p.guidance?.length > 0 && (
+          <>
+            <div className="small text-muted">How you like to be guided</div>
+            <div className="mb-3">
+              <Tags tags={p.guidance} />
+            </div>
+          </>
+        )}
       </div>
 
       <div className="d-flex gap-2">
@@ -66,7 +74,7 @@ export default function ProblemCard({ problem: p, acceptHours, onChange }) {
         </Modal.Header>
         <Modal.Body>
           <ProblemForm
-            defaultValues={{ problem: p.problem, tags: p.tags, goal: p.goal, guidance: p.guidance ?? '' }}
+            defaultValues={{ problem: p.problem, tags: p.tags, goal: p.goal, guidance: p.guidance ?? [] }}
             submitLabel="Save changes"
             onCancel={close}
             onSubmit={async (values) => {

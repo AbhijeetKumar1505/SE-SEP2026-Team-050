@@ -1,6 +1,7 @@
 // Student-side API. Each call goes through the shared request() wrapper in client.js.
 // The backend stays snake_case; this layer maps responses to the camelCase shapes the
 // student pages expect, and request bodies to the backend's snake_case fields.
+import { camelize } from './casing'
 import { request } from './client'
 
 // Backend status short names -> the display labels the pages render (see constants/status.js).
@@ -38,6 +39,17 @@ const problemStatusLabel = (status) => PROBLEM_STATUS[status] ?? status
 
 const sessionStatusLabel = (status) => SESSION_STATUS[status] ?? status
 
+// US-20: guidance preferences are a list of options from a fixed list. Older records may still
+// hold free text, so a string becomes a one-item list and nothing becomes [].
+export const guidanceList = (value) => (Array.isArray(value) ? value : value ? [value] : [])
+
+// US-06: a next step is open or done, and carries the date it was completed.
+// Returns { id, text, status, done, completedAt, ... }. `done` stays for the pages that read it.
+export const mapStep = (s) => {
+  const step = camelize(s)
+  return { ...step, done: step.status ? step.status === 'done' : !!step.done, completedAt: step.completedAt ?? null }
+}
+
 const mapProblem = (p) => ({
   id: p.id,
   status: problemStatusLabel(p.status),
@@ -45,7 +57,7 @@ const mapProblem = (p) => ({
   problem: p.description,
   tags: p.tags,
   goal: p.desired_outcome,
-  guidance: p.guidance_preferences ?? '',
+  guidance: guidanceList(p.guidance_preferences),
   closeReason: p.close_reason,
 })
 
@@ -55,7 +67,7 @@ const mapMentor = (mentor) => ({
   channel: mentor.channel,
   contact: mentor.contact,
   availability: mentor.availability,
-  timezone: mentor.time_zone,
+  timezone: mentor.timezone ?? mentor.time_zone,
   expertise: mentor.expertise,
   experience: mentor.experience,
 })
@@ -109,10 +121,18 @@ export async function getSubmitStatus() {
   return request('/api/problems/me/status')
 }
 
+// US-20: the fixed list of guidance preferences a student can choose from, as plain labels.
+// Route: GET /api/guidance-options -> { options: ["...", ...] } (strings or { id, label }).
+export async function getGuidanceOptions() {
+  const d = await request('/api/guidance-options')
+  return (d.options ?? d).map((o) => (typeof o === 'string' ? o : (o.label ?? o.name)))
+}
+
+// `guidance` is an array of chosen options. An empty array (or none) is valid.
 export async function submitProblem({ problem, tags, goal, guidance }) {
   return request('/api/problems', {
     method: 'POST',
-    body: { description: problem, tags, desired_outcome: goal, guidance_preferences: guidance },
+    body: { description: problem, tags, desired_outcome: goal, guidance_preferences: guidanceList(guidance) },
   })
 }
 
@@ -123,7 +143,7 @@ export async function updateProblem(id, values) {
       description: values.problem,
       tags: values.tags,
       desired_outcome: values.goal,
-      guidance_preferences: values.guidance,
+      guidance_preferences: guidanceList(values.guidance),
     },
   })
 }
@@ -157,7 +177,7 @@ export async function getMyMentorship() {
       startedAt: m.assigned_at,
       reachedOutAt: m.reached_out_at,
       goal: m.goal,
-      steps: m.steps,
+      steps: (m.steps ?? []).map(mapStep),
       sessions: m.sessions.map(mapSession),
       checkpointDue: m.checkpoint_due,
       caseOpen: m.case_open,
