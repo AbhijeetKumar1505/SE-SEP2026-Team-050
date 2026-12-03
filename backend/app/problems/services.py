@@ -1,5 +1,7 @@
 """C5 business rules for students' problems (US-03, US-05)."""
 
+import json
+
 from flask_smorest import abort
 
 from ..audit import services as audit
@@ -7,7 +9,9 @@ from ..auth.access import require_owner_or
 from ..auth.models import User
 from ..extensions import db
 from ..models import utcnow
+from ..notifications import services as notifications
 from ..settings.models import TopicTag
+from ..settings.services import GUIDANCE_OPTIONS
 from ..students.services import is_complete, require_on_roster
 from .models import Problem
 
@@ -42,6 +46,40 @@ def get_owned_problem(problem_id: int, *, user: User) -> Problem:
     return problem
 
 
+def parse_guidance_preferences(raw: str | None) -> list[str]:
+    text = (raw or "").strip()
+    if not text:
+        return []
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return [text]
+    if isinstance(data, list):
+        return [str(item) for item in data if item]
+    return [text]
+
+
+def _resolve_guidance_preferences(options: list[str] | None) -> str | None:
+    if not options:
+        return None
+    allowed = set(GUIDANCE_OPTIONS)
+    selected: list[str] = []
+    invalid: list[str] = []
+    for option in options:
+        name = option.strip()
+        if name not in allowed:
+            invalid.append(name)
+        elif name not in selected:
+            selected.append(name)
+    if invalid:
+        abort(
+            422,
+            message="Some guidance preferences are not in the allowed list.",
+            errors={"json": {"guidance_preferences": [f"Unknown guidance preference {name!r}." for name in invalid]}},
+        )
+    return json.dumps(selected) if selected else None
+
+
 def serialize_problem(problem: Problem) -> dict:
     return {
         "id": problem.id,
@@ -52,7 +90,7 @@ def serialize_problem(problem: Problem) -> dict:
         "closed_at": problem.closed_at,
         "close_reason": problem.close_reason,
         "desired_outcome": problem.desired_outcome,
-        "guidance_preferences": problem.guidance_preferences,
+        "guidance_preferences": parse_guidance_preferences(problem.guidance_preferences),
         "tags": [tag.name for tag in problem.tags],
     }
 
@@ -95,7 +133,7 @@ def submit_problem(student, values: dict, *, actor: User) -> Problem:
         description=values["description"].strip(),
         status="submitted",
         desired_outcome=values["desired_outcome"].strip(),
-        guidance_preferences=(values.get("guidance_preferences") or "").strip() or None,
+        guidance_preferences=_resolve_guidance_preferences(values.get("guidance_preferences")),
         tags=_resolve_tags(values["tags"]),
     )
     db.session.add(problem)
@@ -111,7 +149,7 @@ def update_problem(problem: Problem, values: dict, *, actor: User) -> Problem:
     problem.title = derive_title(values["description"])
     problem.description = values["description"].strip()
     problem.desired_outcome = values["desired_outcome"].strip()
-    problem.guidance_preferences = (values.get("guidance_preferences") or "").strip() or None
+    problem.guidance_preferences = _resolve_guidance_preferences(values.get("guidance_preferences"))
     problem.tags = _resolve_tags(values["tags"])
     audit.record("update_problem", "problem", problem.id, actor=actor, details="Student edited their problem.")
     db.session.commit()
@@ -121,9 +159,30 @@ def update_problem(problem: Problem, values: dict, *, actor: User) -> Problem:
 def withdraw_problem(problem: Problem, *, actor: User) -> Problem:
     if problem.status not in EDITABLE_STATUSES:
         abort(409, message="This request can no longer be withdrawn.")
+    now = utcnow()
     problem.status = "withdrawn"
-    problem.closed_at = utcnow()
+    problem.closed_at = now
     problem.close_reason = "Withdrawn by the student."
+    for mentorship in problem.mentorships:
+        if mentorship.status == "pending":
+            mentorship.status = "withdrawn"
+            mentorship.ended_at = now
+            mentorship.end_reason = "Withdrawn by the student."
+            audit.record(
+                "withdraw_assignment",
+                "mentorship",
+                mentorship.id,
+                actor=actor,
+                details=f"Pending assignment closed because student withdrew problem {problem.id}.",
+            )
+            notifications.notify(
+                mentorship.mentor.user,
+                "assignment_withdrawn",
+                link="/mentor",
+                mentor_name=mentorship.mentor.name,
+                student_name=problem.student.name,
+                title=problem.title,
+            )
     audit.record("withdraw_problem", "problem", problem.id, actor=actor, details="Student withdrew their problem.")
     db.session.commit()
     return problem

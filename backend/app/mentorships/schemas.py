@@ -6,7 +6,12 @@ from ..sessions.schemas import SessionSchema
 class StepSchema(Schema):
     id = fields.String(required=True, metadata={"example": "8f14e45fceea167a5a36dedd4bea2543"})
     text = fields.String(required=True, metadata={"example": "Implement a baseline object detector"})
+    status = fields.String(required=True, metadata={"description": "open or done", "example": "open"})
     done = fields.Boolean(required=True)
+    completed_at = fields.DateTime(
+        allow_none=True,
+        metadata={"description": "When the step was marked done (UTC)"},
+    )
 
 
 class MentorSummarySchema(Schema):
@@ -45,6 +50,10 @@ class MentorshipSchema(Schema):
     topics = fields.List(fields.String(), required=True, metadata={"description": "The problem's topic tags"})
     mentor = fields.Nested(MentorSummarySchema, required=True)
     sessions = fields.Nested(SessionSchema, many=True, required=True)
+    logged_sessions = fields.Integer(required=True, metadata={"description": "Held sessions", "example": 2})
+    confirmed_sessions = fields.Integer(
+        required=True, metadata={"description": "Confirmed held sessions", "example": 1}
+    )
 
 
 class MyMentorshipSchema(Schema):

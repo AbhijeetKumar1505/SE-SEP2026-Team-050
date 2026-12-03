@@ -226,3 +226,64 @@ def test_the_command_fails_when_a_check_fails(app, monkeypatch):
 def test_the_command_refuses_bad_options(app, args):
     result = app.test_cli_runner().invoke(args=["run-checks", *args])
     assert result.exit_code == 2
+
+
+# Progress feedback checkpoint reminders and overdue flags (US-12, SCRUM-136)
+
+
+def test_mentor_receives_one_checkpoint_reminder_after_two_weeks(app, sample_mentorship, mentor_user):
+    from app.feedback.models import Feedback
+
+    sample_mentorship.answered_at = NOW
+    db.session.commit()
+
+    def run_fb(at):
+        [outcome] = run_checks(now=at, only=["feedback_reminders"])
+        assert outcome.ok, outcome.error
+        return outcome.count
+
+    assert run_fb(NOW + timedelta(days=13)) == 0
+    with mail.record_messages() as outbox:
+        assert run_fb(NOW + timedelta(days=14)) == 1
+        assert run_fb(NOW + timedelta(days=15)) == 0
+    assert len(outbox) == 1
+    assert outbox[0].recipients == [mentor_user.email]
+
+    # Once mentor submits feedback, the next checkpoint is due 14 days after that submission.
+    submitted = NOW + timedelta(days=15)
+    db.session.add(
+        Feedback(
+            mentorship_id=sample_mentorship.id,
+            author_user_id=mentor_user.id,
+            progress_status="some_progress",
+            submitted_at=submitted,
+            checkpoint_number=1,
+        )
+    )
+    db.session.commit()
+    assert run_fb(submitted + timedelta(days=13)) == 0
+    assert run_fb(submitted + timedelta(days=14)) == 1
+    assert run_fb(submitted + timedelta(days=16)) == 0
+
+
+def test_feedback_overdue_flag_raised_after_7_days_and_honours_windows(app, sample_mentorship):
+    sample_mentorship.answered_at = NOW
+    db.session.commit()
+
+    def run_overdue(at):
+        [outcome] = run_checks(now=at, only=["feedback_overdue"])
+        assert outcome.ok, outcome.error
+        return outcome.count
+
+    assert run_overdue(NOW + timedelta(days=20)) == 0
+    assert run_overdue(NOW + timedelta(days=21)) == 1
+    assert run_overdue(NOW + timedelta(days=22)) == 0  # already raised
+
+    # Raising the checkpoint window resolves it until overdue again
+    db.session.query(TimingWindow).filter_by(rule_name="feedback_checkpoint").one().hours = 30 * 24
+    db.session.commit()
+    assert run_overdue(NOW + timedelta(days=23)) == 0
+    from app.monitoring.flags import FEEDBACK_OVERDUE, active_flag
+
+    db.session.refresh(sample_mentorship)
+    assert active_flag(sample_mentorship, FEEDBACK_OVERDUE) is None

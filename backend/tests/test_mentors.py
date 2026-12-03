@@ -246,6 +246,122 @@ def test_another_mentor_cannot_accept_assignment(client, sample_mentor, sample_p
     assert response.status_code == 403
 
 
+def test_mentor_cannot_accept_or_decline_non_awaiting_problem(mentor_client, sample_mentor, sample_problem):
+    from app.mentorships.models import Mentorship
+
+    sample_problem.status = "withdrawn"
+    m = Mentorship(
+        problem_id=sample_problem.id,
+        mentor_id=sample_mentor.id,
+        status="pending",
+        assigned_at=datetime.now(UTC),
+    )
+    db.session.add(m)
+    db.session.commit()
+
+    assert mentor_client.post(f"/api/mentors/mentorships/{m.id}/accept").status_code == 409
+    assert (
+        mentor_client.post(
+            f"/api/mentors/mentorships/{m.id}/decline",
+            json={"reason": "No time right now"},
+        ).status_code
+        == 409
+    )
+
+
+# ---------- End mentorship (US-13) ----------
+
+
+def test_mentor_ends_mentorship_no_longer_available_returns_to_queue_and_frees_capacity(
+    mentor_client, iic_client, sample_mentorship, sample_mentor, sample_problem, student_user, iic_user
+):
+    from app.audit.models import AuditLog
+    from app.mentors.services import pool_loads
+    from app.notifications.models import Notification
+
+    sample_problem.status = "mentor_assigned"
+    db.session.commit()
+
+    response = mentor_client.post(
+        f"/api/mentors/mentorships/{sample_mentorship.id}/end",
+        json={"reason": "No longer available", "note": "Relocating for a new project."},
+    )
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["status"] == "ended_by_mentor"
+    assert body["problem_status"] == "reassignment_needed"
+    assert "No longer available" in body["end_reason"]
+
+    db.session.refresh(sample_mentorship)
+    db.session.refresh(sample_problem)
+    assert sample_mentorship.status == "ended_by_mentor"
+    assert sample_mentorship.ended_at is not None
+    assert sample_problem.status == "reassignment_needed"
+
+    # Capacity freed
+    loads, _ = pool_loads()
+    assert loads.get(sample_mentor.id, 0) == 0
+
+    # Student and IIC notified, audit logged
+    assert (
+        Notification.query.join(Notification.template)
+        .filter(
+            Notification.recipient_user_id == student_user.id,
+            Notification.template.has(template_key="mentorship_ended_student"),
+        )
+        .count()
+        == 1
+    )
+    assert (
+        Notification.query.join(Notification.template)
+        .filter(
+            Notification.recipient_user_id == iic_user.id,
+            Notification.template.has(template_key="mentorship_ended_iic"),
+        )
+        .count()
+        == 1
+    )
+    assert AuditLog.query.filter_by(action="end_mentorship", entity_id=sample_mentorship.id).count() == 1
+
+    # Listed in IIC's queue for reassignment
+    queue = iic_client.get("/api/problems/queue").get_json()["problems"]
+    assert any(p["id"] == sample_problem.id and p["status"] == "reassignment_needed" for p in queue)
+
+
+def test_mentor_ends_mentorship_goal_achieved_closes_problem(mentor_client, sample_mentorship, sample_problem):
+    sample_problem.status = "mentor_assigned"
+    db.session.commit()
+
+    response = mentor_client.post(
+        f"/api/mentors/mentorships/{sample_mentorship.id}/end",
+        json={"reason": "Goal achieved"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["problem_status"] == "closed"
+    db.session.refresh(sample_problem)
+    assert sample_problem.status == "closed"
+    assert sample_problem.closed_at is not None
+
+
+def test_end_mentorship_validates_other_note_ownership_and_status(
+    client, mentor_client, student_client, sample_mentorship, login_as
+):
+    url = f"/api/mentors/mentorships/{sample_mentorship.id}/end"
+
+    # Non-mentor or another mentor refused
+    assert student_client.post(url, json={"reason": "No longer available"}).status_code == 403
+    assert client.post(url, json={"reason": "No longer available"}, headers=login_as("mentor")).status_code == 403
+
+    # Choosing Other without text fails 422
+    other_missing = mentor_client.post(url, json={"reason": "Other", "note": "   "})
+    assert other_missing.status_code == 422
+    assert "note" in other_missing.get_json()["errors"]["json"]
+
+    # Already ended mentorship gets 409
+    assert mentor_client.post(url, json={"reason": "Not a good fit"}).status_code == 200
+    assert mentor_client.post(url, json={"reason": "Goal achieved"}).status_code == 409
+
+
 # ---------- Mentorship detail ----------
 
 

@@ -25,8 +25,8 @@ def test_the_student_sees_the_mentor_goal_and_legacy_steps(student_client, sampl
     assert body["status"] == "active"
     assert body["goal"] == sample_mentorship.goal
     assert body["steps"] == [
-        {"id": "step-1", "text": "Train baseline model,", "done": False},
-        {"id": "step-2", "text": "Review code on Google Meet.", "done": False},
+        {"id": "step-1", "text": "Train baseline model,", "status": "open", "done": False, "completed_at": None},
+        {"id": "step-2", "text": "Review code on Google Meet.", "status": "open", "done": False, "completed_at": None},
     ]
     assert body["reached_out_at"] is not None
     assert body["case_open"] is False
@@ -119,7 +119,9 @@ def test_a_participant_adds_a_step(student_client, sample_mentorship):
     assert response.status_code == 201
     steps = response.get_json()
     assert steps[-1]["text"] == "Book a code review"
+    assert steps[-1]["status"] == "open"
     assert steps[-1]["done"] is False
+    assert steps[-1]["completed_at"] is None
     assert len(steps) == 3
 
 
@@ -127,9 +129,46 @@ def test_a_step_can_be_toggled_done_and_back(student_client, sample_mentorship):
     step_id = student_client.get(MY_MENTORSHIP).get_json()["mentorship"]["steps"][0]["id"]
     toggled = student_client.post(f"/api/mentorships/{sample_mentorship.id}/steps/{step_id}/toggle")
     assert toggled.status_code == 200
+    assert toggled.get_json()[0]["status"] == "done"
     assert toggled.get_json()[0]["done"] is True
+    assert toggled.get_json()[0]["completed_at"] is not None
+
+    reloaded = student_client.get(MY_MENTORSHIP).get_json()["mentorship"]["steps"][0]
+    assert reloaded["status"] == "done"
+    assert reloaded["completed_at"] is not None
+
     again = student_client.post(f"/api/mentorships/{sample_mentorship.id}/steps/{step_id}/toggle")
+    assert again.get_json()[0]["status"] == "open"
     assert again.get_json()[0]["done"] is False
+    assert again.get_json()[0]["completed_at"] is None
+
+
+def test_participants_and_iic_can_read_goal_and_steps_while_outsiders_are_refused(
+    client, student_client, mentor_client, iic_client, leadership_client, sample_mentorship, login_as
+):
+    url = f"/api/mentorships/{sample_mentorship.id}"
+    steps_url = f"{url}/steps"
+
+    # Student, mentor and IIC can read goal and steps
+    for authed in (student_client, mentor_client, iic_client):
+        res = authed.get(url)
+        assert res.status_code == 200
+        assert res.get_json()["goal"] == sample_mentorship.goal
+        steps_res = authed.get(steps_url)
+        assert steps_res.status_code == 200
+        assert len(steps_res.get_json()) == 2
+
+    # Another student, another mentor, and leadership are refused
+    assert client.get(url, headers=login_as("student")).status_code == 403
+    assert client.get(steps_url, headers=login_as("student")).status_code == 403
+    assert client.get(url, headers=login_as("mentor")).status_code == 403
+    assert client.get(steps_url, headers=login_as("mentor")).status_code == 403
+    assert leadership_client.get(url).status_code == 403
+    assert leadership_client.get(steps_url).status_code == 403
+
+    # IIC cannot write goals or steps
+    assert iic_client.put(url, json={"goal": "IIC should not edit this goal."}).status_code == 403
+    assert iic_client.post(steps_url, json={"text": "IIC step"}).status_code == 403
 
 
 def test_a_step_can_be_deleted(student_client, mentor_client, sample_mentorship):

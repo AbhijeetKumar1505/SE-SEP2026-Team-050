@@ -56,6 +56,14 @@ TEMPLATES: dict[str, Template] = {
         subject="New student problem assigned to you",
         body="Hello {mentor_name}, a student has been assigned to you. Please review and respond within 72 hours.",
     ),
+    # Sent when a student withdraws a problem with a pending assignment (SCRUM-186).
+    "assignment_withdrawn": Template(
+        subject="An assignment has been withdrawn",
+        body=(
+            'Hello {mentor_name}, {student_name} has withdrawn their request "{title}", '
+            "so the assignment is closed and your capacity is free. You do not need to do anything."
+        ),
+    ),
     "mentor_requested": Template(
         subject="IIC has asked a mentor to take your request",
         body=(
@@ -161,5 +169,22 @@ TEMPLATES: dict[str, Template] = {
             "Hello {name}, IIC has looked into the case about the mentorship between {student_name} and "
             "{mentor_name}. {outcome} IIC's reason: {reason}"
         ),
+    ),
+    # US-12: two-week progress feedback checkpoint reminder for mentors.
+    "feedback_checkpoint_reminder": Template(
+        subject="Progress feedback due for {student_name}",
+        body=(
+            "Hello {mentor_name}, your progress feedback checkpoint for {student_name} is due. "
+            "Please share a brief status for IIC on your mentorship page."
+        ),
+    ),
+    # US-13: mentor ends an active mentorship from their side.
+    "mentorship_ended_student": Template(
+        subject="Your mentorship with {mentor_name} has ended",
+        body=("Hello {student_name}, {mentor_name} has ended your mentorship ({reason}). {next_step}"),
+    ),
+    "mentorship_ended_iic": Template(
+        subject="Mentor ended mentorship: {student_name} and {mentor_name}",
+        body=("{mentor_name} ended their mentorship with {student_name} ({reason}). {next_step}"),
     ),
 }

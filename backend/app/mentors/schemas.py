@@ -1,5 +1,6 @@
 from marshmallow import EXCLUDE, Schema, fields, validate
 
+from ..mentorships.schemas import StepSchema
 from ..students.schemas import RowErrorSchema
 from .models import MENTOR_STATUSES
 
@@ -11,6 +12,7 @@ class MentorProfileSchema(Schema):
     channel = fields.String(required=True, metadata={"example": "Google Meet"})
     contact = fields.String(required=True, metadata={"example": "arun.mentor@ds.study.iitm.ac.in"})
     availability = fields.String(required=True, metadata={"example": "Monday 18:00–19:00"})
+    mentoring_style = fields.String(allow_none=True, metadata={"example": "Practical guidance and code reviews."})
     timezone = fields.String(required=True, metadata={"example": "Asia/Kolkata"})
     capacity = fields.Integer(required=True, metadata={"example": 1})
     expertise = fields.List(fields.String(), required=True, metadata={"example": ["Computer vision", "Deep learning"]})
@@ -30,6 +32,11 @@ class MentorProfileUpdateSchema(Schema):
     availability = fields.String(
         validate=validate.Length(max=200),
         metadata={"example": "Monday 18:00–19:00, Saturday 10:00–11:30"},
+    )
+    mentoring_style = fields.String(
+        allow_none=True,
+        validate=validate.Length(max=200),
+        metadata={"example": "Practical guidance and code reviews."},
     )
     timezone = fields.String(
         validate=validate.Length(max=64),
@@ -63,11 +70,7 @@ class MentorshipDetailSchema(Schema):
     id = fields.Integer(required=True, metadata={"example": 2})
     status = fields.String(required=True, metadata={"example": "active"})
     goal = fields.String(required=True, metadata={"example": "Finalize elective selections"})
-    steps = fields.List(
-        fields.Dict(),
-        required=True,
-        metadata={"example": [{"id": "s1", "text": "Review syllabus", "done": False}]},
-    )
+    steps = fields.Nested(StepSchema, many=True, required=True)
     assigned_at = fields.DateTime(required=True)
     answered_at = fields.DateTime(allow_none=True)
     reached_out_at = fields.DateTime(allow_none=True)
@@ -133,6 +136,29 @@ class DeclineResponseSchema(Schema):
     status = fields.String(required=True, metadata={"example": "reassignment_needed"})
 
 
+class EndMentorshipSchema(Schema):
+    reason = fields.String(
+        required=True,
+        validate=validate.OneOf(["No longer available", "Goal achieved", "Not a good fit", "Other"]),
+        metadata={"example": "No longer available"},
+    )
+    note = fields.String(
+        load_default=None,
+        allow_none=True,
+        validate=validate.Length(max=500),
+        metadata={"description": "Details (required when reason is Other)", "example": "Starting a new role."},
+    )
+
+
+class EndMentorshipResponseSchema(Schema):
+    id = fields.Integer(required=True, metadata={"example": 2})
+    status = fields.String(required=True, metadata={"example": "ended_by_mentor"})
+    problem_id = fields.Integer(required=True, metadata={"example": 5})
+    problem_status = fields.String(required=True, metadata={"example": "reassignment_needed"})
+    end_reason = fields.String(required=True)
+    ended_at = fields.DateTime(required=True)
+
+
 # IIC's mentor pool (US-14)
 
 MAX_IMPORT_ROWS = 2000
@@ -143,6 +169,10 @@ class PoolMentorSchema(Schema):
     name = fields.String(required=True, metadata={"example": "Rahul Menon"})
     email = fields.String(required=True, metadata={"example": "rahul.menon@example.com"})
     headline = fields.String(allow_none=True, metadata={"example": "Data scientist at Flipkart"})
+    mentoring_style = fields.String(
+        allow_none=True,
+        metadata={"description": "How this mentor prefers to guide students (US-20)"},
+    )
     status = fields.String(
         required=True,
         validate=validate.OneOf(MENTOR_STATUSES),

@@ -14,7 +14,7 @@ blp = ApiBlueprint(
 @blp.route("", methods=["POST"])
 @blp.stories("US-11")
 @blp.auth("student", "mentor")
-@blp.errors(403, 404, 422)
+@blp.errors(403, 404, 409, 422)
 @blp.arguments(SessionWriteSchema)
 @blp.response(201, SessionSchema)
 def create_session(values):

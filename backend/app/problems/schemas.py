@@ -20,7 +20,11 @@ class ProblemSchema(Schema):
     closed_at = fields.DateTime(allow_none=True)
     close_reason = fields.String(allow_none=True)
     desired_outcome = fields.String(allow_none=True)
-    guidance_preferences = fields.String(allow_none=True)
+    guidance_preferences = fields.List(
+        fields.String(),
+        required=True,
+        metadata={"example": ["Written review before we speak"]},
+    )
     tags = fields.List(
         fields.String(),
         required=True,
@@ -45,10 +49,11 @@ class ProblemWriteSchema(Schema):
         validate=validate.Length(min=1, max=300),
         metadata={"description": "What the student wants to achieve"},
     )
-    guidance_preferences = fields.String(
+    guidance_preferences = fields.List(
+        fields.String(validate=validate.Length(min=1, max=120)),
+        load_default=list,
         allow_none=True,
-        validate=validate.Length(max=300),
-        metadata={"description": "How the student likes to be guided (optional)"},
+        metadata={"description": "Zero or more options from GET /api/guidance-options (optional)"},
     )
 
 
@@ -82,7 +87,7 @@ class ProblemReviewSchema(Schema):
     description = fields.String(required=True)
     tags = fields.List(fields.String(), required=True, metadata={"example": ["Computer vision"]})
     desired_outcome = fields.String(allow_none=True)
-    guidance_preferences = fields.String(allow_none=True)
+    guidance_preferences = fields.List(fields.String(), required=True)
     close_reason = fields.String(allow_none=True, metadata={"description": "Why IIC closed it, once closed"})
     closed_at = fields.DateTime(allow_none=True)
     reassign_reason = fields.String(allow_none=True, metadata={"description": "Why it needs a new mentor"})

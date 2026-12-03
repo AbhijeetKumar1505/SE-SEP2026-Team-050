@@ -15,14 +15,17 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from ..extensions import db
+from ..feedback.models import Feedback
 from ..mentorships.models import Mentorship
 from ..models import as_utc
 from ..sessions.models import Session as MentoringSession
 from ..settings.services import timing_hours
-from . import escalations
+from . import escalations, flags
 from .reminders import send_once
 
 SESSION_REMINDER_HOURS = 24  # US-11: "an email reminder 24 hours before it"
+FEEDBACK_CHECKPOINT_HOURS = 14 * 24  # US-12: two weeks
+FEEDBACK_OVERDUE_HOURS = 7 * 24  # US-12: 7 days after checkpoint is due
 
 
 def session_reminders(now: datetime) -> int:
@@ -77,6 +80,66 @@ def session_reminders(now: datetime) -> int:
     return sent
 
 
+def _latest_mentor_feedback(mentorship: Mentorship) -> Feedback | None:
+    mentor_user_id = mentorship.mentor.user_id
+    return max(
+        (f for f in mentorship.feedbacks if f.author_user_id == mentor_user_id),
+        key=lambda f: (as_utc(f.submitted_at), f.id),
+        default=None,
+    )
+
+
+def feedback_reminders(now: datetime) -> int:
+    """US-12: remind each active mentorship's mentor once when a feedback checkpoint falls due."""
+    interval = timedelta(hours=timing_hours("feedback_checkpoint", FEEDBACK_CHECKPOINT_HOURS))
+    active = db.session.query(Mentorship).filter_by(status="active").order_by(Mentorship.id).all()
+    sent = 0
+    for mentorship in active:
+        mentor = mentorship.mentor
+        if mentor.user is None:
+            continue
+        latest = _latest_mentor_feedback(mentorship)
+        base = as_utc(latest.submitted_at) if latest is not None else escalations.accepted_at(mentorship)
+        if now < base + interval:
+            continue
+        occurrence = latest.id if latest is not None else 0
+        sent += send_once(
+            "feedback_checkpoint",
+            mentorship.id,
+            mentor.user,
+            "feedback_checkpoint_reminder",
+            now=now,
+            occurrence=occurrence,
+            link=f"/mentor/mentorships/{mentorship.id}",
+            mentor_name=mentor.name,
+            student_name=mentorship.problem.student.name,
+        )
+    return sent
+
+
+def feedback_overdue(now: datetime) -> int:
+    """US-12: flag Feedback overdue 7 days after the mentor's feedback checkpoint is due."""
+    interval = timedelta(hours=timing_hours("feedback_checkpoint", FEEDBACK_CHECKPOINT_HOURS))
+    grace = timedelta(hours=timing_hours("feedback_overdue", FEEDBACK_OVERDUE_HOURS))
+    active = db.session.query(Mentorship).filter_by(status="active").order_by(Mentorship.id).all()
+    raised = 0
+    for mentorship in active:
+        latest = _latest_mentor_feedback(mentorship)
+        base = as_utc(latest.submitted_at) if latest is not None else escalations.accepted_at(mentorship)
+        due = base + interval
+        if now < due + grace:
+            flags.resolve(mentorship, flags.FEEDBACK_OVERDUE, now=now)
+            continue
+        raised += flags.raise_flag(
+            mentorship,
+            flags.FEEDBACK_OVERDUE,
+            now=now,
+            rule="feedback_overdue",
+            details=f"Mentor progress feedback is {(now - due).days} days overdue.",
+        )
+    return raised
+
+
 # The checks, in the order they run. Each runs in its own transaction (see runner.py). Order matters
 # where one check reads what another writes: the Inactive flag is raised or resolved before
 # reassign_inactive reads it.
@@ -88,4 +151,6 @@ CHECKS: dict[str, Callable[[datetime], int]] = {
     "first_session_overdue": escalations.first_session_overdue,
     "inactive_flags": escalations.inactive_flags,
     "reassign_inactive": escalations.reassign_inactive,
+    "feedback_reminders": feedback_reminders,
+    "feedback_overdue": feedback_overdue,
 }

@@ -10,9 +10,11 @@ from ..audit import services as audit
 from ..auth.models import MENTOR, User
 from ..auth.services import display_name, get_roles, normalize_email, send_activation_link
 from ..extensions import db
+from ..mentorships.access import coordinators
 from ..mentorships.models import Mentorship
 from ..mentorships.services import checkpoint_due, load_steps
 from ..models import utcnow
+from ..monitoring import flags
 from ..notifications import services as notifications
 from ..sessions.services import serialize_session
 from ..settings.models import TopicTag
@@ -146,6 +148,8 @@ def accept_assignment(mentorship_id: int, mentor: Mentor) -> dict:
         abort(409, message="This assignment is no longer pending.")
 
     problem = mentorship.problem
+    if problem.status != "awaiting_mentor":
+        abort(409, message="This problem is no longer waiting for a mentor.")
     problem.status = "mentor_assigned"
     mentorship.status = "active"
     mentorship.answered_at = utcnow()
@@ -181,6 +185,8 @@ def decline_assignment(mentorship_id: int, reason: str, note: str, mentor: Mento
         abort(409, message="This assignment is no longer pending.")
 
     problem = mentorship.problem
+    if problem.status != "awaiting_mentor":
+        abort(409, message="This problem is no longer waiting for a mentor.")
     problem.status = "reassignment_needed"
     problem.close_reason = f"{mentor.name} declined: {reason}" + (f" — {note}" if note else "")
     db.session.delete(mentorship)
@@ -193,6 +199,83 @@ def decline_assignment(mentorship_id: int, reason: str, note: str, mentor: Mento
     )
     db.session.commit()
     return {"id": problem.id, "status": problem.status}
+
+
+def end_mentorship(mentorship_id: int, reason: str, note: str | None, mentor: Mentor) -> dict:
+    """US-13: Mentor ends an active mentorship, freeing capacity and notifying student and IIC."""
+    mentorship = db.session.get(Mentorship, mentorship_id)
+    if mentorship is None:
+        abort(404, message=f"No mentorship with ID {mentorship_id}.")
+    if mentor is None or mentorship.mentor_id != mentor.id:
+        abort(403, message="This mentorship is not yours.")
+    if mentorship.status != "active":
+        abort(409, message="Only an active mentorship can be ended.")
+
+    cleaned_note = (note or "").strip()
+    if reason == "Other" and not cleaned_note:
+        abort(
+            422,
+            message="Please enter a note explaining the reason.",
+            errors={"json": {"note": ["Please enter a note when choosing Other."]}},
+        )
+
+    now = utcnow()
+    full_reason = f"{reason}: {cleaned_note}" if cleaned_note else reason
+    mentorship.status = "ended_by_mentor"
+    mentorship.ended_at = now
+    mentorship.end_reason = full_reason
+    flags.resolve(mentorship, now=now)
+
+    problem = mentorship.problem
+    student = problem.student
+    if reason == "Goal achieved":
+        problem.status = "closed"
+        problem.closed_at = now
+        problem.close_reason = f"Ended by {mentor.name}: {full_reason}"
+        student_next = "Your problem has been marked closed."
+        iic_next = "No reassignment is needed because the goal was achieved."
+    else:
+        problem.status = "reassignment_needed"
+        problem.close_reason = f"{mentor.name} ended the mentorship: {full_reason}"
+        student_next = "Your request has been returned to IIC so they can find you another mentor."
+        iic_next = "The request is back at the top of the problem queue for reassignment."
+
+    if student.user is not None:
+        notifications.notify(
+            student.user,
+            "mentorship_ended_student",
+            link="/student",
+            student_name=student.name,
+            mentor_name=mentor.name,
+            reason=full_reason,
+            next_step=student_next,
+        )
+    for coordinator in coordinators(mentorship):
+        notifications.notify(
+            coordinator,
+            "mentorship_ended_iic",
+            link=f"/iic/problems/{problem.id}",
+            student_name=student.name,
+            mentor_name=mentor.name,
+            reason=full_reason,
+            next_step=iic_next,
+        )
+    audit.record(
+        "end_mentorship",
+        "mentorship",
+        mentorship.id,
+        actor=mentor.user,
+        details=f"Mentor {mentor.name} ended mentorship ({full_reason}).",
+    )
+    db.session.commit()
+    return {
+        "id": mentorship.id,
+        "status": mentorship.status,
+        "problem_id": problem.id,
+        "problem_status": problem.status,
+        "end_reason": mentorship.end_reason,
+        "ended_at": mentorship.ended_at,
+    }
 
 
 def answer_capacity_request(request_id: int, accept: bool, mentor: Mentor) -> dict:
@@ -279,6 +362,7 @@ def get_mentor_profile(mentor: Mentor) -> dict:
         "channel": mentor.preferred_channel,
         "contact": mentor.contact or "",
         "availability": mentor.mentoring_style or "",
+        "mentoring_style": mentor.mentoring_style,
         "timezone": mentor.time_zone,
         "capacity": mentor.capacity,
         "expertise": [tag.name for tag in mentor.tags],
@@ -291,7 +375,10 @@ def update_mentor_profile(mentor: Mentor, values: dict) -> dict:
     mentor.available = values.get("available", mentor.available)
     mentor.preferred_channel = values.get("channel", mentor.preferred_channel)
     mentor.contact = values.get("contact", mentor.contact)
-    mentor.mentoring_style = values.get("availability", mentor.mentoring_style)
+    if "mentoring_style" in values and values["mentoring_style"] is not None:
+        mentor.mentoring_style = values["mentoring_style"]
+    elif "availability" in values:
+        mentor.mentoring_style = values["availability"]
     mentor.time_zone = values.get("timezone", mentor.time_zone)
     audit.record(
         "update_mentor_profile",
@@ -309,7 +396,7 @@ def get_mentorship_detail(mentorship_id: int, mentor: Mentor) -> dict:
     mentorship = db.session.get(Mentorship, mentorship_id)
     if mentorship is None:
         abort(404, message=f"No mentorship with ID {mentorship_id}.")
-    if mentorship.mentor_id != mentor.id:
+    if mentor is None or mentorship.mentor_id != mentor.id:
         abort(403, message="This mentorship is not yours.")
     student = mentorship.problem.student
     student_user = student.user
@@ -383,6 +470,7 @@ def serialize_pool_mentor(mentor: Mentor, loads: dict[int, int], asked: set[int]
         "name": mentor.name,
         "email": mentor.user.email,
         "headline": mentor.headline,
+        "mentoring_style": mentor.mentoring_style,
         "status": mentor.verification_status,
         "available": mentor.available,
         "capacity": mentor.capacity,

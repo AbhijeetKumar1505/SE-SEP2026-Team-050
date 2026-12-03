@@ -13,6 +13,20 @@ from .models import EmailDomain, Setting, TimingWindow, TopicTag
 DEFAULT_CAPACITY = 1  # the design's default (C4), until IIC changes it
 CAPACITY_SETTING = "default_mentor_capacity"
 
+# US-20: fixed list of how students prefer to be guided (shown to IIC beside mentor style).
+GUIDANCE_OPTIONS: tuple[str, ...] = (
+    "Direction first, then detailed steps",
+    "Direct, honest feedback on my plan",
+    "Structured step-by-step action plan",
+    "Regular check-ins to stay on track",
+    "Written review before we speak",
+    "Practical code or portfolio critique",
+)
+
+
+def guidance_options() -> list[str]:
+    return list(GUIDANCE_OPTIONS)
+
 
 def approved_domain(email: str) -> EmailDomain | None:
     """The enabled domain an email address belongs to, or None if it may not be used to sign up."""
