@@ -965,6 +965,46 @@ components:
       - email
       - name
       type: object
+    MentorFit:
+      additionalProperties: false
+      properties:
+        notes:
+          additionalProperties:
+            type: string
+          description: One note per mentor asked about, keyed by mentor ID. The ranking
+            is unchanged
+          example:
+            '4': Covers Data engineering. Doesn't cover SQL and database design.
+          type: object
+        source:
+          description: model when the AI model answered; rules when it could not and
+            the rule-based answer is shown
+          example: rules
+          type: string
+      required:
+      - notes
+      - source
+      type: object
+    MentorFitRequest:
+      additionalProperties: false
+      properties:
+        mentor_ids:
+          description: The recommended mentors, as listed on the page
+          example:
+          - 4
+          - 9
+          items:
+            type: integer
+          maxItems: 10
+          minItems: 1
+          type: array
+        problem_id:
+          example: 12
+          type: integer
+      required:
+      - mentor_ids
+      - problem_id
+      type: object
     MentorImport:
       additionalProperties: false
       properties:
@@ -1720,6 +1760,48 @@ components:
       - submitted_at
       - tags
       - title
+      type: object
+    ProblemCoach:
+      additionalProperties: false
+      properties:
+        hints:
+          description: What would make the problem clearer
+          example:
+          - Add a timeframe.
+          items:
+            type: string
+          type: array
+        source:
+          description: model when the AI model answered; rules when it could not and
+            the rule-based answer is shown
+          example: model
+          type: string
+        tags:
+          description: Suggested topic tags, only from IIC's active list, at most
+            5
+          example:
+          - Data engineering
+          items:
+            type: string
+          type: array
+      required:
+      - hints
+      - source
+      - tags
+      type: object
+    ProblemCoachRequest:
+      additionalProperties: false
+      properties:
+        description:
+          description: The problem as the student has written it so far. Nothing else
+            is sent
+          example: I want to move into data engineering but don't know which tools
+            to learn first.
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+      - description
       type: object
     ProblemReview:
       additionalProperties: false
@@ -2558,15 +2640,122 @@ info:
     token in the `Authorization` header.
 
 
-    **External and GenAI APIs.** The API calls no external or GenAI service yet. Emails
-    (verification and activation links, notices) are sent over SMTP with Flask-Mail
-    to the provider chosen with hosting; in development they go to Mailpit or the
-    log. The AI features (problem coach, mentor-fit notes, mentorship summary) come
-    in Sprint 2.'
+    **External and GenAI APIs.** The AI features (`/api/ai`: the problem coach, mentor
+    fit notes and the mentorship summary) call the OpenRouter chat completions API
+    with a free model. Only what each feature needs is sent, with personal details
+    removed, and when the model is slow, rate-limited or not configured a rule-based
+    answer is returned instead (`source: rules`). Emails (verification and activation
+    links, notices) are sent over SMTP with Flask-Mail to the provider chosen with
+    hosting; in development they go to Mailpit or the log.'
   title: IITM BS Mentoring API
   version: 0.1.0
 openapi: 3.0.3
 paths:
+  /api/ai/mentor-fit:
+    post:
+      description: 'One note per mentor asked about: the problem''s topic tags they
+        cover and miss, and how their
+
+        mentoring style fits the student''s guidance preference. The notes only explain
+        the ranking
+
+        from US-04: they are keyed by mentor ID, so the order and the mentors listed
+        never change.
+
+
+        Only the problem''s tags and guidance preference, and the mentors'' tags and
+        mentoring styles,
+
+        go to the AI model, with no names or contact details. If the model is slow,
+        rate-limited or not
+
+        configured, the rule-based notes answer instead: `source` says which one did.
+        404 if the
+
+        problem is unknown, 409 if it is no longer waiting for a mentor, 422 if a
+        mentor is unknown.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentorFitRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorFit'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Explain why each recommended mentor fits
+      tags:
+      - ai
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-23
+  /api/ai/problem-coach:
+    post:
+      description: 'Suggests up to 5 topic tags from IIC''s active list, and hints
+        about what the description is
+
+        missing, such as the role aimed for, a timeframe, or what the student has
+        already tried. The
+
+        student decides what to use.
+
+
+        Only the description goes to the AI model (OpenRouter, a free model), with
+        emails, roll numbers
+
+        and phone numbers removed. If the model is slow, rate-limited or not configured,
+        the rule-based
+
+        coach answers instead: `source` says which one did.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProblemCoachRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemCoach'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Coach a problem description
+      tags:
+      - ai
+      x-roles:
+      - student
+      x-user-stories:
+      - US-22
   /api/audit:
     get:
       description: 'Who did what, to which record, when and why, newest first. With
@@ -5456,6 +5645,9 @@ tags:
 - description: 'C12 Programme insights: Aggregate demand, supply and outcome figures
     for leadership (US-19).'
   name: insights
+- description: 'AI features: problem coach, mentor fit notes and feedback summaries,
+    through OpenRouter with a free model and rule-based fallbacks (US-22, US-23, US-24).'
+  name: ai
 - description: 'C13 Notifications: Email and dashboard notices for every event (Most
     stories).'
   name: notifications
@@ -5490,3 +5682,6 @@ x-tagGroups:
 - name: Programme insights
   tags:
   - insights
+- name: AI features
+  tags:
+  - ai
