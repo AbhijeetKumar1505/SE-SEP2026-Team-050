@@ -10,7 +10,7 @@ import pytest
 from app.ai import provider as ai_provider
 from app.ai.coach import MAX_TAGS, rule_coach
 from app.ai.fit import NOTE_MAX
-from app.ai.provider import AIUnavailable, FakeProvider, OpenRouterProvider, get_provider
+from app.ai.provider import AIUnavailable, OpenRouterProvider, get_provider
 from app.ai.services import ask, parse_json, redact
 from app.auth.models import IIC, MENTOR, STUDENT
 from app.extensions import db
@@ -23,19 +23,6 @@ CLEAR = (
     "want to learn Airflow and Spark and build one pipeline project, and I'd like help choosing what to "
     "learn first."
 )
-
-
-@pytest.fixture
-def fake_ai(app):
-    """Put a FakeProvider with the given replies in place of OpenRouter."""
-
-    def install(*replies):
-        fake = FakeProvider(*replies)
-        app.extensions["ai_provider"] = fake
-        return fake
-
-    yield install
-    app.extensions.pop("ai_provider", None)
 
 
 # The provider

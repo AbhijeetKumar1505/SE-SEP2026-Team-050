@@ -74,6 +74,18 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
       description: No such resource, or it is not visible to this user.
+    SERVICE_UNAVAILABLE:
+      content:
+        application/json:
+          example:
+            code: 503
+            message: This is not available right now. Please try again later.
+            status: Service Unavailable
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: A service the request needs is unavailable, such as the AI model
+        when it is busy, rate-limited or not set up. Nothing was changed; try again
+        later.
     UNAUTHORIZED:
       content:
         application/json:
@@ -834,6 +846,23 @@ components:
       - progress_status
       - submitted_at
       type: object
+    FeedbackSummary:
+      additionalProperties: false
+      properties:
+        feedback_count:
+          description: The feedback entries it is based on
+          example: 4
+          type: integer
+        summary:
+          description: Written by the AI model. Read the feedback before acting on
+            it
+          example: Both sides report some progress and agree on the portfolio plan.
+            Sessions were weekly until a two-week gap in late November.
+          type: string
+      required:
+      - feedback_count
+      - summary
+      type: object
     FeedbackWrite:
       additionalProperties: false
       properties:
@@ -1423,6 +1452,74 @@ components:
       - student
       - topics
       type: object
+    MentorshipReview:
+      additionalProperties: false
+      properties:
+        case_id:
+          description: The case open about it, if any
+          nullable: true
+          type: integer
+        feedback:
+          description: Both sides' feedback, newest first
+          items:
+            $ref: '#/components/schemas/ReviewFeedback'
+          type: array
+        flag:
+          anyOf:
+          - $ref: '#/components/schemas/WellbeingFlag'
+          - nullable: true
+            type: object
+          description: The open wellbeing flag, or else the latest one IIC answered;
+            null if none
+        goal:
+          example: Land a data engineering internship.
+          nullable: true
+          type: string
+        history:
+          description: The mentorship's and its feedback's audit entries, newest first
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+          type: array
+        id:
+          description: The mentorship
+          example: 7
+          type: integer
+        mentor:
+          example: Rahul Menon
+          type: string
+        sessions:
+          description: 'Newest first: dates and durations only, never what was discussed'
+          items:
+            $ref: '#/components/schemas/ReviewSession'
+          type: array
+        started_at:
+          description: When the mentor accepted (UTC)
+          format: date-time
+          type: string
+        status:
+          description: active, ended_by_mentor or ended_by_iic
+          example: active
+          type: string
+        steps:
+          description: The next steps (US-06)
+          items:
+            $ref: '#/components/schemas/Step'
+          type: array
+        student:
+          example: Asha Verma
+          type: string
+      required:
+      - feedback
+      - flag
+      - history
+      - id
+      - mentor
+      - sessions
+      - started_at
+      - status
+      - steps
+      - student
+      type: object
     MentorshipSummary:
       additionalProperties: false
       properties:
@@ -1530,7 +1627,7 @@ components:
           example: 2
           type: integer
         flags:
-          description: 'Active flags: reassignment_needed, first_session_overdue,
+          description: 'Active flags: wellbeing, reassignment_needed, first_session_overdue,
             inactive or feedback_overdue'
           example:
           - inactive
@@ -2020,6 +2117,64 @@ components:
           type: string
       required:
       - reason
+      type: object
+    ReviewFeedback:
+      additionalProperties: false
+      properties:
+        comment:
+          example: We set a plan for my portfolio.
+          nullable: true
+          type: string
+        date:
+          description: When it was submitted (UTC)
+          format: date-time
+          type: string
+        from:
+          description: 'Who gave it: Student or Mentor'
+          example: Student
+          type: string
+        id:
+          example: 12
+          type: integer
+        progress:
+          description: no_progress, some_progress or goal_met
+          example: some_progress
+          type: string
+      required:
+      - date
+      - from
+      - id
+      - progress
+      type: object
+    ReviewSession:
+      additionalProperties: false
+      properties:
+        confirmed:
+          description: The other participant confirmed it was held
+          example: true
+          type: boolean
+        date:
+          description: When it was held, or is planned
+          example: '2026-11-28'
+          format: date
+          type: string
+        duration:
+          description: Minutes
+          example: 45
+          nullable: true
+          type: integer
+        id:
+          example: 31
+          type: integer
+        status:
+          description: planned, held or cancelled
+          example: held
+          type: string
+      required:
+      - confirmed
+      - date
+      - id
+      - status
       type: object
     ReviewStudent:
       additionalProperties: false
@@ -2744,6 +2899,61 @@ components:
       required:
       - expertise
       type: object
+    WellbeingFlag:
+      additionalProperties: false
+      properties:
+        feedback_id:
+          description: The student's feedback the flag points to
+          example: 12
+          nullable: true
+          type: integer
+        quote:
+          description: The words in the comment that raised it
+          example: I feel completely overwhelmed.
+          type: string
+        raised_at:
+          description: When the latest flagged comment was checked
+          format: date-time
+          type: string
+        resolved_at:
+          description: When IIC answered
+          format: date-time
+          nullable: true
+          type: string
+        source:
+          description: model when the AI check raised it; rules when the rule-based
+            check did
+          example: model
+          type: string
+        status:
+          description: open; reviewed when IIC will follow up; dismissed when IIC
+            found it not a concern
+          example: open
+          type: string
+        why:
+          description: Why it was flagged
+          example: It mentions feeling overwhelmed, stressed or burnt out.
+          type: string
+      required:
+      - quote
+      - raised_at
+      - source
+      - status
+      - why
+      type: object
+    WellbeingResolve:
+      additionalProperties: false
+      properties:
+        outcome:
+          description: reviewed (I'll follow up) or dismissed (Not a concern)
+          enum:
+          - reviewed
+          - dismissed
+          example: reviewed
+          type: string
+      required:
+      - outcome
+      type: object
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT
@@ -2831,6 +3041,62 @@ paths:
       - iic
       x-user-stories:
       - US-23
+  /api/ai/mentorships/{mentorship_id}/summary:
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: 'A short summary of how each side sees progress, whether they agree,
+        and the session pattern, for
+
+        the feedback review page. It only describes: it never recommends an action.
+
+
+        Only the feedback (who gave it, when, the progress reported and the comment,
+        with emails, roll
+
+        numbers and phone numbers removed) and the session dates go to the AI model:
+        no names, and sessions
+
+        never record what was said. There is no rule-based summary: 503 when the model
+        is slow,
+
+        rate-limited or not configured, and the page still shows all the feedback.
+        404 if the mentorship
+
+        is unknown, 409 if it has no feedback yet.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackSummary'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '503':
+          $ref: '#/components/responses/SERVICE_UNAVAILABLE'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Summarise a mentorship's feedback
+      tags:
+      - ai
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-24
   /api/ai/problem-coach:
     post:
       description: 'Suggests up to 5 topic tags from IIC''s active list, and hints
@@ -4732,7 +4998,12 @@ paths:
         session (US-17), and
 
         *First session overdue* and *Reassignment needed* from the escalation rules
-        (US-21).
+        (US-21). *Wellbeing*
+
+        is raised by the check on a student''s feedback comment (US-24); a mentorship
+        that has ended is
+
+        still listed while its wellbeing flag is open.
 
 
         Also: the cases waiting for IIC''s decision, the timing windows the flags
@@ -4740,13 +5011,14 @@ paths:
 
         last ran. Sessions'' private notes and conversation content never appear.'
       parameters:
-      - description: 'Only mentorships with this active flag: reassignment_needed,
+      - description: 'Only mentorships with this active flag: wellbeing, reassignment_needed,
           first_session_overdue, inactive or feedback_overdue'
         in: query
         name: flag
         required: false
         schema:
           enum:
+          - wellbeing
           - reassignment_needed
           - first_session_overdue
           - inactive
@@ -4778,6 +5050,100 @@ paths:
       x-user-stories:
       - US-17
       - US-21
+      - US-24
+  /api/monitoring/mentorships/{mentorship_id}/review:
+    get:
+      description: 'Both sides'' progress feedback, newest first; the sessions'' dates,
+        durations and statuses (never
+
+        what was discussed, and never a private note); the goal and next steps; the
+        history; and the
+
+        wellbeing flag, if the check on a student''s comment raised one. Opened from
+        the monitoring view.
+
+        The AI summary is asked for separately: `POST /api/ai/mentorships/{id}/summary`.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorshipReview'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Review a mentorship's feedback (IIC only)
+      tags:
+      - monitoring
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-24
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+  /api/monitoring/mentorships/{mentorship_id}/wellbeing-flag/resolve:
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: 'IIC records *I''ll follow up* (`reviewed`) or *Not a concern*
+        (`dismissed`), and the answer goes in
+
+        the history. Nothing else changes: the check never contacts anyone or changes
+        the mentorship, and
+
+        any follow-up is IIC''s. 409 if the mentorship has no open wellbeing flag.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WellbeingResolve'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WellbeingFlag'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '422':
+          $ref: '#/components/responses/UNPROCESSABLE_ENTITY'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Answer a wellbeing flag
+      tags:
+      - monitoring
+      x-roles:
+      - iic
+      x-user-stories:
+      - US-24
   /api/notifications:
     get:
       description: 'The logged-in user''s dashboard notices, newest first: assignments,
@@ -5980,8 +6346,8 @@ tags:
 - description: 'C10 Progress feedback: Progress status from student and mentor, seen
     only by IIC (US-08, US-12).'
   name: feedback
-- description: 'C11 Monitoring and alerts: IIC''s monitoring view and the daily escalation
-    checks (US-17, US-21).'
+- description: 'C11 Monitoring and alerts: IIC''s monitoring view, the daily escalation
+    checks, and the feedback review with its wellbeing flag (US-17, US-21, US-24).'
   name: monitoring
 - description: 'C12 Programme insights: Aggregate demand, supply and outcome figures
     for leadership (US-19).'

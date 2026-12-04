@@ -60,3 +60,17 @@ class MentorFitSchema(Schema):
         },
     )
     source = fields.String(required=True, metadata={"description": SOURCE_DESCRIPTION, "example": "rules"})
+
+
+class FeedbackSummarySchema(Schema):
+    summary = fields.String(
+        required=True,
+        metadata={
+            "description": "Written by the AI model. Read the feedback before acting on it",
+            "example": "Both sides report some progress and agree on the portfolio plan. Sessions were weekly "
+            "until a two-week gap in late November.",
+        },
+    )
+    feedback_count = fields.Integer(
+        required=True, metadata={"description": "The feedback entries it is based on", "example": 4}
+    )
