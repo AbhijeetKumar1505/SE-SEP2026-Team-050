@@ -39,6 +39,8 @@ ERROR_RESPONSES = {
     410: "The link has expired. Ask for a new one.",
     422: "One or more fields are invalid. `errors` names each field and what is wrong with it.",
     500: "Unexpected server error. It is logged; the response never includes its details.",
+    503: "A service the request needs is unavailable, such as the AI model when it is busy, rate-limited or not set "
+    "up. Nothing was changed; try again later.",
 }
 
 # The product epics (SCRUM-7 to SCRUM-12, on the project board) and the modules, shown as tags, that belong to each.

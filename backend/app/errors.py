@@ -26,6 +26,7 @@ DEFAULT_MESSAGES = {
     410: "This link has expired.",
     422: "Some fields are invalid.",
     500: "Something went wrong on the server. Please try again.",
+    503: "This is not available right now. Please try again later.",
 }
 
 

@@ -254,12 +254,20 @@ The AI features call [OpenRouter](https://openrouter.ai)'s chat completions API 
 - **Turning it on:** set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (an id ending in `:free`) in `backend/.env`. Never put the key in git or the web app. Without them every feature still works, using its rules.
 - **Fallback:** a timeout (`AI_TIMEOUT_SECONDS`, 20 by default), an HTTP error such as a rate limit, or a reply that can't be used never fails a request. The rule-based answer is returned instead, and `source` says which one answered (`model` or `rules`). Only the reason is logged, never the prompt or the reply.
 - **Privacy:** each feature sends only what it needs, and `app/ai/services.redact()` removes emails, roll numbers and phone numbers first.
-- **Tests:** they never call the network. The `fake_ai` fixture in `tests/test_ai.py` puts a `FakeProvider` with scripted replies in `app.extensions["ai_provider"]`, and the testing config never has a key.
+- **Tests:** they never call the network. The `fake_ai` fixture in `tests/conftest.py` puts a `FakeProvider` with scripted replies in `app.extensions["ai_provider"]`, and the testing config never has a key.
 
 | Endpoint | Who | What |
 |---|---|---|
 | `POST /api/ai/problem-coach` | Student | `{description}` → up to 5 suggested tags from IIC's active list, and hints about what the description is missing (US-22) |
 | `POST /api/ai/mentor-fit` | IIC | `{problem_id, mentor_ids}` → `{notes: {"<mentor_id>": "..."}}`: the tags each mentor covers and misses, and their mentoring style beside the student's guidance preference. Keyed by ID, so the US-04 ranking never changes. Only tags, the preference and styles are sent, with no names (US-23) |
+| `POST /api/ai/mentorships/<id>/summary` | IIC | `{summary, feedback_count}`: how each side sees progress, whether they agree, and the session pattern. Only the feedback and the session dates are sent, with no names. There is no rule-based summary: 503 when the model can't answer, and the review page still shows all the feedback (US-24) |
+
+**The feedback review and the wellbeing check (US-24).** `GET /api/monitoring/mentorships/<id>/review` (IIC) gives both sides' feedback, the session dates and durations (never what was said), the goal and next steps, the history and the wellbeing flag.
+
+- When a student's feedback with a comment is saved, `app/ai/wellbeing.py` checks the comment: only the comment goes to the model. If it may need IIC, the mentorship gets a `wellbeing` flag (`monitoring_flag` keeps the feedback, the words that raised it, why, and `source`). It shows first on the monitoring view, even after the mentorship ends.
+- The rules always run as well: they decide when the model can't answer, and a mention of self-harm or hopelessness is flagged even when the model sees no concern.
+- One open flag per mentorship: a newer flagged comment moves it. Only IIC closes it, with `POST /api/monitoring/mentorships/<id>/wellbeing-flag/resolve` and `{outcome: "reviewed" | "dismissed"}` (*I'll follow up* or *Not a concern*). Nothing else changes and nobody is contacted.
+- A failing check never fails or loses the student's feedback: the feedback is committed first.
 
 To add a feature, put its prompt, its checks on the reply and its rules in a module like `app/ai/coach.py`, and call `services.ask(system, user, parse=..., fallback=...)`.
 

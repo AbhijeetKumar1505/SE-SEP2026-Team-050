@@ -1,4 +1,5 @@
-"""C11 business rules: IIC's monitoring view of active mentorships (US-17), with the flags of US-21.
+"""C11 business rules: IIC's monitoring view of active mentorships (US-17), with the flags of US-21 and
+the wellbeing flag of US-24.
 
 The view reads what the scheduled checks stored: the flags in MONITORING_FLAG (escalations.py raises
 and resolves them) and the runs in CHECK_RUN. It shows dates, counts and progress statuses only; never
@@ -7,6 +8,7 @@ what was discussed, and never a session's private note (Milestone 2 design, C11 
 
 from datetime import timedelta
 
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..cases.models import CaseRecord
@@ -16,10 +18,16 @@ from ..models import as_utc
 from ..problems.models import Problem
 from ..settings.timing import window_settings
 from . import escalations, flags
-from .models import CheckRun, SentReminder
+from .models import CheckRun, MonitoringFlag, SentReminder
 
 # Flag types in the order the view lists them; a row's flags come in this order too.
-FLAG_TYPES = (flags.REASSIGNMENT_NEEDED, flags.FIRST_SESSION_OVERDUE, flags.INACTIVE, flags.FEEDBACK_OVERDUE)
+FLAG_TYPES = (
+    flags.WELLBEING,
+    flags.REASSIGNMENT_NEEDED,
+    flags.FIRST_SESSION_OVERDUE,
+    flags.INACTIVE,
+    flags.FEEDBACK_OVERDUE,
+)
 
 
 def active_flags(mentorship: Mentorship) -> list[str]:
@@ -48,10 +56,16 @@ def serialize_row(mentorship: Mentorship) -> dict:
 
 
 def rows(flag: str | None = None) -> list[dict]:
-    """Every active mentorship, flagged ones first (most flags first), then the longest running."""
+    """Every active mentorship, flagged ones first (most flags first), then the longest running.
+
+    An ended mentorship is listed too while it has an open wellbeing flag: the student still needs IIC.
+    """
+    open_wellbeing = Mentorship.monitoring_flags.any(
+        and_(MonitoringFlag.flag_type == flags.WELLBEING, MonitoringFlag.status == "active")
+    )
     mentorships = (
         db.session.query(Mentorship)
-        .filter_by(status="active")
+        .filter(or_(Mentorship.status == "active", open_wellbeing))
         .options(  # load what each row shows in a few queries, not a few per row
             joinedload(Mentorship.problem).joinedload(Problem.student),
             joinedload(Mentorship.mentor),

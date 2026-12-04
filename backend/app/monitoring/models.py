@@ -5,21 +5,33 @@ from ..models import utcnow
 
 
 class MonitoringFlag(db.Model):
-    """An automated or manual monitoring flag raised on a mentorship."""
+    """An automated or manual monitoring flag raised on a mentorship.
+
+    A wellbeing flag (US-24) also keeps the student's feedback comment it is about, the words that
+    raised it and why, and IIC's answer: reviewed (IIC will follow up) or dismissed (not a concern).
+    """
 
     __tablename__ = "monitoring_flag"
 
     id = db.Column(db.Integer, primary_key=True)
     mentorship_id = db.Column(db.Integer, db.ForeignKey("mentorship.id", ondelete="CASCADE"), nullable=False)
     timing_window_id = db.Column(db.Integer, db.ForeignKey("timing_window.id"))
-    # first_session_overdue, inactive, feedback_overdue, reassignment_needed
+    # wellbeing, first_session_overdue, inactive, feedback_overdue, reassignment_needed
     flag_type = db.Column(db.String(64), nullable=False)
     status = db.Column(db.String(32), nullable=False, default="active")  # active, resolved
     raised_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     resolved_at = db.Column(db.DateTime(timezone=True))
+    feedback_id = db.Column(db.Integer, db.ForeignKey("feedback.id", ondelete="CASCADE"))
+    quote = db.Column(db.Text)  # the words in the comment that raised it
+    reason = db.Column(db.Text)  # why, for IIC
+    source = db.Column(db.String(16))  # model or rules: which check raised it
+    outcome = db.Column(db.String(32))  # reviewed or dismissed, once IIC has answered
+    resolved_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
 
     mentorship = db.relationship("Mentorship", backref=db.backref("monitoring_flags", cascade="all, delete-orphan"))
     timing_window = db.relationship("TimingWindow")
+    feedback = db.relationship("Feedback")
+    resolved_by = db.relationship("User")
 
     def __repr__(self) -> str:
         return f"<MonitoringFlag {self.id} flag_type={self.flag_type}>"

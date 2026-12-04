@@ -1,4 +1,7 @@
-"""C10 business rules for progress feedback (US-08, US-12). Only IIC reads the answers."""
+"""C10 business rules for progress feedback (US-08, US-12). Only IIC reads the answers.
+
+A student's comment then goes through the wellbeing check (US-24, monitoring/review.py).
+"""
 
 from flask_smorest import abort
 
@@ -8,7 +11,7 @@ from ..extensions import db
 from ..mentorships.access import participant_side
 from ..mentorships.models import Mentorship
 from ..models import utcnow
-from ..monitoring import flags
+from ..monitoring import flags, review
 from .models import Feedback
 
 
@@ -33,6 +36,8 @@ def submit_feedback(mentorship_id: int, values: dict, *, user: User) -> Feedback
     db.session.flush()
     audit.record("submit_feedback", "feedback", feedback.id, actor=user, details="Progress feedback submitted.")
     db.session.commit()
+    if side == "student" and feedback.comments:
+        review.check_feedback(feedback)
     return feedback
 
 

@@ -8,6 +8,7 @@ Provides:
 - Per-role auth header fixtures (Authorization: Bearer <token>)
 - Per-role authenticated client fixtures
 - Realistic domain entity fixtures (sample_student, sample_mentor, sample_problem, sample_mentorship)
+- fake_ai: a FakeProvider in place of OpenRouter, so no test calls the network
 """
 
 import itertools
@@ -16,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app import create_app
+from app.ai.provider import FakeProvider
 from app.auth import services as auth_services
 from app.auth.models import IIC, LEADERSHIP, MENTOR, STUDENT
 from app.auth.tokens import issue_token
@@ -291,3 +293,16 @@ def sample_mentorship(sample_problem, sample_mentor):
     db.session.add(mentorship)
     db.session.commit()
     return mentorship
+
+
+@pytest.fixture
+def fake_ai(app):
+    """Put a FakeProvider with the given replies in place of OpenRouter: fake_ai('{"tags": []}')."""
+
+    def install(*replies):
+        fake = FakeProvider(*replies)
+        app.extensions["ai_provider"] = fake
+        return fake
+
+    yield install
+    app.extensions.pop("ai_provider", None)

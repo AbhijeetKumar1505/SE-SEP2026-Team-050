@@ -8,6 +8,9 @@
 A mentorship has at most one active flag of each type, so raising one that is already active does
 nothing. Raising and resolving are recorded in the audit log, with no actor: the checks do them. Like
 notify(), both join the current change, which the caller commits.
+
+The wellbeing flag (US-24) is raised by the check on a student's feedback and resolved only by IIC's
+answer (monitoring/review.py), so resolve() without a flag type leaves it open.
 """
 
 from datetime import datetime
@@ -18,12 +21,14 @@ from ..mentorships.models import Mentorship
 from ..settings.models import TimingWindow
 from .models import MonitoringFlag
 
+WELLBEING = "wellbeing"
 FIRST_SESSION_OVERDUE = "first_session_overdue"
 INACTIVE = "inactive"
 FEEDBACK_OVERDUE = "feedback_overdue"
 REASSIGNMENT_NEEDED = "reassignment_needed"
 
 LABELS = {
+    WELLBEING: "Wellbeing check",
     FIRST_SESSION_OVERDUE: "First session overdue",
     INACTIVE: "Inactive",
     FEEDBACK_OVERDUE: "Feedback overdue",
@@ -62,10 +67,12 @@ def raise_flag(mentorship: Mentorship, flag_type: str, *, now: datetime, rule: s
 
 
 def resolve(mentorship: Mentorship, flag_type: str | None = None, *, now: datetime) -> int:
-    """Resolve the mentorship's active flags of this type, or all of them. Returns how many."""
+    """Resolve the mentorship's active flags of this type, or all but the wellbeing flag. Returns how many."""
     resolved = 0
     for flag in mentorship.monitoring_flags:
-        if flag.status == "active" and flag_type in (None, flag.flag_type):
+        if flag.status == "active" and (
+            flag.flag_type == flag_type or (flag_type is None and flag.flag_type != WELLBEING)
+        ):
             flag.status = "resolved"
             flag.resolved_at = now
             audit.record(

@@ -1,8 +1,14 @@
 from ..auth.models import IIC, STUDENT
 from ..openapi import ApiBlueprint
 from . import coach as problem_coach
-from . import fit
-from .schemas import MentorFitRequestSchema, MentorFitSchema, ProblemCoachRequestSchema, ProblemCoachSchema
+from . import fit, summary
+from .schemas import (
+    FeedbackSummarySchema,
+    MentorFitRequestSchema,
+    MentorFitSchema,
+    ProblemCoachRequestSchema,
+    ProblemCoachSchema,
+)
 
 blp = ApiBlueprint(
     "ai",
@@ -54,3 +60,23 @@ def mentor_fit_route(values):
     problem is unknown, 409 if it is no longer waiting for a mentor, 422 if a mentor is unknown.
     """
     return fit.fit_notes(values["problem_id"], values["mentor_ids"])
+
+
+@blp.route("/mentorships/<int:mentorship_id>/summary", methods=["POST"])
+@blp.stories("US-24")
+@blp.auth(IIC)
+@blp.errors(404, 409, 503)
+@blp.response(200, FeedbackSummarySchema)
+def mentorship_summary_route(mentorship_id):
+    """Summarise a mentorship's feedback
+
+    A short summary of how each side sees progress, whether they agree, and the session pattern, for
+    the feedback review page. It only describes: it never recommends an action.
+
+    Only the feedback (who gave it, when, the progress reported and the comment, with emails, roll
+    numbers and phone numbers removed) and the session dates go to the AI model: no names, and sessions
+    never record what was said. There is no rule-based summary: 503 when the model is slow,
+    rate-limited or not configured, and the page still shows all the feedback. 404 if the mentorship
+    is unknown, 409 if it has no feedback yet.
+    """
+    return summary.summarise(mentorship_id)
