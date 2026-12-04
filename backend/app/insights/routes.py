@@ -5,6 +5,14 @@ from ..openapi import ApiBlueprint
 from . import services
 from .schemas import InsightsQuerySchema, InsightsSchema
 
+CSV_EXAMPLE = (
+    "Topic,Problems submitted,Mentors available,Still unassigned\n"
+    "Data engineering,4,1,2\n"
+    "\n"
+    "Range,2026-09-04 to 2026-12-04\n"
+    "Problems submitted,12\n"
+)
+
 blp = ApiBlueprint(
     "insights",
     __name__,
@@ -39,6 +47,19 @@ def get_insights(args):
 @blp.auth(LEADERSHIP, IIC)
 @blp.arguments(InsightsQuerySchema, location="query")
 @blp.response(200, content_type="text/csv", description="The report as CSV: a row per topic, then the totals")
+@blp.doc(
+    responses={
+        200: {
+            "headers": {
+                "Content-Disposition": {
+                    "description": "Saves it as programme-insights-<range>.csv",
+                    "schema": {"type": "string", "example": 'attachment; filename="programme-insights-3m.csv"'},
+                }
+            },
+            "content": {"text/csv": {"schema": {"type": "string"}, "example": CSV_EXAMPLE}},
+        }
+    }
+)
 def export_insights(args):
     """Download the insights as CSV
 

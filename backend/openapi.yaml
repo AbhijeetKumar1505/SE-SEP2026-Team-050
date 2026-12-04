@@ -2968,9 +2968,9 @@ info:
     BS Software Engineering project, September 2026, Team 050).
 
 
-    Every endpoint lists the user stories it implements in `x-user-stories`, and every
-    error uses the shared `Error` schema. Endpoints that need a login take a bearer
-    token in the `Authorization` header.
+    Every endpoint but the health check lists the user stories it implements in `x-user-stories`,
+    and every error uses the shared `Error` schema. Endpoints that need a login take
+    a bearer token in the `Authorization` header.
 
 
     **External and GenAI APIs.** The AI features (`/api/ai`: the problem coach, mentor
@@ -2979,7 +2979,114 @@ info:
     removed, and when the model is slow, rate-limited or not configured a rule-based
     answer is returned instead (`source: rules`). Emails (verification and activation
     links, notices) are sent over SMTP with Flask-Mail to the provider chosen with
-    hosting; in development they go to Mailpit or the log.'
+    hosting; in development they go to Mailpit or the log.
+
+
+    **User stories and their endpoints.** Each endpoint also lists its stories in
+    `x-user-stories`.
+
+
+    | Story | As a | I want to | Endpoints |
+
+    |---|---|---|---|
+
+    | US-01 | Student | Sign up with my institute email, checked against IIC''s roster
+    | `POST /api/auth/signup`<br>`POST /api/auth/verify-email`<br>`POST /api/auth/resend-verification`<br>`POST
+    /api/auth/password-reset`<br>`POST /api/auth/password-reset/{token}`<br>`POST
+    /api/auth/login`<br>`POST /api/auth/logout`<br>`GET /api/auth/me`<br>`GET /api/settings/domains`<br>`POST
+    /api/settings/domains`<br>`DELETE /api/settings/domains/{domain}` |
+
+    | US-02 | Student | Complete my basic profile | `GET /api/students/me`<br>`PUT
+    /api/students/me`<br>`GET /api/students/me/home` |
+
+    | US-03 | Student | Submit the problem I need help with | `GET /api/students/me/home`<br>`GET
+    /api/settings/tags`<br>`PUT /api/problems/{problem_id}`<br>`GET /api/problems/me/status`<br>`POST
+    /api/problems`<br>`POST /api/problems/{problem_id}/withdraw` |
+
+    | US-04 | IIC | See 3 to 4 recommended mentors for each problem | `GET /api/matching/problems/{problem_id}/recommendations`<br>`GET
+    /api/matching/problems/{problem_id}/eligible-mentors` |
+
+    | US-05 | Student | Track my request and reach out to my assigned mentor | `GET
+    /api/students/me/home`<br>`POST /api/mentors/mentorships/{mentorship_id}/accept`<br>`POST
+    /api/mentors/mentorships/{mentorship_id}/decline`<br>`GET /api/problems/{problem_id}`<br>`GET
+    /api/mentorships/me`<br>`POST /api/mentorships/{mentorship_id}/reached-out`<br>`GET
+    /api/notifications`<br>`POST /api/notifications/{notification_id}/read`<br>`POST
+    /api/notifications/read-all` |
+
+    | US-06 | Student | Keep track of our goal and next steps | `GET /api/mentorships/me`<br>`GET
+    /api/mentorships/{mentorship_id}`<br>`PUT /api/mentorships/{mentorship_id}`<br>`GET
+    /api/mentorships/{mentorship_id}/steps`<br>`POST /api/mentorships/{mentorship_id}/steps`<br>`POST
+    /api/mentorships/{mentorship_id}/steps/{step_id}/toggle`<br>`DELETE /api/mentorships/{mentorship_id}/steps/{step_id}`
+    |
+
+    | US-07 | Student | Ask to change or end my mentorship | `POST /api/cases`<br>`POST
+    /api/cases/{case_id}/decide` |
+
+    | US-08 | Student | Give feedback on my mentorship | `GET /api/feedback`<br>`POST
+    /api/feedback`<br>`GET /api/feedback/mentorships/{mentorship_id}` |
+
+    | US-09 | Mentor | Accept or decline students assigned to me, with context | `POST
+    /api/mentors/mentorships/{mentorship_id}/accept`<br>`POST /api/mentors/mentorships/{mentorship_id}/decline`<br>`POST
+    /api/problems/{problem_id}/assign`<br>`GET /api/notifications`<br>`POST /api/notifications/{notification_id}/read`<br>`POST
+    /api/notifications/read-all` |
+
+    | US-10 | Mentor | Set my availability, contact preference and capacity | `POST
+    /api/mentors/{mentor_id}/capacity-requests`<br>`GET /api/mentors/me/dashboard`<br>`GET
+    /api/mentors/me`<br>`PUT /api/mentors/me`<br>`GET /api/mentors/mentorships/{mentorship_id}`
+    |
+
+    | US-11 | Mentor | Schedule and log sessions without recording what was said |
+    `POST /api/sessions`<br>`PUT /api/sessions/{session_id}`<br>`POST /api/sessions/{session_id}/confirm`<br>`POST
+    /api/sessions/{session_id}/cancel` |
+
+    | US-12 | Mentor | Send progress feedback on my mentee | `GET /api/feedback`<br>`POST
+    /api/feedback`<br>`GET /api/feedback/mentorships/{mentorship_id}` |
+
+    | US-13 | Mentor | End a mentorship from my side | `POST /api/mentors/mentorships/{mentorship_id}/end`
+    |
+
+    | US-14 | IIC | Add and verify mentors before they can be assigned | `POST /api/auth/login`<br>`POST
+    /api/auth/logout`<br>`GET /api/auth/me`<br>`GET /api/mentors`<br>`POST /api/mentors`<br>`POST
+    /api/mentors/import`<br>`POST /api/mentors/{mentor_id}/verify`<br>`POST /api/mentors/{mentor_id}/resend-activation`<br>`GET
+    /api/mentors/activation/{token}`<br>`POST /api/mentors/activation/{token}`<br>`GET
+    /api/audit` |
+
+    | US-15 | IIC | Keep the list of IIC-registered students up to date | `GET /api/students/roster`<br>`POST
+    /api/students/roster`<br>`POST /api/students/roster/import`<br>`POST /api/students/roster/{entry_id}/remove`<br>`POST
+    /api/problems` |
+
+    | US-16 | IIC | Assign a mentor to each student''s problem | `GET /api/problems/queue`<br>`GET
+    /api/problems/{problem_id}`<br>`POST /api/problems/{problem_id}/assign`<br>`POST
+    /api/problems/{problem_id}/close`<br>`GET /api/matching/problems/{problem_id}/eligible-mentors`
+    |
+
+    | US-17 | IIC | Monitor active mentorships | `GET /api/monitoring` |
+
+    | US-18 | IIC | Resolve change, termination and misconduct cases | `POST /api/mentors/{mentor_id}/capacity-requests`<br>`POST
+    /api/mentors/capacity-requests/{request_id}/answer`<br>`GET /api/cases/{case_id}`<br>`PUT
+    /api/cases/{case_id}/response`<br>`POST /api/cases/{case_id}/decide`<br>`GET /api/audit`
+    |
+
+    | US-19 | Leadership | See demand, supply and outcomes | `GET /api/insights`<br>`GET
+    /api/insights/export` |
+
+    | US-20 | Student | Say how I like to be guided | `GET /api/guidance-options`<br>`GET
+    /api/problems/{problem_id}` |
+
+    | US-21 | IIC | Stop assignments and mentorships from stalling | `GET /api/settings/tags`<br>`POST
+    /api/settings/tags`<br>`PUT /api/settings/tags/{tag_id}`<br>`GET /api/settings/timing`<br>`PUT
+    /api/settings/timing`<br>`GET /api/monitoring` |
+
+    | US-22 | Student | Get help making my problem clear (AI problem coach) | `POST
+    /api/ai/problem-coach` |
+
+    | US-23 | IIC | See why each recommended mentor fits (AI mentor fit notes) | `POST
+    /api/ai/mentor-fit` |
+
+    | US-24 | IIC | Review a mentorship''s feedback with an AI summary and a wellbeing
+    flag | `GET /api/monitoring`<br>`GET /api/monitoring/mentorships/{mentorship_id}/review`<br>`POST
+    /api/monitoring/mentorships/{mentorship_id}/wellbeing-flag/resolve`<br>`POST /api/ai/mentorships/{mentorship_id}/summary`
+    |'
   title: IITM BS Mentoring API
   version: 0.1.0
 openapi: 3.0.3
@@ -2987,26 +3094,16 @@ paths:
   /api/ai/mentor-fit:
     post:
       description: 'One note per mentor asked about: the problem''s topic tags they
-        cover and miss, and how their
-
-        mentoring style fits the student''s guidance preference. The notes only explain
-        the ranking
-
-        from US-04: they are keyed by mentor ID, so the order and the mentors listed
-        never change.
+        cover and miss, and how their mentoring style fits the student''s guidance
+        preference. The notes only explain the ranking from US-04: they are keyed
+        by mentor ID, so the order and the mentors listed never change.
 
 
         Only the problem''s tags and guidance preference, and the mentors'' tags and
-        mentoring styles,
-
-        go to the AI model, with no names or contact details. If the model is slow,
-        rate-limited or not
-
-        configured, the rule-based notes answer instead: `source` says which one did.
-        404 if the
-
-        problem is unknown, 409 if it is no longer waiting for a mentor, 422 if a
-        mentor is unknown.'
+        mentoring styles, go to the AI model, with no names or contact details. If
+        the model is slow, rate-limited or not configured, the rule-based notes answer
+        instead: `source` says which one did. 404 if the problem is unknown, 409 if
+        it is no longer waiting for a mentor, 422 if a mentor is unknown.'
       requestBody:
         content:
           application/json:
@@ -3051,23 +3148,15 @@ paths:
         type: integer
     post:
       description: 'A short summary of how each side sees progress, whether they agree,
-        and the session pattern, for
-
-        the feedback review page. It only describes: it never recommends an action.
+        and the session pattern, for the feedback review page. It only describes:
+        it never recommends an action.
 
 
         Only the feedback (who gave it, when, the progress reported and the comment,
-        with emails, roll
-
-        numbers and phone numbers removed) and the session dates go to the AI model:
-        no names, and sessions
-
-        never record what was said. There is no rule-based summary: 503 when the model
-        is slow,
-
-        rate-limited or not configured, and the page still shows all the feedback.
-        404 if the mentorship
-
+        with emails, roll numbers and phone numbers removed) and the session dates
+        go to the AI model: no names, and sessions never record what was said. There
+        is no rule-based summary: 503 when the model is slow, rate-limited or not
+        configured, and the page still shows all the feedback. 404 if the mentorship
         is unknown, 409 if it has no feedback yet.'
       responses:
         '200':
@@ -3100,21 +3189,14 @@ paths:
   /api/ai/problem-coach:
     post:
       description: 'Suggests up to 5 topic tags from IIC''s active list, and hints
-        about what the description is
-
-        missing, such as the role aimed for, a timeframe, or what the student has
-        already tried. The
-
-        student decides what to use.
+        about what the description is missing, such as the role aimed for, a timeframe,
+        or what the student has already tried. The student decides what to use.
 
 
         Only the description goes to the AI model (OpenRouter, a free model), with
-        emails, roll numbers
-
-        and phone numbers removed. If the model is slow, rate-limited or not configured,
-        the rule-based
-
-        coach answers instead: `source` says which one did.'
+        emails, roll numbers and phone numbers removed. If the model is slow, rate-limited
+        or not configured, the rule-based coach answers instead: `source` says which
+        one did.'
       requestBody:
         content:
           application/json:
@@ -3148,18 +3230,13 @@ paths:
   /api/audit:
     get:
       description: 'Who did what, to which record, when and why, newest first. With
-        `entity_type` and `entity_id`
-
-        it is the history of one record, such as a case or a mentor. Only IIC coordinators
-        can read the
-
-        audit log, and nobody can change it.
+        `entity_type` and `entity_id` it is the history of one record, such as a case
+        or a mentor. Only IIC coordinators can read the audit log, and nobody can
+        change it.
 
 
         Paginated: `page` and `page_size` choose the page, and the `X-Pagination`
-        header gives the
-
-        total.'
+        header gives the total.'
       parameters:
       - description: Only entries about this kind of record, such as `mentor`
         in: query
@@ -3233,17 +3310,13 @@ paths:
   /api/auth/login:
     post:
       description: 'Exchanges an email and password for an access token. Send the
-        token on later requests in the
-
-        `Authorization` header as `Bearer <token>`. The token carries the user''s
-        roles.
+        token on later requests in the `Authorization` header as `Bearer <token>`.
+        The token carries the user''s roles.
 
 
         Students can log in once they have verified their email (US-01), and mentors
-        once they have
-
-        activated their account (US-14). A wrong email and a wrong password give the
-        same 401.'
+        once they have activated their account (US-14). A wrong email and a wrong
+        password give the same 401.'
       requestBody:
         content:
           application/json:
@@ -3292,13 +3365,9 @@ paths:
       - US-14
   /api/auth/me:
     get:
-      description: 'Returns the account behind the token, with its roles and the name
-        and roll number from the
-
-        student or mentor profile. The frontend uses it to choose which pages to show
-        and to greet
-
-        the user.'
+      description: Returns the account behind the token, with its roles and the name
+        and roll number from the student or mentor profile. The frontend uses it to
+        choose which pages to show and to greet the user.
       responses:
         '200':
           content:
@@ -3320,13 +3389,10 @@ paths:
       - US-14
   /api/auth/password-reset:
     post:
-      description: 'Emails a link to reset the password if an account that can log
-        in uses this email. The link works
-
-        once, for one hour, and asking again replaces it. The response is the same
-        whether or not an
-
-        account exists, so it does not reveal who has one.'
+      description: Emails a link to reset the password if an account that can log
+        in uses this email. The link works once, for one hour, and asking again replaces
+        it. The response is the same whether or not an account exists, so it does
+        not reveal who has one.
       requestBody:
         content:
           application/json:
@@ -3355,9 +3421,8 @@ paths:
         type: string
     post:
       description: 'Uses the token from the link in the reset email. The person then
-        logs in with the new password,
-
-        and the account''s owner is emailed that it changed.
+        logs in with the new password, and the account''s owner is emailed that it
+        changed.
 
 
         - **404** when the token is unknown, or a newer link has replaced it.
@@ -3388,13 +3453,9 @@ paths:
       - US-01
   /api/auth/resend-verification:
     post:
-      description: 'Emails a new link if a student signed up with this email and has
-        not verified it yet; older
-
-        links stop working. The response is the same whether or not an account exists,
-        so it does not
-
-        reveal who has signed up.'
+      description: Emails a new link if a student signed up with this email and has
+        not verified it yet; older links stop working. The response is the same whether
+        or not an account exists, so it does not reveal who has signed up.
       requestBody:
         content:
           application/json:
@@ -3415,16 +3476,24 @@ paths:
       - US-01
   /api/auth/signup:
     post:
-      description: "Creates a student account and emails a verification link that\
-        \ works for 24 hours. Nobody can\nlog in until the link is used. The student's\
-        \ name comes from IIC's roster.\n\n- **422** \"Use your IITM BS institute\
-        \ email.\" when the email is not on an approved domain, and\n  a similar message\
-        \ when it is not the email IIC registered for the roll number. Nothing is\n\
-        \  stored.\n- **403** \"You are not registered with IIC. Please contact IIC\
-        \ to register.\" when the roll\n  number is not on the roster, or IIC has\
-        \ removed it.\n- **409** when a verified account already exists for the roll\
-        \ number or the email.\n\nSigning up again before verifying sets the new password\
-        \ and sends a new link; older links stop\nworking."
+      description: 'Creates a student account and emails a verification link that
+        works for 24 hours. Nobody can log in until the link is used. The student''s
+        name comes from IIC''s roster.
+
+
+        - **422** "Use your IITM BS institute email." when the email is not on an
+        approved domain, and a similar message when it is not the email IIC registered
+        for the roll number. Nothing is stored.
+
+        - **403** "You are not registered with IIC. Please contact IIC to register."
+        when the roll number is not on the roster, or IIC has removed it.
+
+        - **409** when a verified account already exists for the roll number or the
+        email.
+
+
+        Signing up again before verifying sets the new password and sends a new link;
+        older links stop working.'
       requestBody:
         content:
           application/json:
@@ -3454,9 +3523,8 @@ paths:
   /api/auth/verify-email:
     post:
       description: 'Uses the token from the link in the sign-up email. The account
-        becomes active and the student
-
-        is logged in, so the web app can take them straight to their profile (US-02).
+        becomes active and the student is logged in, so the web app can take them
+        straight to their profile (US-02).
 
 
         - **404** when the token is unknown, or a newer link has replaced it.
@@ -3495,22 +3563,15 @@ paths:
   /api/cases:
     post:
       description: 'The student asks for a different mentor (`change`) or to end the
-        mentorship (`end`); either
-
-        participant can raise a concern (`misconduct`). They tell IIC what happened
-        in 30 to 500
-
-        characters. IIC is notified, reviews the case and decides (US-18). The mentorship
-        stays active
-
-        until then, and the other participant is not told.
+        mentorship (`end`); either participant can raise a concern (`misconduct`).
+        They tell IIC what happened in 30 to 500 characters. IIC is notified, reviews
+        the case and decides (US-18). The mentorship stays active until then, and
+        the other participant is not told.
 
 
         A mentor asking to change or end gets 403: a mentor ends the mentorship themselves,
-        with a
-
-        reason. A mentorship that is not active, or that already has a case with IIC,
-        gets 409.'
+        with a reason. A mentorship that is not active, or that already has a case
+        with IIC, gets 409.'
       requestBody:
         content:
           application/json:
@@ -3549,12 +3610,9 @@ paths:
   /api/cases/{case_id}:
     get:
       description: 'What the reporter wrote, the other participant''s side once IIC
-        has recorded it, the mentorship
-
-        at a glance (as on the monitoring view), and the history of the case and the
-        mentorship, newest
-
-        first. After the decision: the decision, its reason, who decided and when.'
+        has recorded it, the mentorship at a glance (as on the monitoring view), and
+        the history of the case and the mentorship, newest first. After the decision:
+        the decision, its reason, who decided and when.'
       responses:
         '200':
           content:
@@ -3595,18 +3653,27 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: "Every decision needs a reason of 10 to 500 characters. Both participants\
-        \ are told the outcome\nand the reason, and the decision, coordinator and\
-        \ time are in the audit log.\n\n- `no_change`: the mentorship continues.\n\
-        - `reassign`: IIC ends the mentorship and the problem returns to the top of\
-        \ the queue for a new\n  mentor (US-16).\n- `end_mentorship`: IIC ends the\
-        \ mentorship and closes the problem.\n- `remove_mentor`: only for a concern\
-        \ (`misconduct`), and only once the mentor's side is\n  recorded. The mentor\
-        \ is removed from the pool and is never recommended or assigned again;\n \
-        \ all of their mentorships and pending assignments end, and those students\
-        \ return to the queue.\n\n409 if the case is already decided, if `remove_mentor`\
-        \ does not meet those conditions, or if\nthe mentorship has already ended\
-        \ (then only `no_change` or `remove_mentor` remain)."
+      description: 'Every decision needs a reason of 10 to 500 characters. Both participants
+        are told the outcome and the reason, and the decision, coordinator and time
+        are in the audit log.
+
+
+        - `no_change`: the mentorship continues.
+
+        - `reassign`: IIC ends the mentorship and the problem returns to the top of
+        the queue for a new mentor (US-16).
+
+        - `end_mentorship`: IIC ends the mentorship and closes the problem.
+
+        - `remove_mentor`: only for a concern (`misconduct`), and only once the mentor''s
+        side is recorded. The mentor is removed from the pool and is never recommended
+        or assigned again; all of their mentorships and pending assignments end, and
+        those students return to the queue.
+
+
+        409 if the case is already decided, if `remove_mentor` does not meet those
+        conditions, or if the mentorship has already ended (then only `no_change`
+        or `remove_mentor` remain).'
       requestBody:
         content:
           application/json:
@@ -3651,13 +3718,9 @@ paths:
         minimum: 0
         type: integer
     put:
-      description: 'IIC speaks to the other participant (the mentor, when the student
-        raised the case) and writes
-
-        down what they said, so the decision hears both sides. Saving again replaces
-        it. A decided case
-
-        gets 409.'
+      description: IIC speaks to the other participant (the mentor, when the student
+        raised the case) and writes down what they said, so the decision hears both
+        sides. Saving again replaces it. A decided case gets 409.
       requestBody:
         content:
           application/json:
@@ -3694,10 +3757,9 @@ paths:
       - US-18
   /api/feedback:
     get:
-      description: 'Returns progress feedback entries submitted by students and mentors,
-        newest first. Only IIC
-
-        may read feedback; students, mentors and leadership are refused with 403.'
+      description: Returns progress feedback entries submitted by students and mentors,
+        newest first. Only IIC may read feedback; students, mentors and leadership
+        are refused with 403.
       parameters:
       - description: Filter feedback entries to one mentorship
         in: query
@@ -3738,10 +3800,8 @@ paths:
       - US-12
     post:
       description: 'The student and the mentor each report progress separately: no
-        progress, some progress or goal
-
-        met. The comment is optional. Only IIC reads it; it is never shown to the
-        other participant.'
+        progress, some progress or goal met. The comment is optional. Only IIC reads
+        it; it is never shown to the other participant.'
       requestBody:
         content:
           application/json:
@@ -3818,10 +3878,8 @@ paths:
         type: integer
   /api/guidance-options:
     get:
-      description: 'Returns the predefined options a student may pick zero or more
-        of when submitting or editing
-
-        a problem (US-20).'
+      description: Returns the predefined options a student may pick zero or more
+        of when submitting or editing a problem (US-20).
       responses:
         '200':
           content:
@@ -3916,9 +3974,8 @@ paths:
   /api/insights/export:
     get:
       description: 'The same figures as the report, as a CSV file: one row per topic
-        (problems submitted, mentors
-
-        available, still unassigned), then the totals and outcomes. Aggregates only.'
+        (problems submitted, mentors available, still unassigned), then the totals
+        and outcomes. Aggregates only.'
       parameters:
       - description: 'The last 3, 6 or 12 months: 3m, 6m or 12m'
         in: query
@@ -3934,7 +3991,27 @@ paths:
           type: string
       responses:
         '200':
+          content:
+            text/csv:
+              example: 'Topic,Problems submitted,Mentors available,Still unassigned
+
+                Data engineering,4,1,2
+
+
+                Range,2026-09-04 to 2026-12-04
+
+                Problems submitted,12
+
+                '
+              schema:
+                type: string
           description: 'The report as CSV: a row per topic, then the totals'
+          headers:
+            Content-Disposition:
+              description: Saves it as programme-insights-<range>.csv
+              schema:
+                example: attachment; filename="programme-insights-3m.csv"
+                type: string
         '401':
           $ref: '#/components/responses/UNAUTHORIZED'
         '403':
@@ -3955,13 +4032,9 @@ paths:
       - US-19
   /api/matching/problems/{problem_id}/eligible-mentors:
     get:
-      description: 'All verified, activated and available mentors below their capacity,
-        ranked like the
-
-        recommendations, including those who share no tag with the problem. For when
-        IIC wants to look
-
-        beyond the recommendations.'
+      description: All verified, activated and available mentors below their capacity,
+        ranked like the recommendations, including those who share no tag with the
+        problem. For when IIC wants to look beyond the recommendations.
       responses:
         '200':
           content:
@@ -4001,22 +4074,15 @@ paths:
   /api/matching/problems/{problem_id}/recommendations:
     get:
       description: 'Up to 4 mentors who share at least one topic tag with the problem,
-        best match first: most shared
-
-        tags, then fewest active mentees, then the lowest mentor ID. Only mentors
-        who could take the
-
-        student now are included: verified and activated, available, and below their
-        capacity.
+        best match first: most shared tags, then fewest active mentees, then the lowest
+        mentor ID. Only mentors who could take the student now are included: verified
+        and activated, available, and below their capacity.
 
 
         Each mentor shows the shared tags, their availability and their load against
-        capacity. When no
-
-        eligible mentor shares a tag, the list is empty: browse the eligible mentors
-        instead. 409 if the
-
-        problem is no longer waiting for a mentor.'
+        capacity. When no eligible mentor shares a tag, the list is empty: browse
+        the eligible mentors instead. 409 if the problem is no longer waiting for
+        a mentor.'
       responses:
         '200':
           content:
@@ -4054,11 +4120,9 @@ paths:
         type: integer
   /api/mentors:
     get:
-      description: 'Every mentor IIC has added, by name, with their status (`pending_verification`,
-        `verified`
-
-        while they have not activated yet, `active` or `removed`), expertise, availability
-        and load.'
+      description: Every mentor IIC has added, by name, with their status (`pending_verification`,
+        `verified` while they have not activated yet, `active` or `removed`), expertise,
+        availability and load.
       responses:
         '200':
           content:
@@ -4085,12 +4149,8 @@ paths:
       - US-14
     post:
       description: 'The mentor starts as *Pending verification*: they cannot log in,
-        be recommended or be
-
-        assigned until IIC verifies them and they activate their account. 409 if the
-        email already
-
-        has an account.'
+        be recommended or be assigned until IIC verifies them and they activate their
+        account. 409 if the email already has an account.'
       requestBody:
         content:
           application/json:
@@ -4126,12 +4186,8 @@ paths:
   /api/mentors/activation/{token}:
     get:
       description: 'No login needed: the mentor opens the link from their email. Returns
-        their name and who in IIC
-
-        verified them. 404 for an unknown or replaced link; 410 for a link that is
-        used or older than
-
-        7 days.'
+        their name and who in IIC verified them. 404 for an unknown or replaced link;
+        410 for a link that is used or older than 7 days.'
       responses:
         '200':
           content:
@@ -4158,11 +4214,9 @@ paths:
         minLength: 1
         type: string
     post:
-      description: 'Sets the mentor''s password and makes their account active, then
-        logs them in (the same response
-
-        as login). Next they set their availability (US-10); only then can they be
-        recommended.'
+      description: Sets the mentor's password and makes their account active, then
+        logs them in (the same response as login). Next they set their availability
+        (US-10); only then can they be recommended.
       requestBody:
         content:
           application/json:
@@ -4198,10 +4252,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'IIC asks whether the mentor can take on one more student. Accepting
-        raises the
-
-        mentor''s capacity by one; declining leaves it unchanged.'
+      description: IIC asks whether the mentor can take on one more student. Accepting
+        raises the mentor's capacity by one; declining leaves it unchanged.
       requestBody:
         content:
           application/json:
@@ -4239,24 +4291,16 @@ paths:
   /api/mentors/import:
     post:
       description: 'The CSV template has four columns: `name`, `email`, `expertise
-        tags` and `experience`; the last
-
-        two list several values separated by semicolons. The web app reads the file
-        and sends its rows
-
-        here as `name`, `email`, `expertise_tags` and `experience`.
+        tags` and `experience`; the last two list several values separated by semicolons.
+        The web app reads the file and sends its rows here as `name`, `email`, `expertise_tags`
+        and `experience`.
 
 
         Valid rows become mentors in *Pending verification*. A mentor whose email
-        is already in the pool
-
-        is updated, not duplicated. Each row is saved whole or not at all: refused
-        rows are returned in
-
-        `errors` with their CSV row number (the header is row 1) and the reason, for
-        example a missing
-
-        name, an invalid email or an unknown topic tag.'
+        is already in the pool is updated, not duplicated. Each row is saved whole
+        or not at all: refused rows are returned in `errors` with their CSV row number
+        (the header is row 1) and the reason, for example a missing name, an invalid
+        email or an unknown topic tag.'
       requestBody:
         content:
           application/json:
@@ -4289,10 +4333,8 @@ paths:
       - US-14
   /api/mentors/me:
     get:
-      description: 'Availability, contact details, capacity and expertise. Capacity
-        and expertise are
-
-        read-only here; they are set by IIC.'
+      description: Availability, contact details, capacity and expertise. Capacity
+        and expertise are read-only here; they are set by IIC.
       responses:
         '200':
           content:
@@ -4316,10 +4358,8 @@ paths:
       x-user-stories:
       - US-10
     put:
-      description: 'Saves whether the mentor is available for new students, their
-        preferred channel,
-
-        contact details, when they are free and their time zone.'
+      description: Saves whether the mentor is available for new students, their preferred
+        channel, contact details, when they are free and their time zone.
       requestBody:
         content:
           application/json:
@@ -4352,10 +4392,9 @@ paths:
       - US-10
   /api/mentors/me/dashboard:
     get:
-      description: 'Capacity and load, pending assignments waiting for a response,
-        active mentorships,
-
-        session stats this month and the next progress-feedback checkpoint.'
+      description: Capacity and load, pending assignments waiting for a response,
+        active mentorships, session stats this month and the next progress-feedback
+        checkpoint.
       responses:
         '200':
           content:
@@ -4381,9 +4420,7 @@ paths:
   /api/mentors/mentorships/{mentorship_id}:
     get:
       description: 'The mentor''s view of an active mentorship: student, start date,
-        sessions held
-
-        and the next planned session.'
+        sessions held and the next planned session.'
       responses:
         '200':
           content:
@@ -4424,10 +4461,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'Activates the mentorship, notifies the student and moves the problem
-        to
-
-        "mentor assigned". Only the assigned mentor may accept.'
+      description: Activates the mentorship, notifies the student and moves the problem
+        to "mentor assigned". Only the assigned mentor may accept.
       responses:
         '200':
           content:
@@ -4464,10 +4499,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'The problem goes back to IIC''s queue so another mentor can be
-        assigned.
-
-        Only the assigned mentor may decline.'
+      description: The problem goes back to IIC's queue so another mentor can be assigned.
+        Only the assigned mentor may decline.
       requestBody:
         content:
           application/json:
@@ -4512,11 +4545,9 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'Sets the mentorship to ended_by_mentor, frees the mentor''s capacity,
-        and notifies the student
-
-        and IIC. Unless the goal was achieved, the problem returns to IIC''s queue
-        for reassignment.'
+      description: Sets the mentorship to ended_by_mentor, frees the mentor's capacity,
+        and notifies the student and IIC. Unless the goal was achieved, the problem
+        returns to IIC's queue for reassignment.
       requestBody:
         content:
           application/json:
@@ -4560,16 +4591,10 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'For a mentor at capacity whom IIC would like to assign (US-16).
-        The mentor is notified and
-
-        answers from their dashboard (`POST /api/mentors/capacity-requests/{id}/answer`).
-        Their
-
-        capacity rises by one only if they accept. 409 if the mentor is not active
-        and available, or
-
-        already has a request waiting for an answer.'
+      description: For a mentor at capacity whom IIC would like to assign (US-16).
+        The mentor is notified and answers from their dashboard (`POST /api/mentors/capacity-requests/{id}/answer`).
+        Their capacity rises by one only if they accept. 409 if the mentor is not
+        active and available, or already has a request waiting for an answer.
       responses:
         '201':
           content:
@@ -4644,12 +4669,9 @@ paths:
         type: integer
     post:
       description: 'For a mentor in *Pending verification*: sets their expertise tags,
-        records who verified them
-
-        and when, and emails them an activation link that works for 7 days. 409 if
-        the mentor is not
-
-        pending verification; 422 for an unknown tag.'
+        records who verified them and when, and emails them an activation link that
+        works for 7 days. 409 if the mentor is not pending verification; 422 for an
+        unknown tag.'
       requestBody:
         content:
           application/json:
@@ -4686,10 +4708,9 @@ paths:
       - US-14
   /api/mentorships/me:
     get:
-      description: 'The student''s active mentorship, with the mentor''s contact details,
-        the goal, next steps, sessions
-
-        and the next feedback checkpoint. `mentorship` is null until a mentor accepts.'
+      description: The student's active mentorship, with the mentor's contact details,
+        the goal, next steps, sessions and the next feedback checkpoint. `mentorship`
+        is null until a mentor accepts.
       responses:
         '200':
           content:
@@ -4753,10 +4774,8 @@ paths:
         minimum: 0
         type: integer
     put:
-      description: 'Either participant may reword the goal they are working towards.
-        It is shared with the other
-
-        participant and with IIC.'
+      description: Either participant may reword the goal they are working towards.
+        It is shared with the other participant and with IIC.
       requestBody:
         content:
           application/json:
@@ -4799,10 +4818,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'The student makes the first contact themselves; this records the
-        date so the mentor and IIC can
-
-        see it. Sending it again changes nothing.'
+      description: The student makes the first contact themselves; this records the
+        date so the mentor and IIC can see it. Sending it again changes nothing.
       responses:
         '204':
           description: No Content
@@ -4989,27 +5006,18 @@ paths:
   /api/monitoring:
     get:
       description: 'Every active mentorship with its student, mentor, start date,
-        held and confirmed sessions, last
-
-        session date, latest progress feedback and active flags. Flagged mentorships
-        come first. The flags
-
-        are raised by the scheduled checks: *Inactive* after a time without a held
-        session (US-17), and
-
-        *First session overdue* and *Reassignment needed* from the escalation rules
-        (US-21). *Wellbeing*
-
-        is raised by the check on a student''s feedback comment (US-24); a mentorship
-        that has ended is
-
-        still listed while its wellbeing flag is open.
+        held and confirmed sessions, last session date, latest progress feedback and
+        active flags. Flagged mentorships come first. The flags are raised by the
+        scheduled checks: *Inactive* after a time without a held session (US-17),
+        and *First session overdue* and *Reassignment needed* from the escalation
+        rules (US-21). *Wellbeing* is raised by the check on a student''s feedback
+        comment (US-24); a mentorship that has ended is still listed while its wellbeing
+        flag is open.
 
 
         Also: the cases waiting for IIC''s decision, the timing windows the flags
-        use, and when the checks
-
-        last ran. Sessions'' private notes and conversation content never appear.'
+        use, and when the checks last ran. Sessions'' private notes and conversation
+        content never appear.'
       parameters:
       - description: 'Only mentorships with this active flag: wellbeing, reassignment_needed,
           first_session_overdue, inactive or feedback_overdue'
@@ -5054,15 +5062,10 @@ paths:
   /api/monitoring/mentorships/{mentorship_id}/review:
     get:
       description: 'Both sides'' progress feedback, newest first; the sessions'' dates,
-        durations and statuses (never
-
-        what was discussed, and never a private note); the goal and next steps; the
-        history; and the
-
-        wellbeing flag, if the check on a student''s comment raised one. Opened from
-        the monitoring view.
-
-        The AI summary is asked for separately: `POST /api/ai/mentorships/{id}/summary`.'
+        durations and statuses (never what was discussed, and never a private note);
+        the goal and next steps; the history; and the wellbeing flag, if the check
+        on a student''s comment raised one. Opened from the monitoring view. The AI
+        summary is asked for separately: `POST /api/ai/mentorships/{id}/summary`.'
       responses:
         '200':
           content:
@@ -5104,12 +5107,9 @@ paths:
         type: integer
     post:
       description: 'IIC records *I''ll follow up* (`reviewed`) or *Not a concern*
-        (`dismissed`), and the answer goes in
-
-        the history. Nothing else changes: the check never contacts anyone or changes
-        the mentorship, and
-
-        any follow-up is IIC''s. 409 if the mentorship has no open wellbeing flag.'
+        (`dismissed`), and the answer goes in the history. Nothing else changes: the
+        check never contacts anyone or changes the mentorship, and any follow-up is
+        IIC''s. 409 if the mentorship has no open wellbeing flag.'
       requestBody:
         content:
           application/json:
@@ -5147,13 +5147,9 @@ paths:
   /api/notifications:
     get:
       description: 'The logged-in user''s dashboard notices, newest first: assignments,
-        status changes, acceptances,
-
-        reminders and decisions. Each was also sent by email. With `unread=true` only
-        unread notices
-
-        are listed, and the `X-Pagination` header''s `total` is the count for the
-        bell.'
+        status changes, acceptances, reminders and decisions. Each was also sent by
+        email. With `unread=true` only unread notices are listed, and the `X-Pagination`
+        header''s `total` is the count for the bell.'
       parameters:
       - description: Only notices not yet marked as read (for the bell's count)
         in: query
@@ -5205,10 +5201,8 @@ paths:
       - US-09
   /api/notifications/read-all:
     post:
-      description: 'Marks every unread notice of the logged-in user as read, for the
-        bell''s "Mark all as read".
-
-        Other users'' notices are never touched.'
+      description: Marks every unread notice of the logged-in user as read, for the
+        bell's "Mark all as read". Other users' notices are never touched.
       responses:
         '204':
           description: No Content
@@ -5233,10 +5227,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'Marking it again changes nothing. A notice is shown only to its
-        recipient, so anyone else''s
-
-        gets 404.'
+      description: Marking it again changes nothing. A notice is shown only to its
+        recipient, so anyone else's gets 404.
       responses:
         '200':
           content:
@@ -5260,16 +5252,11 @@ paths:
       - US-09
   /api/problems:
     post:
-      description: 'The student describes their problem, picks one to five active
-        topic tags and says what they want
-
-        to achieve. IIC reviews it next. A student has one open problem at a time,
-        and must finish their
-
-        profile first, so a duplicate or an incomplete profile gets 409. A student
-        IIC has removed from
-
-        the roster gets 403 "You are not registered with IIC" (US-15).'
+      description: The student describes their problem, picks one to five active topic
+        tags and says what they want to achieve. IIC reviews it next. A student has
+        one open problem at a time, and must finish their profile first, so a duplicate
+        or an incomplete profile gets 409. A student IIC has removed from the roster
+        gets 403 "You are not registered with IIC" (US-15).
       requestBody:
         content:
           application/json:
@@ -5305,11 +5292,9 @@ paths:
       - US-15
   /api/problems/me/status:
     get:
-      description: 'Students have one open problem at a time. `has_open_problem` is
-        true while a submitted problem is
-
-        still with IIC or a mentor, so the form is closed until it is withdrawn or
-        closed.'
+      description: Students have one open problem at a time. `has_open_problem` is
+        true while a submitted problem is still with IIC or a mentor, so the form
+        is closed until it is withdrawn or closed.
       responses:
         '200':
           content:
@@ -5335,12 +5320,8 @@ paths:
   /api/problems/queue:
     get:
       description: 'Problems waiting for IIC: *Reassignment needed* first, then the
-        oldest first. Each comes with
-
-        the student''s profile and, while a mentor is being asked, who was asked and
-        by when they must
-
-        answer.'
+        oldest first. Each comes with the student''s profile and, while a mentor is
+        being asked, who was asked and by when they must answer.'
       responses:
         '200':
           content:
@@ -5365,13 +5346,9 @@ paths:
       - US-16
   /api/problems/{problem_id}:
     get:
-      description: 'The problem, its topic tags and guidance preferences, and the
-        student''s profile. Opening a
-
-        *Submitted* problem moves it to *Under review*, which the student sees. Recommended
-        mentors come
-
-        from `GET /api/matching/problems/{id}/recommendations`.'
+      description: The problem, its topic tags and guidance preferences, and the student's
+        profile. Opening a *Submitted* problem moves it to *Under review*, which the
+        student sees. Recommended mentors come from `GET /api/matching/problems/{id}/recommendations`.
       responses:
         '200':
           content:
@@ -5406,10 +5383,8 @@ paths:
         minimum: 0
         type: integer
     put:
-      description: 'Only the student who submitted it may edit it, and only until
-        a mentor accepts. After that the
-
-        request is read-only and gets 409.'
+      description: Only the student who submitted it may edit it, and only until a
+        mentor accepts. After that the request is read-only and gets 409.
       requestBody:
         content:
           application/json:
@@ -5454,21 +5429,15 @@ paths:
         type: integer
     post:
       description: 'Creates a pending mentorship and asks the mentor to accept within
-        the response window (72 hours
-
-        by default). The problem moves to *Awaiting mentor*, the mentor''s load rises
-        by one, and both the
-
-        mentor and the student are notified.
+        the response window (72 hours by default). The problem moves to *Awaiting
+        mentor*, the mentor''s load rises by one, and both the mentor and the student
+        are notified.
 
 
         409 when the problem is not waiting for a mentor, the student already has
-        a mentor or a pending
-
-        assignment, the mentor is not active or not available, or the mentor is at
-        capacity. A mentor at
-
-        capacity can be assigned once they agree to take an extra student (US-10).'
+        a mentor or a pending assignment, the mentor is not active or not available,
+        or the mentor is at capacity. A mentor at capacity can be assigned once they
+        agree to take an extra student (US-10).'
       requestBody:
         content:
           application/json:
@@ -5513,11 +5482,9 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'For example when it is outside what the programme covers. The
-        reason is required, kept in the
-
-        audit log and sent to the student. 409 unless the problem is waiting for a
-        mentor.'
+      description: For example when it is outside what the programme covers. The reason
+        is required, kept in the audit log and sent to the student. 409 unless the
+        problem is waiting for a mentor.
       requestBody:
         content:
           application/json:
@@ -5561,10 +5528,9 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'IIC stops working on it. Like editing, this is only possible until
-        a mentor accepts; after that
-
-        the student asks IIC to change or end the mentorship instead.'
+      description: IIC stops working on it. Like editing, this is only possible until
+        a mentor accepts; after that the student asks IIC to change or end the mentorship
+        instead.
       responses:
         '200':
           content:
@@ -5593,11 +5559,9 @@ paths:
       - US-03
   /api/sessions:
     post:
-      description: 'A planned session stores its date and start time; a held session
-        stores its date and duration.
-
-        Only the mentorship''s student or mentor may add one, and the API records
-        which side did.'
+      description: A planned session stores its date and start time; a held session
+        stores its date and duration. Only the mentorship's student or mentor may
+        add one, and the API records which side did.
       requestBody:
         content:
           application/json:
@@ -5642,10 +5606,8 @@ paths:
         minimum: 0
         type: integer
     put:
-      description: 'Editing the details clears the other participant''s confirmation,
-        because a changed session needs
-
-        confirming again.'
+      description: Editing the details clears the other participant's confirmation,
+        because a changed session needs confirming again.
       requestBody:
         content:
           application/json:
@@ -5688,10 +5650,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'The session stays in the list as cancelled and does not count
-        as held. Only a planned session
-
-        can be cancelled; anything else gets 409.'
+      description: The session stays in the list as cancelled and does not count as
+        held. Only a planned session can be cancelled; anything else gets 409.
       responses:
         '200':
           content:
@@ -5728,10 +5688,8 @@ paths:
         minimum: 0
         type: integer
     post:
-      description: 'The participant who did not log the session confirms it. Confirming
-        twice, or confirming your
-
-        own log, gets 409.'
+      description: The participant who did not log the session confirms it. Confirming
+        twice, or confirming your own log, gets 409.
       responses:
         '200':
           content:
@@ -5761,10 +5719,8 @@ paths:
       - US-11
   /api/settings/domains:
     get:
-      description: 'Students can sign up only with an email on one of these domains,
-        such as ds.study.iitm.ac.in.
-
-        `users` is how many accounts are on each.'
+      description: Students can sign up only with an email on one of these domains,
+        such as ds.study.iitm.ac.in. `users` is how many accounts are on each.
       responses:
         '200':
           content:
@@ -5790,10 +5746,8 @@ paths:
       x-user-stories:
       - US-01
     post:
-      description: 'New students can sign up with it straight away. A domain that
-        was removed is approved again; one
-
-        that is already approved gets 409.'
+      description: New students can sign up with it straight away. A domain that was
+        removed is approved again; one that is already approved gets 409.
       requestBody:
         content:
           application/json:
@@ -5828,10 +5782,9 @@ paths:
       - US-01
   /api/settings/domains/{domain}:
     delete:
-      description: 'New sign-ups from it are refused. Accounts already on it keep
-        working. The last approved domain
-
-        can''t be removed (409), or no student could sign up.'
+      description: New sign-ups from it are refused. Accounts already on it keep working.
+        The last approved domain can't be removed (409), or no student could sign
+        up.
       responses:
         '204':
           description: No Content
@@ -5864,12 +5817,8 @@ paths:
   /api/settings/tags:
     get:
       description: 'Every tag IIC has, with the number of problems using it. `active`
-        is false once a tag is retired:
-
-        retired tags stay here so past problems and insights keep their topics, but
-        students cannot choose
-
-        them for a new problem.'
+        is false once a tag is retired: retired tags stay here so past problems and
+        insights keep their topics, but students cannot choose them for a new problem.'
       responses:
         '200':
           content:
@@ -5935,10 +5884,8 @@ paths:
         minimum: 0
         type: integer
     put:
-      description: 'IIC retires a tag instead of deleting it, so old problems keep
-        their topics. Sending the same
-
-        value again changes nothing.'
+      description: IIC retires a tag instead of deleting it, so old problems keep
+        their topics. Sending the same value again changes nothing.
       requestBody:
         content:
           application/json:
@@ -5974,12 +5921,9 @@ paths:
   /api/settings/timing:
     get:
       description: 'The windows the scheduled checks use, as IIC set them (the design''s
-        defaults until then): the
-
-        mentor''s response window and reminder in hours, and the first-session, *Inactive*,
-
-        *Reassignment needed* and feedback windows in days. Also the capacity a new
-        mentor starts with.'
+        defaults until then): the mentor''s response window and reminder in hours,
+        and the first-session, *Inactive*, *Reassignment needed* and feedback windows
+        in days. Also the capacity a new mentor starts with.'
       responses:
         '200':
           content:
@@ -6003,14 +5947,10 @@ paths:
       x-user-stories:
       - US-21
     put:
-      description: 'Send every value as a whole number. The checks use the new windows
-        from their next run. The
-
-        reminder must come before the response window ends (422 otherwise). The default
-        capacity applies
-
-        to mentors added from now on; current mentors keep theirs. The audit log records
-        what changed.'
+      description: Send every value as a whole number. The checks use the new windows
+        from their next run. The reminder must come before the response window ends
+        (422 otherwise). The default capacity applies to mentors added from now on;
+        current mentors keep theirs. The audit log records what changed.
       requestBody:
         content:
           application/json:
@@ -6043,11 +5983,9 @@ paths:
       - US-21
   /api/students/me:
     get:
-      description: 'The student''s name and roll number come from IIC''s roster and
-        cannot be edited here. `complete`
-
-        is false until the student has filled in the programme, CGPA, courses and
-        career interest.'
+      description: The student's name and roll number come from IIC's roster and cannot
+        be edited here. `complete` is false until the student has filled in the programme,
+        CGPA, courses and career interest.
       responses:
         '200':
           content:
@@ -6073,10 +6011,8 @@ paths:
       x-user-stories:
       - US-02
     put:
-      description: 'Saves the programme level, CGPA, completed courses and career
-        interest. The CGPA is visible only
-
-        to IIC.'
+      description: Saves the programme level, CGPA, completed courses and career interest.
+        The CGPA is visible only to IIC.
       requestBody:
         content:
           application/json:
@@ -6112,12 +6048,8 @@ paths:
   /api/students/me/home:
     get:
       description: 'One request for the student''s home page: their latest problem,
-        their active mentorship if a
-
-        mentor has accepted, and a summary of their profile. `accept_hours` is the
-        time a mentor has to
-
-        respond, from IIC''s timing settings.'
+        their active mentorship if a mentor has accepted, and a summary of their profile.
+        `accept_hours` is the time a mentor has to respond, from IIC''s timing settings.'
       responses:
         '200':
           content:
@@ -6146,13 +6078,9 @@ paths:
       - US-05
   /api/students/roster:
     get:
-      description: 'Every student IIC has registered and not removed, by name, with
-        whether they have signed up
-
-        (verified their email) and completed their profile. `last_import` is the result
-        of the latest
-
-        CSV import, or null.'
+      description: Every student IIC has registered and not removed, by name, with
+        whether they have signed up (verified their email) and completed their profile.
+        `last_import` is the result of the latest CSV import, or null.
       responses:
         '200':
           content:
@@ -6177,12 +6105,9 @@ paths:
       - US-15
     post:
       description: 'Uses the same checks as the CSV import: 422 with the reason for
-        an invalid name, roll number
-
-        or email, and 409 when the roll number is already on the roster or the email
-        belongs to another
-
-        roll number. A removed student is put back.'
+        an invalid name, roll number or email, and 409 when the roll number is already
+        on the roster or the email belongs to another roll number. A removed student
+        is put back.'
       requestBody:
         content:
           application/json:
@@ -6218,22 +6143,15 @@ paths:
   /api/students/roster/import:
     post:
       description: 'The CSV template has three columns: `name`, `roll number` and
-        `institute email`. The web app
-
-        reads the file and sends its rows here as `name`, `roll_number` and `institute_email`.
+        `institute email`. The web app reads the file and sends its rows here as `name`,
+        `roll_number` and `institute_email`.
 
 
         Each row is checked on its own. Valid rows are saved: a roll number already
-        on the roster is
-
-        updated instead of duplicated, and a removed student is put back. Invalid
-        rows are returned in
-
-        `errors` with their CSV row number (the header is row 1) and the reason, for
-        example an invalid
-
-        roll number, an email outside the approved domains, or a roll number repeated
-        in the file.'
+        on the roster is updated instead of duplicated, and a removed student is put
+        back. Invalid rows are returned in `errors` with their CSV row number (the
+        header is row 1) and the reason, for example an invalid roll number, an email
+        outside the approved domains, or a roll number repeated in the file.'
       requestBody:
         content:
           application/json:
@@ -6274,12 +6192,9 @@ paths:
         type: integer
     post:
       description: 'The student can no longer sign up or submit a new problem: both
-        are refused with "You are not
-
-        registered with IIC". An account they already have, and any mentorship in
-        progress, carry on.
-
-        The reason is kept in the audit log.'
+        are refused with "You are not registered with IIC". An account they already
+        have, and any mentorship in progress, carry on. The reason is kept in the
+        audit log.'
       requestBody:
         content:
           application/json:

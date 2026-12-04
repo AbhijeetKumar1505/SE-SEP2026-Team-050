@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from app.extensions import api
-from app.openapi import EPICS, ERROR_RESPONSES, STORY_ID, ApiBlueprint
+from app.openapi import EPICS, ERROR_RESPONSES, STORIES, STORY_ID, ApiBlueprint, unwrap
 from app.system import HealthSchema
 
 YAML_FILE = Path(__file__).resolve().parent.parent / "openapi.yaml"
@@ -106,7 +106,7 @@ def test_story_and_error_decorators_document_an_endpoint(app):
     assert app.test_client().get("/api/demo/7").get_json() == {"status": "ok", "version": "7"}
 
 
-@pytest.mark.parametrize("bad", [(), ("US-1",), ("us-01",), ("Story 3",)])
+@pytest.mark.parametrize("bad", [(), ("US-1",), ("us-01",), ("Story 3",), ("US-99",)])
 def test_stories_rejects_missing_or_malformed_ids(bad):
     with pytest.raises(ValueError):
         ApiBlueprint.stories(*bad)
@@ -121,3 +121,22 @@ def test_errors_rejects_a_code_without_a_shared_response():
 def test_committed_openapi_yaml_is_up_to_date(spec):
     committed = yaml.safe_load(YAML_FILE.read_text(encoding="utf-8"))
     assert committed == spec, "openapi.yaml is out of date: run  flask openapi write --format=yaml openapi.yaml"
+
+
+def test_the_info_lists_every_story_with_its_endpoints(spec):
+    description = spec["info"]["description"]
+    assert "| Story | As a | I want to | Endpoints |" in description
+    for story, (role, title) in STORIES.items():
+        assert f"| {story} | {role} | {title} | " in description
+    assert "`POST /api/monitoring/mentorships/{mentorship_id}/wellbeing-flag/resolve`" in description
+
+
+def test_descriptions_join_wrapped_lines_but_keep_lists_and_code():
+    text = "First line\nwraps here.\n\n- one item\n  continues\n- two\n\n    code stays\n    as written"
+    assert unwrap(text) == "First line wraps here.\n\n- one item continues\n- two\n\n    code stays\n    as written"
+
+
+def test_the_csv_export_documents_its_content(spec):
+    ok = spec["paths"]["/api/insights/export"]["get"]["responses"]["200"]
+    assert ok["content"]["text/csv"]["example"].startswith("Topic,Problems submitted,")
+    assert "Content-Disposition" in ok["headers"]

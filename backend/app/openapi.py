@@ -2,10 +2,12 @@
 
 flask-smorest builds the document from the code. This module adds what every endpoint shares:
 
-- the document's info, servers and the epic each tag belongs to (SPEC_OPTIONS);
+- the document's info, servers and the epic each tag belongs to (SPEC_OPTIONS), and an index of the
+  user stories (STORIES) with the endpoints that implement each;
 - one error schema and a named response for each error the API returns (ERROR_RESPONSES);
 - the bearer-token security scheme used once login exists (SCRUM-71);
-- ApiBlueprint, whose stories() and errors() decorators every endpoint uses:
+- ApiBlueprint, whose stories() and errors() decorators every endpoint uses, and which joins the
+  docstring's wrapped lines so each description reads as plain paragraphs in the YAML:
 
       @blp.route("/<int:problem_id>")
       @blp.stories("US-05")
@@ -18,6 +20,7 @@ The Milestone 3 and 4 YAML is written with: flask openapi write --format=yaml op
 
 import http
 import re
+from collections import defaultdict
 
 from flask_smorest import Api, Blueprint, Page
 from flask_smorest.utils import prepare_response
@@ -26,6 +29,34 @@ from marshmallow import Schema, fields
 from .errors import DEFAULT_MESSAGES, error_payload
 
 STORY_ID = re.compile(r"^US-\d{2}$")
+
+# The user stories (Milestone 1 report, section 6; US-22 to US-24 added at Sprint 2 planning, 29 Nov 2026).
+STORIES = {
+    "US-01": ("Student", "Sign up with my institute email, checked against IIC's roster"),
+    "US-02": ("Student", "Complete my basic profile"),
+    "US-03": ("Student", "Submit the problem I need help with"),
+    "US-04": ("IIC", "See 3 to 4 recommended mentors for each problem"),
+    "US-05": ("Student", "Track my request and reach out to my assigned mentor"),
+    "US-06": ("Student", "Keep track of our goal and next steps"),
+    "US-07": ("Student", "Ask to change or end my mentorship"),
+    "US-08": ("Student", "Give feedback on my mentorship"),
+    "US-09": ("Mentor", "Accept or decline students assigned to me, with context"),
+    "US-10": ("Mentor", "Set my availability, contact preference and capacity"),
+    "US-11": ("Mentor", "Schedule and log sessions without recording what was said"),
+    "US-12": ("Mentor", "Send progress feedback on my mentee"),
+    "US-13": ("Mentor", "End a mentorship from my side"),
+    "US-14": ("IIC", "Add and verify mentors before they can be assigned"),
+    "US-15": ("IIC", "Keep the list of IIC-registered students up to date"),
+    "US-16": ("IIC", "Assign a mentor to each student's problem"),
+    "US-17": ("IIC", "Monitor active mentorships"),
+    "US-18": ("IIC", "Resolve change, termination and misconduct cases"),
+    "US-19": ("Leadership", "See demand, supply and outcomes"),
+    "US-20": ("Student", "Say how I like to be guided"),
+    "US-21": ("IIC", "Stop assignments and mentorships from stalling"),
+    "US-22": ("Student", "Get help making my problem clear (AI problem coach)"),
+    "US-23": ("IIC", "See why each recommended mentor fits (AI mentor fit notes)"),
+    "US-24": ("IIC", "Review a mentorship's feedback with an AI summary and a wellbeing flag"),
+}
 
 # The errors this API returns, with what each means for a client. Each is a shared response named
 # after its HTTP status (NOT_FOUND, ...), always listed in the document, with an example body.
@@ -59,7 +90,8 @@ SPEC_OPTIONS = {
         "description": (
             "REST API of the Student Mentoring and Career Support Platform (IITM BS Software Engineering "
             "project, September 2026, Team 050).\n\n"
-            "Every endpoint lists the user stories it implements in `x-user-stories`, and every error uses "
+            "Every endpoint but the health check lists the user stories it implements in `x-user-stories`, and "
+            "every error uses "
             "the shared `Error` schema. Endpoints that need a login take a bearer token in the "
             "`Authorization` header.\n\n"
             "**External and GenAI APIs.** The AI features (`/api/ai`: the problem coach, mentor fit notes "
@@ -130,6 +162,34 @@ class MentoringApi(Api):
         super().init_app(app, spec_kwargs=spec_kwargs)
         self.spec.components.security_scheme("bearerAuth", SECURITY_SCHEME)
 
+    def register_blueprint(self, blp, *, parameters=None, **options):
+        super().register_blueprint(blp, parameters=parameters, **options)
+        self._index_stories()
+
+    def _index_stories(self):
+        """End the info description with each user story and the endpoints that implement it."""
+        endpoints = defaultdict(list)
+        for path, item in self.spec._paths.items():
+            for method, operation in item.items():
+                for story in operation.get("x-user-stories", []) if isinstance(operation, dict) else []:
+                    endpoints[story].append(f"`{method.upper()} {path}`")
+        rows = [
+            f"| {story} | {role} | {title} | {'<br>'.join(endpoints[story])} |"
+            for story, (role, title) in STORIES.items()
+            if endpoints[story]
+        ]
+        index = [
+            "",
+            "",
+            "**User stories and their endpoints.** Each endpoint also lists its stories in `x-user-stories`.",
+            "",
+            "| Story | As a | I want to | Endpoints |",
+            "|---|---|---|---|",
+            *rows,
+        ]
+        description = SPEC_OPTIONS["info"]["description"] + "\n".join(index)
+        self.spec.options["info"] = {**self.spec.options["info"], "description": description}
+
 
 class QueryPage(Page):
     """Pager for list endpoints that return a SQLAlchemy query. It counts and fetches only one page.
@@ -148,8 +208,36 @@ class QueryPage(Page):
         return self.collection.order_by(None).count()
 
 
+LIST_ITEM = re.compile(r"^(?:[-*+]|\d+\.)\s")
+
+
+def unwrap(text: str) -> str:
+    """A docstring description with each paragraph's wrapped lines joined: one line per paragraph or
+    list item. Code blocks (indented four spaces) are kept as written."""
+    paragraphs = []
+    for paragraph in re.split(r"\n[ \t]*\n", text.strip()):
+        lines = paragraph.split("\n")
+        if any(line.startswith("    ") for line in lines):
+            paragraphs.append(paragraph)
+            continue
+        joined: list[str] = []
+        for line in (line.strip() for line in lines):
+            if joined and not LIST_ITEM.match(line):
+                joined[-1] += " " + line
+            else:
+                joined.append(line)
+        paragraphs.append("\n".join(joined))
+    return "\n\n".join(paragraphs)
+
+
 class ApiBlueprint(Blueprint):
     """Blueprint with the decorators every endpoint uses: stories(), auth() and errors()."""
+
+    def _store_endpoint_docs(self, endpoint, obj, parameters, tags, **options):
+        super()._store_endpoint_docs(endpoint, obj, parameters, tags, **options)
+        for method, doc in self._docs[endpoint].items():
+            if method != "parameters" and doc["docstring"].get("description"):
+                doc["docstring"]["description"] = unwrap(doc["docstring"]["description"])
 
     def auth(self, *roles: str):
         """Require a logged-in user (401), with one of the roles if any are given (403). Also documents it.
@@ -182,6 +270,8 @@ class ApiBlueprint(Blueprint):
         for story in story_ids:
             if not STORY_ID.match(story):
                 raise ValueError(f"{story!r} is not a user story ID like 'US-01'.")
+            if story not in STORIES:
+                raise ValueError(f"{story} is not in STORIES; add it there first.")
         return Blueprint.doc(**{"x-user-stories": list(story_ids)})
 
     def errors(self, *codes: int):
