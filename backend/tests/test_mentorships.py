@@ -1,7 +1,12 @@
 """SCRUM-05/06: the student's mentorship, goal and next steps (C7)."""
 
 import json
+from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from app.audit.models import AuditLog
+from app.auth.models import IIC, LEADERSHIP, MENTOR, STUDENT
 from app.extensions import db
 from app.mentorships.models import Mentorship
 
@@ -188,3 +193,227 @@ def test_a_new_step_needs_text(student_client, sample_mentorship):
     response = student_client.post(f"/api/mentorships/{sample_mentorship.id}/steps", json={"text": ""})
     assert response.status_code == 422
     assert "text" in response.get_json()["errors"]["json"]
+
+
+# ---------- SCRUM-126: goal and next steps (US-06) ----------
+
+
+def mentorship_url(mentorship, tail=""):
+    return f"/api/mentorships/{mentorship.id}{tail}"
+
+
+def completed_at(step):
+    moment = datetime.fromisoformat(step["completed_at"])
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def test_a_goal_set_by_either_participant_is_seen_by_the_other_and_by_iic(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    url = mentorship_url(sample_mentorship)
+    goal = "Land a data engineering internship."
+
+    assert student_client.put(url, json={"goal": goal}).status_code == 200
+    for viewer in (student_client, mentor_client, iic_client):
+        assert viewer.get(url).get_json()["goal"] == goal
+    assert mentor_client.get(f"/api/mentors/mentorships/{sample_mentorship.id}").get_json()["goal"] == goal
+
+    assert mentor_client.put(url, json={"goal": "Ship a benchmark report."}).status_code == 200
+    assert student_client.get(MY_MENTORSHIP).get_json()["mentorship"]["goal"] == "Ship a benchmark report."
+    assert iic_client.get(url).get_json()["goal"] == "Ship a benchmark report."
+
+
+def test_the_goal_is_saved_without_surrounding_spaces(student_client, sample_mentorship):
+    response = student_client.put(mentorship_url(sample_mentorship), json={"goal": "   Land a data internship.   "})
+    assert response.get_json()["goal"] == "Land a data internship."
+    db.session.refresh(sample_mentorship)
+    assert sample_mentorship.goal == "Land a data internship."
+
+
+@pytest.mark.parametrize(
+    ("goal", "accepted"),
+    [("x" * 9, False), ("x" * 10, True), ("x" * 300, True), ("x" * 301, False)],
+)
+def test_the_goal_needs_10_to_300_characters(student_client, sample_mentorship, goal, accepted):
+    original = sample_mentorship.goal
+    response = student_client.put(mentorship_url(sample_mentorship), json={"goal": goal})
+    db.session.refresh(sample_mentorship)
+    if accepted:
+        assert response.status_code == 200
+        assert sample_mentorship.goal == goal
+    else:
+        assert response.status_code == 422
+        assert "goal" in response.get_json()["errors"]["json"]
+        assert sample_mentorship.goal == original
+
+
+def test_the_goal_is_required(student_client, sample_mentorship):
+    response = student_client.put(mentorship_url(sample_mentorship), json={})
+    assert response.status_code == 422
+    assert "goal" in response.get_json()["errors"]["json"]
+
+
+@pytest.mark.parametrize(("text", "accepted"), [("x" * 200, True), ("x" * 201, False)])
+def test_a_step_needs_1_to_200_characters(student_client, sample_mentorship, text, accepted):
+    response = student_client.post(mentorship_url(sample_mentorship, "/steps"), json={"text": text})
+    assert response.status_code == (201 if accepted else 422)
+    if not accepted:
+        assert "text" in response.get_json()["errors"]["json"]
+
+
+def test_a_step_gets_a_completion_date_when_done_and_loses_it_when_reopened(student_client, sample_mentorship):
+    steps_url = mentorship_url(sample_mentorship, "/steps")
+    added = student_client.post(steps_url, json={"text": "Book a code review"}).get_json()[-1]
+    assert (added["status"], added["done"], added["completed_at"]) == ("open", False, None)
+
+    before = datetime.now(UTC)
+    done = student_client.post(f"{steps_url}/{added['id']}/toggle").get_json()[-1]
+    assert done["id"] == added["id"]
+    assert (done["status"], done["done"]) == ("done", True)
+    assert before - timedelta(seconds=5) <= completed_at(done) <= datetime.now(UTC) + timedelta(seconds=5)
+
+    stored = {step["id"]: step for step in json.loads(db.session.get(Mentorship, sample_mentorship.id).next_steps)}
+    assert stored[added["id"]]["status"] == "done"
+    assert stored[added["id"]]["completed_at"] is not None
+
+    reopened = student_client.post(f"{steps_url}/{added['id']}/toggle").get_json()[-1]
+    assert (reopened["status"], reopened["done"], reopened["completed_at"]) == ("open", False, None)
+    stored = {step["id"]: step for step in json.loads(db.session.get(Mentorship, sample_mentorship.id).next_steps)}
+    assert stored[added["id"]]["status"] == "open"
+    assert stored[added["id"]]["completed_at"] is None
+
+
+def test_step_status_and_completion_date_are_seen_by_the_mentor_and_iic(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    steps_url = mentorship_url(sample_mentorship, "/steps")
+    assert student_client.post(f"{steps_url}/step-1/toggle").status_code == 200
+
+    for viewer in (student_client, mentor_client, iic_client):
+        steps = viewer.get(steps_url).get_json()
+        assert [step["status"] for step in steps] == ["done", "open"]
+        assert steps[0]["completed_at"] is not None
+        assert steps[1]["completed_at"] is None
+        assert all(step["done"] == (step["status"] == "done") for step in steps)
+        assert {step["status"] for step in steps} <= {"open", "done"}
+
+
+def test_a_step_the_mentor_completes_is_seen_done_by_the_student(student_client, mentor_client, sample_mentorship):
+    steps_url = mentorship_url(sample_mentorship, "/steps")
+    assert mentor_client.post(f"{steps_url}/step-2/toggle").status_code == 200
+
+    steps = student_client.get(MY_MENTORSHIP).get_json()["mentorship"]["steps"]
+    assert [step["status"] for step in steps] == ["open", "done"]
+    assert steps[1]["completed_at"] is not None
+
+
+def test_the_mentor_can_add_a_step_the_student_then_sees(student_client, mentor_client, sample_mentorship):
+    steps_url = mentorship_url(sample_mentorship, "/steps")
+    response = mentor_client.post(steps_url, json={"text": "Read the YOLO paper"})
+    assert response.status_code == 201
+    seen = student_client.get(steps_url).get_json()
+    assert seen[-1]["text"] == "Read the YOLO paper"
+    assert (seen[-1]["status"], seen[-1]["completed_at"]) == ("open", None)
+
+
+def test_next_steps_added_after_a_logged_meeting_have_a_status_and_a_date(
+    student_client, mentor_client, sample_mentorship
+):
+    meeting_day = (datetime.now(UTC) - timedelta(days=1)).date().isoformat()
+    logged = mentor_client.post(
+        "/api/sessions",
+        json={
+            "mentorship_id": sample_mentorship.id,
+            "status": "held",
+            "date": meeting_day,
+            "duration": 45,
+            "topic": "Project code review",
+        },
+    )
+    assert logged.status_code == 201
+
+    steps_url = mentorship_url(sample_mentorship, "/steps")
+    added = student_client.post(steps_url, json={"text": "Rework the baseline after the review"})
+    assert added.status_code == 201
+    new_step = added.get_json()[-1]
+    assert (new_step["status"], new_step["completed_at"]) == ("open", None)
+
+    done = mentor_client.post(f"{steps_url}/{new_step['id']}/toggle").get_json()[-1]
+    assert done["status"] == "done"
+    assert done["completed_at"] is not None
+
+    mentorship = student_client.get(MY_MENTORSHIP).get_json()["mentorship"]
+    assert mentorship["logged_sessions"] == 1
+    assert mentorship["steps"][-1]["status"] == "done"
+
+
+@pytest.mark.parametrize("role", [STUDENT, MENTOR, LEADERSHIP, IIC])
+def test_non_participants_cannot_change_the_goal_or_the_steps(client, login_as, sample_mentorship, role):
+    headers = login_as(role)
+    base = mentorship_url(sample_mentorship)
+    goal, next_steps = sample_mentorship.goal, sample_mentorship.next_steps
+
+    assert client.put(base, json={"goal": "A goal the outsider should not set."}, headers=headers).status_code == 403
+    assert client.post(f"{base}/steps", json={"text": "Outsider step"}, headers=headers).status_code == 403
+    assert client.post(f"{base}/steps/step-1/toggle", headers=headers).status_code == 403
+    assert client.delete(f"{base}/steps/step-1", headers=headers).status_code == 403
+
+    db.session.refresh(sample_mentorship)
+    assert (sample_mentorship.goal, sample_mentorship.next_steps) == (goal, next_steps)
+
+
+def test_the_student_and_mentor_of_another_mentorship_are_refused(
+    client, login_as, sample_mentorship, other_mentorship
+):
+    base = mentorship_url(sample_mentorship)
+    goal, next_steps = sample_mentorship.goal, sample_mentorship.next_steps
+
+    for outsider in (other_mentorship.problem.student.user, other_mentorship.mentor.user):
+        headers = login_as(user=outsider)
+        assert client.get(base, headers=headers).status_code == 403
+        assert client.get(f"{base}/steps", headers=headers).status_code == 403
+        outsider_goal = {"goal": "A goal the outsider should not set."}
+        assert client.put(base, json=outsider_goal, headers=headers).status_code == 403
+        assert client.post(f"{base}/steps", json={"text": "Outsider step"}, headers=headers).status_code == 403
+        assert client.post(f"{base}/steps/step-1/toggle", headers=headers).status_code == 403
+        assert client.delete(f"{base}/steps/step-1", headers=headers).status_code == 403
+
+    db.session.refresh(sample_mentorship)
+    assert (sample_mentorship.goal, sample_mentorship.next_steps) == (goal, next_steps)
+
+
+def test_goal_and_steps_need_a_login(client, sample_mentorship):
+    base = mentorship_url(sample_mentorship)
+    assert client.get(base).status_code == 401
+    assert client.get(f"{base}/steps").status_code == 401
+    assert client.put(base, json={"goal": "A goal without a login."}).status_code == 401
+    assert client.post(f"{base}/steps", json={"text": "No login"}).status_code == 401
+    assert client.post(f"{base}/steps/step-1/toggle").status_code == 401
+    assert client.delete(f"{base}/steps/step-1").status_code == 401
+
+
+def test_an_unknown_mentorship_gets_404(student_client, mentor_client, iic_client, sample_mentorship):
+    for viewer in (student_client, mentor_client, iic_client):
+        assert viewer.get("/api/mentorships/9999").status_code == 404
+        assert viewer.get("/api/mentorships/9999/steps").status_code == 404
+    for writer in (student_client, mentor_client):
+        assert writer.put("/api/mentorships/9999", json={"goal": "A goal for nothing."}).status_code == 404
+        assert writer.post("/api/mentorships/9999/steps", json={"text": "A step"}).status_code == 404
+        assert writer.post("/api/mentorships/9999/steps/step-1/toggle").status_code == 404
+        assert writer.delete("/api/mentorships/9999/steps/step-1").status_code == 404
+
+
+def test_goal_and_step_changes_are_logged(student_client, mentor_client, sample_mentorship):
+    base = mentorship_url(sample_mentorship)
+    student_client.put(base, json={"goal": "Land a data engineering internship."})
+    step_id = student_client.post(f"{base}/steps", json={"text": "Book a code review"}).get_json()[-1]["id"]
+    mentor_client.post(f"{base}/steps/{step_id}/toggle")
+    mentor_client.delete(f"{base}/steps/{step_id}")
+
+    entries = db.session.query(AuditLog).filter_by(entity_type="mentorship", entity_id=sample_mentorship.id).all()
+    assert sorted(entry.action for entry in entries) == [
+        "add_next_step",
+        "delete_next_step",
+        "toggle_next_step",
+        "update_goal",
+    ]
