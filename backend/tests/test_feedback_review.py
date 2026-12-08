@@ -358,3 +358,40 @@ def test_the_flag_stays_open_when_the_mentorship_ends(iic_client, student_client
     assert [(row["id"], row["flags"]) for row in rows] == [(sample_mentorship.id, ["wellbeing"])]
     assert iic_client.post(resolve_url(sample_mentorship.id), json={"outcome": "reviewed"}).status_code == 200
     assert iic_client.get("/api/monitoring").get_json()["rows"] == []
+
+
+# IIC only: the flag and the student's comment never reach the participants (SCRUM-185)
+
+
+def test_the_flag_and_the_comment_are_shown_to_iic_only(
+    iic_client, student_client, mentor_client, sample_mentorship, fake_ai
+):
+    fake_ai('{"concern": true, "quote": "I feel completely overwhelmed", "why": "The student sounds overwhelmed."}')
+    give_feedback(student_client, sample_mentorship, WORRYING)
+    assert get_review(iic_client, sample_mentorship)["flag"]["status"] == "open"
+    mid = sample_mentorship.id
+
+    # Neither participant is told, and neither page mentions the check or what it said.
+    for viewer, path in [
+        (student_client, "/api/mentorships/me"),
+        (student_client, f"/api/mentorships/{mid}"),
+        (student_client, "/api/notifications"),
+        (mentor_client, f"/api/mentorships/{mid}"),
+        (mentor_client, f"/api/mentors/mentorships/{mid}"),
+        (mentor_client, "/api/mentors/me/dashboard"),
+        (mentor_client, "/api/notifications"),
+    ]:
+        response = viewer.get(path)
+        assert response.status_code == 200, path
+        text = response.get_data(as_text=True).lower()
+        assert "wellbeing" not in text and "sounds overwhelmed" not in text, path
+
+    # The mentor never sees the student's comment (US-08: feedback is for IIC).
+    for path in (f"/api/mentorships/{mid}", f"/api/mentors/mentorships/{mid}", "/api/mentors/me/dashboard"):
+        assert "completely overwhelmed" not in mentor_client.get(path).get_data(as_text=True), path
+
+    # Only IIC's views carry the flag.
+    assert iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"] == ["wellbeing"]
+    for viewer in (student_client, mentor_client):
+        assert viewer.get("/api/monitoring").status_code == 403
+        assert viewer.get(review_url(mid)).status_code == 403
