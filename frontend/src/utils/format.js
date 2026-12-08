@@ -6,6 +6,13 @@ export const fmtTime = (t) => new Date(`1970-01-01T${t}`).toLocaleTimeString('en
 
 export const hoursLeft = (deadline) => Math.max(0, Math.ceil((new Date(deadline) - Date.now()) / 36e5))
 export const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local time
+export const nowTime = () => new Date().toTimeString().slice(0, 5) // HH:MM, local time
+
+// A UTC timestamp from the API as the local date (YYYY-MM-DD) and time (HH:MM) the forms use.
+export const localDateTime = (iso) => {
+  const d = new Date(iso)
+  return { date: d.toLocaleDateString('en-CA'), time: d.toTimeString().slice(0, 5) }
+}
 export const firstName = (name) => name.split(' ')[0]
 export const daysSince = (d) => Math.max(0, Math.round((Date.now() - toDate(d)) / 864e5))
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`

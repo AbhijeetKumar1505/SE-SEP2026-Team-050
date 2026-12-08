@@ -11,9 +11,17 @@ const sessionStatusValue = (label) => {
   return label
 }
 
+// A planned session's date and time are the user's local time. The API stores UTC, so they are sent as
+// one timestamp with its offset (scheduled_at); sending "18:00" alone would be read as 18:00 UTC, which is
+// 23:30 in India, and the reminder and the "must be in the future" check would be 5½ hours off.
+// A held session is sent as its date and duration.
 const sessionBody = (entry) => {
-  const { status, ...rest } = entry
-  return { status: sessionStatusValue(status), ...rest }
+  const { status, date, time, ...rest } = entry
+  const value = sessionStatusValue(status)
+  if (value === 'planned' && date && time) {
+    return { status: value, scheduled_at: new Date(`${date}T${time}`).toISOString(), ...rest }
+  }
+  return { status: value, date, ...rest }
 }
 
 // ---- Next steps ----

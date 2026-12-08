@@ -4,22 +4,7 @@
 import { ApiError, request, setToken } from './client'
 import { me } from './auth'
 import { camelize } from './casing'
-import { mapStep, PROGRESS_FEEDBACK, SESSION_STATUS } from './student'
-
-const sessionStatusLabel = (status) => SESSION_STATUS[status] ?? status
-
-const mapSession = (s) => ({
-  id: s.id,
-  date: s.date,
-  time: s.time,
-  duration: s.duration,
-  topic: s.topic,
-  channel: s.channel,
-  link: s.link,
-  status: sessionStatusLabel(s.status),
-  confirmed: s.confirmed,
-  loggedBy: s.logged_by,
-})
+import { mapSession, mapStep, PROGRESS_FEEDBACK } from './student'
 
 // US-20: a student's guidance preferences are visible to IIC only, so never pass them on.
 const withoutGuidance = (problem) => {

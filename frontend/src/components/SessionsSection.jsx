@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from 'react-bootstrap'
+import { Alert, Button } from 'react-bootstrap'
 import { addSession, cancelSession, confirmSession, updateSession } from '../api/mentorship'
 import { SESSION_FORMS } from '../constants/mentor'
 import { today } from '../utils/format'
@@ -12,7 +12,12 @@ import SessionModal from './SessionModal'
 export default function SessionsSection({ mentorshipId, sessions, role, onChange }) {
   const [form, setForm] = useState({ open: false }) // kept after closing so the dialog doesn't change while fading out
   const [cancelling, setCancelling] = useState(null) // session id
+  const [error, setError] = useState('') // a refused confirmation, such as "This session is already confirmed."
   const act = (fn, ...args) => fn(mentorshipId, ...args).then(onChange)
+  const confirm = (sid) => {
+    setError('')
+    return act(confirmSession, sid).catch((e) => setError(e.message))
+  }
   const open = (type, session) => setForm({ open: true, ...SESSION_FORMS[type], session })
   const save = (values) => (form.session ? act(updateSession, form.session.id, values, role) : act(addSession, values, role))
 
@@ -31,10 +36,15 @@ export default function SessionsSection({ mentorshipId, sessions, role, onChange
           </div>
         }
       >
+        {error && (
+          <Alert variant="danger" dismissible onClose={() => setError('')} className="small py-2">
+            {error}
+          </Alert>
+        )}
         <SessionList
           sessions={sessions}
           role={role}
-          onConfirm={(sid) => act(confirmSession, sid)}
+          onConfirm={confirm}
           onMarkHeld={(s) => open('markHeld', { ...s, date: today() })}
           onEdit={(s) => open(s.status === 'Held' ? 'editHeld' : 'editPlanned', s)}
           onCancel={(s) => setCancelling(s.id)}

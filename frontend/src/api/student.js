@@ -3,6 +3,7 @@
 // student pages expect, and request bodies to the backend's snake_case fields.
 import { camelize } from './casing'
 import { request } from './client'
+import { localDateTime } from '../utils/format'
 
 // Backend status short names -> the display labels the pages render (see constants/status.js).
 export const PROBLEM_STATUS = {
@@ -154,10 +155,13 @@ export async function withdrawProblem(id) {
 
 // ---- S4 / S5: mentorship ----
 
-const mapSession = (s) => ({
+// Shared by the student and mentor workspaces. A planned session's date and time are shown in the
+// user's own time zone: the API's `date` and `time` are UTC.
+export const mapSession = (s) => ({
   id: s.id,
   date: s.date,
   time: s.time,
+  ...(s.status === 'planned' && s.planned_at ? localDateTime(s.planned_at) : {}),
   duration: s.duration,
   topic: s.topic,
   channel: s.channel,
