@@ -186,9 +186,9 @@ def test_the_web_apps_utc_timestamp_is_accepted(student_client, sample_mentorshi
     # SCRUM-134: the web app sends a planned session as new Date("<date>T18:00").toISOString(), which in
     # India is 12:30 UTC, written with a Z and milliseconds.
     target_day = _future_date()
+    sent = f"{target_day}T12:30:00.000Z"
     response = student_client.post(
-        SESSIONS,
-        json={"mentorship_id": sample_mentorship.id, "status": "planned", "scheduled_at": f"{target_day}T12:30:00.000Z"},
+        SESSIONS, json={"mentorship_id": sample_mentorship.id, "status": "planned", "scheduled_at": sent}
     )
     assert response.status_code == 201
     body = response.get_json()
