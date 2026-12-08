@@ -11,13 +11,17 @@ export const FLAGS = {
   wellbeing: { label: 'Wellbeing check (AI)', hint: () => 'AI flagged a feedback comment for IIC to read' },
 }
 
+// IIC's decision on a case (US-18). The values are the API's. Removing a mentor is only for a
+// concern, and only once IIC has recorded the mentor's side.
 export const DECISIONS = [
-  { value: 'close', label: 'Close the case', hint: 'The mentorship continues.' },
-  { value: 'reassign', label: 'Reassign', hint: 'The problem returns to the queue for a new mentor.' },
+  { value: 'no_change', label: 'No change', hint: 'The case is closed and the mentorship continues.' },
+  { value: 'reassign', label: 'Reassign', hint: 'The mentorship ends and the problem returns to the queue for a new mentor.' },
+  { value: 'end_mentorship', label: 'End the mentorship', hint: 'The mentorship ends and the problem is closed: no new mentor.' },
   {
-    value: 'remove',
+    value: 'remove_mentor',
     label: 'Remove mentor',
-    hint: 'Ended by IIC, capacity freed. Only for misconduct: ends all of this mentor’s mentorships.',
+    hint: 'Takes the mentor out of the pool and ends all of their mentorships. Their students return to the queue.',
+    concernOnly: true,
   },
 ]
 

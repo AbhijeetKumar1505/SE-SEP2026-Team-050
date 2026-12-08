@@ -104,18 +104,40 @@ const mapRow = (r) => ({
   caseId: r.case_id ?? null,
 })
 
-const mapCase = (c) => ({
-  ...camelize(c),
-  type: CASE_TYPE_LABEL[c.case_type] ?? c.case_type,
-  status: CASE_STATUS[c.status] ?? c.status,
-  mentorship: c.mentorship ? mapRow(c.mentorship) : null,
-})
-
 const mapAudit = (e) => ({
   id: e.id,
   at: e.created_at,
   text: `${e.actor?.email ?? 'System'} ${e.action.replace(/_/g, ' ')}${e.details ? `: ${e.details}` : ''}`,
 })
+
+// A case in the monitoring list, or the full case (I6). The student or the mentor can raise one
+// (a mentor can report a concern), so "the other side" is whoever didn't raise it.
+const mapCase = (c) => {
+  const reporter = c.reporter ?? 'student'
+  return {
+    id: c.id,
+    mentorshipId: c.mentorship_id,
+    caseType: c.case_type, // change, end or misconduct
+    type: CASE_TYPE_LABEL[c.case_type] ?? c.case_type,
+    status: CASE_STATUS[c.status] ?? c.status,
+    open: c.status === 'under_review',
+    student: c.student,
+    mentor: c.mentor,
+    openedAt: c.opened_at,
+    reporter,
+    reporterName: reporter === 'mentor' ? c.mentor : c.student,
+    otherSide: reporter === 'mentor' ? 'student' : 'mentor',
+    otherName: reporter === 'mentor' ? c.student : c.mentor,
+    details: c.details,
+    otherResponse: c.other_party_response ?? '',
+    decision: c.decision ?? null,
+    decisionReason: c.decision_reason ?? null,
+    decidedBy: c.decided_by ?? null,
+    resolvedAt: c.resolved_at ?? null,
+    mentorship: c.mentorship ? mapRow(c.mentorship) : null,
+    history: (c.history ?? []).map(mapAudit),
+  }
+}
 
 // ---- I1 / I2: problem queue and assignment ----
 
@@ -257,6 +279,7 @@ export async function getMentorshipReview(id) {
   const m = await request(`/api/monitoring/mentorships/${id}/review`)
   return {
     id: m.id,
+    status: m.status, // active, or ended (an ended mentorship stays listed while its wellbeing flag is open)
     student: m.student,
     mentor: m.mentor,
     startedAt: m.started_at,
@@ -277,8 +300,8 @@ export async function getMentorshipReview(id) {
       progress: progressLabel(f.progress),
       comment: f.comment,
     })),
-    flag: camelize(m.flag) ?? null,
-    history: camelize(m.history),
+    flag: camelize(m.flag) ?? null, // { feedbackId, quote, why, source: model | rules, status: open | reviewed | dismissed }
+    history: (m.history ?? []).map(mapAudit),
   }
 }
 
@@ -290,18 +313,20 @@ export async function resolveWellbeingFlag(id, outcome) {
 
 // ---- I6: cases ----
 
-// Adds mentor_response, history and a mentorship summary.
+// Adds who raised it, the other side's response, the decision, the history and the mentorship at a glance.
 export async function getCase(id) {
   return mapCase(await request(`/api/cases/${id}`))
 }
 
-export async function saveMentorResponse(id, text) {
-  return request(`/api/cases/${id}/mentor-response`, { method: 'PUT', body: { text } })
+// The other participant's side, as IIC recorded it after speaking to them: the mentor's, or the
+// student's when the mentor raised the case.
+export async function saveOtherResponse(id, text) {
+  return request(`/api/cases/${id}/response`, { method: 'PUT', body: { text } })
 }
 
-// decision is 'close', 'reassign' or 'remove'. The server applies the consequences
-// (return to queue, remove the mentor and end their mentorships), notifies the student and
-// writes the audit entry.
+// decision is one of DECISIONS (constants/iic.js): no_change, reassign, end_mentorship or
+// remove_mentor. The server applies the consequences (end the mentorship, return the problem to the
+// queue, remove the mentor), notifies both participants and writes the audit entry.
 export async function decideCase(id, { decision, reason }) {
   return request(`/api/cases/${id}/decide`, { method: 'POST', body: { decision, reason } })
 }
