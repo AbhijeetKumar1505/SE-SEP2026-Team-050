@@ -17,6 +17,9 @@ import { fmtDate } from '../../utils/format'
 // The AI reads feedback comments and session dates only. Sessions never record what was discussed.
 
 const PROGRESS_TONE = { 'No progress': 'danger', 'Some progress': 'warning', 'Goal met': 'success' }
+const ENDED = { ended_by_mentor: 'Ended by the mentor', ended_by_iic: 'Ended by IIC', expired: 'Expired' }
+// Which check raised the flag: the AI model, or the rule-based check used when the model can't answer.
+const CHECKER = { model: 'AI', rules: 'rule-based' }
 
 export default function MentorshipReview() {
   const { id } = useParams()
@@ -27,6 +30,7 @@ export default function MentorshipReview() {
 
   const { flag } = m
   const flagOpen = flag?.status === 'open'
+  const checker = CHECKER[flag?.source] ?? 'AI'
   const held = m.sessions.filter((s) => s.status === 'Held')
   const latest = m.feedback[0]
 
@@ -59,7 +63,11 @@ export default function MentorshipReview() {
           <h1 className="h3 mb-1">
             {m.student} → {m.mentor}
           </h1>
-          <p className="text-muted mb-0">Active since {fmtDate(m.startedAt)}</p>
+          <p className="text-muted mb-0">
+            {m.status === 'active'
+              ? `Active since ${fmtDate(m.startedAt)}`
+              : `Started ${fmtDate(m.startedAt)} · ${ENDED[m.status] ?? m.status}`}
+          </p>
         </div>
         {m.caseId && (
           <Button as={Link} to={`/iic/cases/${m.caseId}`} variant="outline-primary">
@@ -76,7 +84,7 @@ export default function MentorshipReview() {
             <div>
               <strong>
                 <i className="bi bi-stars me-1" />
-                Wellbeing check (AI): a comment from {m.student} may need attention
+                Wellbeing check ({checker}): a comment from {m.student} may need attention
               </strong>
               <p className="mb-1 mt-2 fst-italic">“{flag.quote}”</p>
               <p className="small mb-0">Why it was flagged: {flag.why}</p>
@@ -153,7 +161,7 @@ export default function MentorshipReview() {
                         </span>
                       </span>
                       <span className="d-flex gap-1">
-                        {flagged && <Pill tone="warning">Flagged by AI</Pill>}
+                        {flagged && <Pill tone="warning">Flagged{checker === 'AI' ? ' by AI' : ''}</Pill>}
                         <Pill tone={PROGRESS_TONE[f.progress]}>{f.progress}</Pill>
                       </span>
                     </div>

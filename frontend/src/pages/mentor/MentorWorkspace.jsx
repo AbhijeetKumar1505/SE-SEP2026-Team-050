@@ -22,6 +22,7 @@ export default function MentorWorkspace() {
 
   const { student } = m
   const name = firstName(student.name)
+  const active = m.status === 'active' // only an active mentorship can be ended (US-13)
   const overdue = m.checkpointDue < today()
   const close = () => setModal(null)
 
@@ -34,21 +35,25 @@ export default function MentorWorkspace() {
       <div className="d-flex justify-content-between align-items-start my-3">
         <div>
           <h1 className="h3 mb-1">Mentorship with {student.name}</h1>
-          <p className="text-muted mb-0">Active since {fmtDate(m.startedAt)}</p>
+          <p className="text-muted mb-0">{active ? `Active since ${fmtDate(m.startedAt)}` : `Started ${fmtDate(m.startedAt)} · ended`}</p>
         </div>
-        <Button variant="outline-danger" onClick={() => setModal('end')}>
-          End mentorship
-        </Button>
+        {active && (
+          <Button variant="outline-danger" onClick={() => setModal('end')}>
+            End mentorship
+          </Button>
+        )}
       </div>
 
-      <Alert variant={overdue ? 'warning' : 'info'} className="d-flex justify-content-between align-items-center">
-        <strong>
-          Progress feedback {overdue ? 'was due' : 'due'} {fmtDate(m.checkpointDue)}
-        </strong>
-        <Button size="sm" onClick={() => setModal('progress')}>
-          Give progress feedback
-        </Button>
-      </Alert>
+      {active && (
+        <Alert variant={overdue ? 'warning' : 'info'} className="d-flex justify-content-between align-items-center">
+          <strong>
+            Progress feedback {overdue ? 'was due' : 'due'} {fmtDate(m.checkpointDue)}
+          </strong>
+          <Button size="sm" onClick={() => setModal('progress')}>
+            Give progress feedback
+          </Button>
+        </Alert>
+      )}
 
       <Row className="g-4">
         <Col lg={8}>
@@ -87,7 +92,10 @@ export default function MentorWorkspace() {
         onClose={close}
         onConfirm={(reason, note) => endMentorship(id, reason, note).then(() => navigate('/mentor'))}
       >
-        This ends your mentorship with {name}. IIC will be notified.
+        <p className="mb-1">This ends your mentorship with {name} and frees your place for another student.</p>
+        <p className="small text-muted mb-0">
+          {name} and IIC are told. Unless the goal was achieved, {name}’s problem goes back to IIC to find another mentor.
+        </p>
       </ReasonModal>
     </>
   )
