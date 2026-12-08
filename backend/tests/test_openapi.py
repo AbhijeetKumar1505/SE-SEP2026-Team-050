@@ -41,7 +41,9 @@ def operations(spec):
 def test_info_servers_and_security_scheme(spec):
     assert spec["info"]["title"] == "IITM BS Mentoring API"
     assert "x-user-stories" in spec["info"]["description"]
-    assert spec["servers"][0]["url"] == "http://127.0.0.1:5000"
+    # Swagger UI calls the first server. Relative, it is the page's own origin on any host, so "Try it out"
+    # never makes a cross-origin request that CORS would block.
+    assert [server["url"] for server in spec["servers"]] == ["/", "http://127.0.0.1:5000"]
     assert spec["components"]["securitySchemes"]["bearerAuth"] == {
         "type": "http",
         "scheme": "bearer",

@@ -6226,6 +6226,8 @@ paths:
       x-user-stories:
       - US-15
 servers:
+- description: 'This server: the one serving these docs'
+  url: /
 - description: Local development server (flask run)
   url: http://127.0.0.1:5000
 tags:

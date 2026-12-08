@@ -103,7 +103,14 @@ SPEC_OPTIONS = {
         ),
         "contact": {"name": "Team 050, IITM BS Software Engineering"},
     },
-    "servers": [{"url": "http://127.0.0.1:5000", "description": "Local development server (flask run)"}],
+    # The first server is relative, so the Swagger page calls the API that served it, on whatever host it was
+    # opened (localhost, 127.0.0.1 or the hosted demo). An absolute URL made every call from any other host
+    # cross-origin, and CORS (rightly) refuses origins other than the web app's. The second is for reading
+    # the YAML in an outside viewer.
+    "servers": [
+        {"url": "/", "description": "This server: the one serving these docs"},
+        {"url": "http://127.0.0.1:5000", "description": "Local development server (flask run)"},
+    ],
     # Groups the module tags by epic in tools that support it (Redoc); other viewers ignore it.
     "x-tagGroups": [{"name": epic, "tags": tags} for epic, tags in EPICS.items()],
 }
