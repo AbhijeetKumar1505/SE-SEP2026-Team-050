@@ -2,6 +2,14 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from app.auth.models import IIC, LEADERSHIP, MENTOR, STUDENT
+from app.extensions import db
+from app.monitoring.runner import run_checks
+from app.notifications.models import Notification
+from app.sessions.models import Session as MentoringSession
+
 SESSIONS = "/api/sessions"
 
 
@@ -212,3 +220,277 @@ def test_iic_sees_logged_and_confirmed_counts_excluding_cancelled(
     [row] = iic_client.get("/api/monitoring").get_json()["rows"]
     assert row["logged"] == 2
     assert row["confirmed"] == 1
+
+
+# ---------- SCRUM-135: date rules, counts, confirmation, reminder, no content (US-11) ----------
+
+DASHBOARD = "/api/mentors/me/dashboard"
+CONTENT_FIELDS = ["content", "notes", "summary", "transcript", "conversation", "minutes"]
+
+
+def _today() -> str:
+    return datetime.now(UTC).date().isoformat()
+
+
+def _reminders(user):
+    return (
+        db.session.query(Notification)
+        .filter(Notification.recipient_user_id == user.id, Notification.template.has(template_key="session_reminder"))
+        .count()
+    )
+
+
+# Scheduling
+
+
+def test_both_participants_and_iic_see_a_scheduled_session(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    created = student_client.post(SESSIONS, json=planned(sample_mentorship.id)).get_json()
+
+    for viewer in (student_client, mentor_client, iic_client):
+        [seen] = viewer.get(f"/api/mentorships/{sample_mentorship.id}").get_json()["sessions"]
+        assert (seen["id"], seen["status"], seen["date"], seen["time"]) == (
+            created["id"],
+            "planned",
+            _future_date(),
+            "18:00",
+        )
+    [mine] = student_client.get("/api/mentorships/me").get_json()["mentorship"]["sessions"]
+    assert mine["id"] == created["id"]
+    next_session = mentor_client.get(DASHBOARD).get_json()["mentorships"][0]["next_session"]
+    assert next_session == {"date": _future_date(), "time": "18:00"}
+
+
+@pytest.mark.parametrize("channel", ["Google Meet", "Phone", "Email", "Other"])
+def test_a_session_can_use_each_channel_and_the_link_is_optional(student_client, sample_mentorship, channel):
+    response = student_client.post(SESSIONS, json=planned(sample_mentorship.id, channel=channel, link=None))
+    assert response.status_code == 201
+    body = response.get_json()
+    assert body["channel"] == channel
+    assert body["link"] is None
+
+
+def test_the_channel_defaults_to_google_meet(student_client, sample_mentorship):
+    payload = planned(sample_mentorship.id)
+    del payload["channel"]
+    assert student_client.post(SESSIONS, json=payload).get_json()["channel"] == "Google Meet"
+
+
+@pytest.mark.parametrize("missing", ["time", "date"])
+def test_a_planned_session_needs_a_date_and_a_start_time(student_client, sample_mentorship, missing):
+    payload = planned(sample_mentorship.id)
+    del payload[missing]
+    response = student_client.post(SESSIONS, json=payload)
+    assert response.status_code == 422
+    assert missing in response.get_json()["errors"]["json"]
+
+
+def test_a_planned_session_stores_no_duration_or_topic(student_client, sample_mentorship):
+    body = student_client.post(SESSIONS, json=planned(sample_mentorship.id, duration=30, topic="Ignored")).get_json()
+    assert (body["duration"], body["topic"]) == (None, None)
+
+
+def test_a_held_session_needs_a_duration(student_client, sample_mentorship):
+    payload = held(sample_mentorship.id)
+    del payload["duration"]
+    response = student_client.post(SESSIONS, json=payload)
+    assert response.status_code == 422
+    assert "duration" in response.get_json()["errors"]["json"]
+
+
+def test_today_is_in_the_past_for_a_held_session_and_a_planned_one_at_midnight_is_refused(
+    student_client, sample_mentorship
+):
+    assert student_client.post(SESSIONS, json=held(sample_mentorship.id, date=_today())).status_code == 201
+    response = student_client.post(SESSIONS, json=planned(sample_mentorship.id, date=_today(), time="00:00"))
+    assert response.status_code == 422
+    assert "date" in response.get_json()["errors"]["json"]
+
+
+# Held and cancelled counts
+
+
+def test_only_held_sessions_count_and_a_past_session_logged_directly_counts_the_same(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    mid = sample_mentorship.id
+
+    def logged():
+        return iic_client.get(f"/api/mentorships/{mid}").get_json()["logged_sessions"]
+
+    scheduled = student_client.post(SESSIONS, json=planned(mid)).get_json()
+    assert logged() == 0  # planned does not count
+
+    # The session has passed: either of us marks it held with a duration and a topic.
+    marked = mentor_client.put(f"{SESSIONS}/{scheduled['id']}", json=held(mid, date=_today(), duration=30))
+    assert marked.status_code == 200
+    assert (marked.get_json()["status"], marked.get_json()["duration"]) == ("held", 30)
+    assert logged() == 1
+
+    # Cancelling a planned session does not count.
+    cancelled = student_client.post(SESSIONS, json=planned(mid)).get_json()
+    assert student_client.post(f"{SESSIONS}/{cancelled['id']}/cancel").status_code == 200
+    assert logged() == 1
+
+    # Met without scheduling first: logging a past session directly counts in the same way.
+    assert student_client.post(SESSIONS, json=held(mid)).status_code == 201
+    assert logged() == 2
+    [row] = iic_client.get("/api/monitoring").get_json()["rows"]
+    assert row["logged"] == 2
+
+
+def test_the_mentor_dashboard_counts_held_sessions_this_month(student_client, mentor_client, sample_mentorship):
+    mid = sample_mentorship.id
+    confirmed = student_client.post(SESSIONS, json=held(mid, date=_today())).get_json()
+    student_client.post(SESSIONS, json=held(mid, date=_today()))
+    mentor_client.post(f"{SESSIONS}/{confirmed['id']}/confirm")
+    student_client.post(SESSIONS, json=planned(mid))
+    gone = student_client.post(SESSIONS, json=planned(mid)).get_json()
+    student_client.post(f"{SESSIONS}/{gone['id']}/cancel")
+
+    body = mentor_client.get(DASHBOARD).get_json()
+    assert body["sessions_this_month"] == 2
+    assert body["confirmed"] == 1
+
+
+def test_a_cancelled_session_stays_in_the_list_but_a_cancelled_one_cannot_be_cancelled_again(
+    student_client, sample_mentorship
+):
+    session = student_client.post(SESSIONS, json=planned(sample_mentorship.id)).get_json()
+    assert student_client.post(f"{SESSIONS}/{session['id']}/cancel").status_code == 200
+    sessions = student_client.get("/api/mentorships/me").get_json()["mentorship"]["sessions"]
+    assert [(item["id"], item["status"]) for item in sessions] == [(session["id"], "cancelled")]
+
+    again = student_client.post(f"{SESSIONS}/{session['id']}/cancel")
+    assert again.status_code == 409
+    assert again.get_json()["message"] == "Only a planned session can be cancelled."
+
+
+# Confirmation
+
+
+def test_the_other_participant_sees_the_session_unconfirmed_and_can_confirm_it(
+    student_client, mentor_client, sample_mentorship
+):
+    logged = student_client.post(SESSIONS, json=held(sample_mentorship.id)).get_json()
+
+    [seen] = mentor_client.get(f"/api/mentorships/{sample_mentorship.id}").get_json()["sessions"]
+    assert (seen["id"], seen["status"], seen["confirmed"], seen["logged_by"]) == (
+        logged["id"],
+        "held",
+        False,
+        "student",
+    )
+
+    assert mentor_client.post(f"{SESSIONS}/{logged['id']}/confirm").status_code == 200
+    [after] = student_client.get("/api/mentorships/me").get_json()["mentorship"]["sessions"]
+    assert after["confirmed"] is True
+
+
+@pytest.mark.parametrize("role", [STUDENT, MENTOR, IIC, LEADERSHIP])
+def test_only_the_two_participants_can_confirm_edit_or_cancel_a_session(
+    client, login_as, student_client, sample_mentorship, role
+):
+    mid = sample_mentorship.id
+    headers = login_as(role)
+    logged = student_client.post(SESSIONS, json=held(mid)).get_json()
+    upcoming = student_client.post(SESSIONS, json=planned(mid)).get_json()
+
+    assert client.post(f"{SESSIONS}/{logged['id']}/confirm", headers=headers).status_code == 403
+    assert client.put(f"{SESSIONS}/{logged['id']}", json=held(mid, duration=90), headers=headers).status_code == 403
+    assert client.post(f"{SESSIONS}/{upcoming['id']}/cancel", headers=headers).status_code == 403
+
+    sessions = {s["id"]: s for s in student_client.get("/api/mentorships/me").get_json()["mentorship"]["sessions"]}
+    assert (sessions[logged["id"]]["confirmed"], sessions[logged["id"]]["duration"]) == (False, 45)
+    assert sessions[upcoming["id"]]["status"] == "planned"
+
+
+# No conversation content
+
+
+@pytest.mark.parametrize("field", CONTENT_FIELDS)
+def test_the_session_form_has_no_field_for_conversation_content(student_client, sample_mentorship, field):
+    mid = sample_mentorship.id
+    created = student_client.post(SESSIONS, json=held(mid)).get_json()
+    for response in (
+        student_client.post(SESSIONS, json=held(mid, **{field: "We talked about my project."})),
+        student_client.put(f"{SESSIONS}/{created['id']}", json=held(mid, **{field: "We talked about my project."})),
+    ):
+        assert response.status_code == 422
+        assert field in response.get_json()["errors"]["json"]
+
+
+def test_a_session_stores_and_returns_no_conversation_content(student_client, sample_mentorship):
+    columns = set(MentoringSession.__table__.columns.keys())
+    assert columns.isdisjoint(CONTENT_FIELDS)
+
+    body = student_client.post(SESSIONS, json=held(sample_mentorship.id)).get_json()
+    assert set(body).isdisjoint(CONTENT_FIELDS)
+    assert "private_note" not in body
+
+
+def test_the_topic_is_a_short_category_not_free_text(student_client, sample_mentorship):
+    assert student_client.post(SESSIONS, json=held(sample_mentorship.id, topic="x" * 100)).status_code == 201
+    response = student_client.post(SESSIONS, json=held(sample_mentorship.id, topic="x" * 101))
+    assert response.status_code == 422
+    assert "topic" in response.get_json()["errors"]["json"]
+
+
+def test_a_private_note_is_never_shown_to_the_other_participant_or_to_iic(
+    student_client, mentor_client, iic_client, sample_mentorship, student_user
+):
+    db.session.add(
+        MentoringSession(
+            mentorship_id=sample_mentorship.id,
+            status="held",
+            held_at=datetime.now(UTC) - timedelta(days=1),
+            duration_minutes=30,
+            logged_by_user_id=student_user.id,
+            private_note="SECRET private note",
+        )
+    )
+    db.session.commit()
+
+    mid = sample_mentorship.id
+    surfaces = [
+        (mentor_client, f"/api/mentorships/{mid}"),
+        (mentor_client, f"/api/mentors/mentorships/{mid}"),
+        (mentor_client, DASHBOARD),
+        (iic_client, f"/api/mentorships/{mid}"),
+        (iic_client, "/api/monitoring"),
+    ]
+    for viewer, path in surfaces:
+        response = viewer.get(path)
+        assert response.status_code == 200
+        text = response.get_data(as_text=True)
+        assert "SECRET" not in text
+        assert "private_note" not in text
+
+
+# The reminder, end to end
+
+
+def test_both_participants_get_one_reminder_for_a_session_scheduled_through_the_api(
+    student_client, sample_mentorship, student_user, mentor_user
+):
+    starts = (datetime.now(UTC) + timedelta(days=3)).replace(microsecond=0)
+    created = student_client.post(
+        SESSIONS,
+        json={
+            "mentorship_id": sample_mentorship.id,
+            "status": "planned",
+            "scheduled_at": starts.isoformat(),
+            "channel": "Phone",
+        },
+    )
+    assert created.status_code == 201
+
+    run_checks(now=starts - timedelta(hours=25), only=["session_reminders"])
+    assert (_reminders(student_user), _reminders(mentor_user)) == (0, 0)  # more than 24 hours ahead
+
+    run_checks(now=starts - timedelta(hours=23), only=["session_reminders"])
+    assert (_reminders(student_user), _reminders(mentor_user)) == (1, 1)
+
+    run_checks(now=starts - timedelta(hours=22), only=["session_reminders"])
+    assert (_reminders(student_user), _reminders(mentor_user)) == (1, 1)  # never twice

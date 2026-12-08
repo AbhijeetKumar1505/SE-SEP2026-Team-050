@@ -1,10 +1,16 @@
 """SCRUM-04/05: submitting, editing and withdrawing a problem (C5)."""
 
+import json
 from datetime import UTC, datetime
 
+import pytest
+
+from app.auth.models import MENTOR
 from app.extensions import db
+from app.mentors.models import Mentor
 from app.problems.models import Problem
 from app.settings.models import TopicTag
+from app.settings.services import GUIDANCE_OPTIONS
 
 PROBLEMS = "/api/problems"
 STATUS = "/api/problems/me/status"
@@ -268,3 +274,155 @@ def test_guidance_preferences_are_optional_validated_and_iic_only(
     detail = mentor_client.get(f"/api/mentors/mentorships/{mentorship_id}").get_json()
     assert "guidance_preferences" not in detail
     assert "guidance_preferences" not in detail["student"]
+
+
+# ---------- SCRUM-153 (US-20): say how I like to be guided ----------
+
+WITHOUT_PREFERENCES = {key: value for key, value in NEW_PROBLEM.items() if key != "guidance_preferences"}
+CHOSEN = ["Direction first, then detailed steps", "Practical code or portfolio critique"]
+
+
+def test_the_fixed_list_has_no_duplicates_and_every_option_is_accepted(student_client, sample_student):
+    assert len(set(GUIDANCE_OPTIONS)) == len(GUIDANCE_OPTIONS)
+    everything = list(GUIDANCE_OPTIONS)
+    response = student_client.post(PROBLEMS, json={**WITHOUT_PREFERENCES, "guidance_preferences": everything})
+    assert response.status_code == 201
+    assert response.get_json()["guidance_preferences"] == everything
+
+
+@pytest.mark.parametrize("preferences", ["omitted", None, []], ids=["omitted", "null", "empty-list"])
+def test_leaving_the_preferences_empty_still_submits_the_problem(student_client, sample_student, preferences):
+    payload = dict(WITHOUT_PREFERENCES)
+    if preferences != "omitted":
+        payload["guidance_preferences"] = preferences
+    response = student_client.post(PROBLEMS, json=payload)
+    assert response.status_code == 201
+    assert response.get_json()["guidance_preferences"] == []
+    assert response.get_json()["status"] == "submitted"
+
+
+def test_the_chosen_preferences_are_saved_with_the_problem_in_order(student_client, sample_student):
+    response = student_client.post(PROBLEMS, json={**WITHOUT_PREFERENCES, "guidance_preferences": CHOSEN})
+    assert response.status_code == 201
+    assert response.get_json()["guidance_preferences"] == CHOSEN
+    problem = db.session.get(Problem, response.get_json()["id"])
+    assert json.loads(problem.guidance_preferences) == CHOSEN
+
+
+def test_a_repeated_or_padded_option_is_saved_once(student_client, sample_student):
+    option = "Written review before we speak"
+    response = student_client.post(
+        PROBLEMS, json={**WITHOUT_PREFERENCES, "guidance_preferences": [f"  {option} ", option]}
+    )
+    assert response.status_code == 201
+    assert response.get_json()["guidance_preferences"] == [option]
+
+
+@pytest.mark.parametrize(
+    "preferences",
+    [["Telepathy"], ["Written review before we speak", "Telepathy"], ["x" * 121], [""]],
+    ids=["unknown", "one-unknown-among-valid", "too-long", "blank"],
+)
+def test_an_option_outside_the_list_is_refused_and_nothing_is_saved(student_client, sample_student, preferences):
+    response = student_client.post(PROBLEMS, json={**WITHOUT_PREFERENCES, "guidance_preferences": preferences})
+    assert response.status_code == 422
+    assert "guidance_preferences" in response.get_json()["errors"]["json"]
+    assert Problem.query.filter_by(student_id=sample_student.id).count() == 0
+
+
+def test_editing_replaces_or_clears_the_preferences(student_client, sample_student):
+    created = student_client.post(PROBLEMS, json={**WITHOUT_PREFERENCES, "guidance_preferences": CHOSEN}).get_json()
+    url = f"{PROBLEMS}/{created['id']}"
+
+    replaced = student_client.put(url, json={**WITHOUT_PREFERENCES, "guidance_preferences": CHOSEN[:1]})
+    assert replaced.status_code == 200
+    assert replaced.get_json()["guidance_preferences"] == CHOSEN[:1]
+
+    cleared = student_client.put(url, json={**WITHOUT_PREFERENCES})
+    assert cleared.status_code == 200
+    assert cleared.get_json()["guidance_preferences"] == []
+
+    chosen_again = student_client.put(url, json={**WITHOUT_PREFERENCES, "guidance_preferences": CHOSEN})
+    assert chosen_again.get_json()["guidance_preferences"] == CHOSEN
+    emptied = student_client.put(url, json={**WITHOUT_PREFERENCES, "guidance_preferences": []})
+    assert emptied.get_json()["guidance_preferences"] == []
+
+
+def test_iic_sees_the_preferences_in_the_review_and_beside_each_recommended_mentors_style(
+    iic_client, sample_problem, make_user
+):
+    tag = db.session.query(TopicTag).filter_by(name="Computer vision").one()
+    sample_problem.tags = [tag]
+    sample_problem.guidance_preferences = json.dumps(CHOSEN)
+    styles = {
+        "Mentor A": "Practical guidance and code reviews.",
+        "Mentor B": "Direction first, then detailed steps.",
+    }
+    for name, style in styles.items():
+        user = make_user(MENTOR)
+        db.session.add(
+            Mentor(
+                user_id=user.id,
+                name=name,
+                mentoring_style=style,
+                verification_status="active",
+                capacity=2,
+                available=True,
+                tags=[tag],
+            )
+        )
+    db.session.commit()
+
+    review = iic_client.get(f"{PROBLEMS}/{sample_problem.id}")
+    assert review.status_code == 200
+    assert review.get_json()["guidance_preferences"] == CHOSEN
+
+    recommended = iic_client.get(f"/api/matching/problems/{sample_problem.id}/recommendations").get_json()
+    assert {mentor["name"]: mentor["mentoring_style"] for mentor in recommended} == styles
+
+    queue = iic_client.get(f"{PROBLEMS}/queue").get_json()["problems"]
+    queued = next(p for p in queue if p["id"] == sample_problem.id)
+    assert queued["guidance_preferences"] == CHOSEN
+
+
+def test_a_problem_without_preferences_shows_an_empty_list_to_iic(iic_client, sample_problem):
+    assert iic_client.get(f"{PROBLEMS}/{sample_problem.id}").get_json()["guidance_preferences"] == []
+
+
+def test_the_preferences_are_hidden_from_other_students_and_from_mentors(
+    client, login_as, mentor_client, leadership_client, sample_mentorship, other_mentorship
+):
+    sample_mentorship.problem.guidance_preferences = json.dumps(CHOSEN)
+    db.session.commit()
+    mid = sample_mentorship.id
+
+    # The assigned mentor sees the problem and the goal, but never how the student likes to be guided.
+    for path in (
+        "/api/mentors/me/dashboard",
+        f"/api/mentors/mentorships/{mid}",
+        f"/api/mentorships/{mid}",
+        f"/api/mentorships/{mid}/steps",
+    ):
+        response = mentor_client.get(path)
+        assert response.status_code == 200
+        text = response.get_data(as_text=True)
+        assert "guidance_preferences" not in text
+        assert all(option not in text for option in CHOSEN)
+
+    # Another student and another mentor are refused the mentorship, and their own pages do not carry it.
+    other_student = login_as(user=other_mentorship.problem.student.user)
+    other_mentor = login_as(user=other_mentorship.mentor.user)
+    assert client.get(f"/api/mentorships/{mid}", headers=other_student).status_code == 403
+    assert client.get(f"/api/mentors/mentorships/{mid}", headers=other_mentor).status_code == 403
+    for headers, path in ((other_student, "/api/mentorships/me"), (other_mentor, "/api/mentors/me/dashboard")):
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200
+        assert all(option not in response.get_data(as_text=True) for option in CHOSEN)
+
+    # The problem review and the recommendations are for IIC only.
+    problem_id = sample_mentorship.problem_id
+    for headers in (other_student, other_mentor):
+        assert client.get(f"{PROBLEMS}/{problem_id}", headers=headers).status_code == 403
+        assert client.get(f"/api/matching/problems/{problem_id}/recommendations", headers=headers).status_code == 403
+    assert leadership_client.get(f"{PROBLEMS}/{problem_id}").status_code == 403
+    assert leadership_client.get(f"/api/matching/problems/{problem_id}/recommendations").status_code == 403

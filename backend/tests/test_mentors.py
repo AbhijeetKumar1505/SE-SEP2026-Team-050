@@ -1,9 +1,13 @@
 """SCRUM-10/14/18: mentor dashboard, assignments, capacity and profile (C3)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from app.auth.models import IIC, LEADERSHIP, STUDENT
 from app.extensions import db
 from app.mentors.models import CapacityRequest
+from app.monitoring import flags
 
 DASHBOARD = "/api/mentors/me/dashboard"
 PROFILE = "/api/mentors/me"
@@ -390,3 +394,223 @@ def test_mentor_cannot_open_another_mentors_mentorship(client, login_as, make_us
 
 def test_mentorship_detail_of_a_missing_mentorship_is_404(mentor_client, sample_mentor):
     assert mentor_client.get("/api/mentors/mentorships/999").status_code == 404
+
+
+# ---------- SCRUM-141: ending a mentorship (US-13) ----------
+
+
+def end_url(mentorship):
+    return f"/api/mentors/mentorships/{mentorship.id}/end"
+
+
+def notices(user):
+    from app.notifications.models import Notification
+
+    return db.session.query(Notification).filter_by(recipient_user_id=user.id).order_by(Notification.id).all()
+
+
+def test_the_response_describes_the_ended_mentorship(mentor_client, sample_mentorship, sample_problem):
+    response = mentor_client.post(
+        end_url(sample_mentorship), json={"reason": "Not a good fit", "note": "  We want different things.  "}
+    )
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body == {
+        "id": sample_mentorship.id,
+        "status": "ended_by_mentor",
+        "problem_id": sample_problem.id,
+        "problem_status": "reassignment_needed",
+        "end_reason": "Not a good fit: We want different things.",
+        "ended_at": body["ended_at"],
+    }
+    assert body["ended_at"] is not None
+    db.session.refresh(sample_mentorship)
+    assert sample_mentorship.end_reason == "Not a good fit: We want different things."
+
+
+@pytest.mark.parametrize(
+    ("reason", "note", "listed"),
+    [
+        ("No longer available", None, True),
+        ("Not a good fit", "Different goals.", True),
+        ("Other", "Moving abroad.", True),
+        ("Goal achieved", None, False),
+    ],
+)
+def test_unless_the_goal_was_achieved_the_student_is_listed_for_reassignment(
+    mentor_client, iic_client, student_client, sample_mentorship, sample_problem, reason, note, listed
+):
+    body = {"reason": reason, **({"note": note} if note else {})}
+    assert mentor_client.post(end_url(sample_mentorship), json=body).status_code == 200
+
+    db.session.refresh(sample_mentorship)
+    db.session.refresh(sample_problem)
+    assert sample_mentorship.status == "ended_by_mentor"
+    assert sample_problem.status == ("reassignment_needed" if listed else "closed")
+    assert reason in sample_problem.close_reason
+    assert "Sample Mentor" in sample_problem.close_reason
+
+    queue = iic_client.get("/api/problems/queue").get_json()["problems"]
+    entry = next((item for item in queue if item["id"] == sample_problem.id), None)
+    if listed:
+        assert entry is not None
+        assert entry["status"] == "reassignment_needed"
+    else:
+        assert entry is None
+
+    assert student_client.get("/api/mentorships/me").get_json() == {"mentorship": None}
+    assert student_client.get("/api/problems/me/status").get_json() == {"has_open_problem": listed}
+
+
+def test_the_student_and_iic_are_told_why_and_what_happens_next(
+    mentor_client, sample_mentorship, student_user, iic_user, mentor_user
+):
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "No longer available", "note": "Relocating."})
+
+    [to_student] = notices(student_user)
+    assert to_student.subject == "Your mentorship with Sample Mentor has ended"
+    assert "No longer available: Relocating." in to_student.body
+    assert "returned to IIC" in to_student.body
+    assert to_student.link == "/student"
+
+    [to_iic] = notices(iic_user)
+    assert to_iic.subject == "Mentor ended mentorship: Sample Student and Sample Mentor"
+    assert "No longer available: Relocating." in to_iic.body
+    assert "back at the top of the problem queue" in to_iic.body
+    assert to_iic.link == f"/iic/problems/{sample_mentorship.problem_id}"
+
+    assert notices(mentor_user) == []
+
+
+def test_when_the_goal_was_achieved_nobody_is_told_to_reassign(
+    mentor_client, sample_mentorship, student_user, iic_user
+):
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "Goal achieved"})
+
+    [to_student] = notices(student_user)
+    assert "Your problem has been marked closed." in to_student.body
+    [to_iic] = notices(iic_user)
+    assert "No reassignment is needed because the goal was achieved." in to_iic.body
+
+
+def test_only_the_coordinator_who_assigned_the_mentor_is_told(mentor_client, sample_mentorship, make_user, iic_user):
+    coordinator = make_user(IIC)
+    sample_mentorship.assigned_by_user_id = coordinator.id
+    db.session.commit()
+
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit"})
+    assert len(notices(coordinator)) == 1
+    assert notices(iic_user) == []
+
+
+def test_without_a_known_coordinator_every_iic_user_is_told(mentor_client, sample_mentorship, make_user, iic_user):
+    second = make_user(IIC)
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit"})
+    assert len(notices(iic_user)) == 1
+    assert len(notices(second)) == 1
+
+
+def test_ending_frees_the_mentors_capacity(mentor_client, iic_client, sample_mentorship, sample_mentor):
+    before = mentor_client.get(DASHBOARD).get_json()
+    assert (before["load"], len(before["mentorships"])) == (1, 1)
+
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "No longer available"})
+
+    after = mentor_client.get(DASHBOARD).get_json()
+    assert (after["load"], after["mentorships"], after["capacity"]) == (0, [], sample_mentor.capacity)
+    pool = {mentor["id"]: mentor for mentor in iic_client.get("/api/mentors").get_json()}
+    assert pool[sample_mentor.id]["load"] == 0
+
+
+def test_ending_resolves_the_mentorships_flags_but_not_a_wellbeing_flag(mentor_client, sample_mentorship):
+    now = datetime.now(UTC)
+    flags.raise_flag(sample_mentorship, flags.INACTIVE, now=now, rule="session_inactive")
+    flags.raise_flag(sample_mentorship, flags.WELLBEING, now=now, rule="wellbeing")
+    db.session.commit()
+
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit"})
+
+    db.session.expire_all()
+    assert flags.active_flag(sample_mentorship, flags.INACTIVE) is None
+    assert flags.active_flag(sample_mentorship, flags.WELLBEING) is not None
+
+
+def test_the_end_is_logged_with_the_mentor_and_the_reason(mentor_client, sample_mentorship, mentor_user):
+    from app.audit.models import AuditLog
+
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit", "note": "Different goals."})
+
+    entry = db.session.query(AuditLog).filter_by(action="end_mentorship", entity_id=sample_mentorship.id).one()
+    assert entry.actor_user_id == mentor_user.id
+    assert "Not a good fit: Different goals." in entry.details
+
+
+@pytest.mark.parametrize("status", ["pending", "expired", "ended_by_iic", "ended_by_mentor"])
+def test_only_an_active_mentorship_can_be_ended(mentor_client, sample_mentorship, sample_problem, status):
+    sample_mentorship.status = status
+    db.session.commit()
+
+    response = mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit"})
+    assert response.status_code == 409
+    assert response.get_json()["message"] == "Only an active mentorship can be ended."
+    db.session.refresh(sample_mentorship)
+    db.session.refresh(sample_problem)
+    assert sample_mentorship.status == status
+    assert sample_problem.status == "mentor_assigned"
+
+
+@pytest.mark.parametrize("role", [STUDENT, IIC, LEADERSHIP])
+def test_only_the_mentorships_mentor_can_end_it(client, login_as, sample_mentorship, role):
+    url = end_url(sample_mentorship)
+    body = {"reason": "Not a good fit"}
+    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, json=body, headers=login_as(role)).status_code == 403
+    db.session.refresh(sample_mentorship)
+    assert sample_mentorship.status == "active"
+
+
+def test_another_mentor_cannot_end_it_and_an_unknown_mentorship_gets_404(
+    client, login_as, mentor_client, sample_mentorship, other_mentorship
+):
+    body = {"reason": "Not a good fit"}
+    response = client.post(end_url(sample_mentorship), json=body, headers=login_as(user=other_mentorship.mentor.user))
+    assert response.status_code == 403
+    db.session.refresh(sample_mentorship)
+    assert sample_mentorship.status == "active"
+
+    assert mentor_client.post("/api/mentors/mentorships/9999/end", json=body).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({}, "reason"),
+        ({"reason": "Bored"}, "reason"),
+        ({"reason": "goal achieved"}, "reason"),
+        ({"reason": "Other"}, "note"),
+        ({"reason": "Other", "note": ""}, "note"),
+        ({"reason": "No longer available", "note": "x" * 501}, "note"),
+    ],
+)
+def test_the_reason_must_be_known_and_other_needs_a_note(mentor_client, sample_mentorship, body, field):
+    response = mentor_client.post(end_url(sample_mentorship), json=body)
+    assert response.status_code == 422
+    assert field in response.get_json()["errors"]["json"]
+    db.session.refresh(sample_mentorship)
+    assert sample_mentorship.status == "active"
+
+
+def test_a_note_of_500_characters_is_accepted(mentor_client, sample_mentorship):
+    response = mentor_client.post(end_url(sample_mentorship), json={"reason": "Not a good fit", "note": "x" * 500})
+    assert response.status_code == 200
+
+
+def test_an_ended_mentorship_takes_no_new_sessions(mentor_client, student_client, sample_mentorship):
+    mentor_client.post(end_url(sample_mentorship), json={"reason": "No longer available"})
+
+    planned_day = (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
+    response = student_client.post(
+        "/api/sessions",
+        json={"mentorship_id": sample_mentorship.id, "status": "planned", "date": planned_day, "time": "18:00"},
+    )
+    assert response.status_code == 409

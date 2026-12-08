@@ -306,3 +306,52 @@ def fake_ai(app):
 
     yield install
     app.extensions.pop("ai_provider", None)
+
+
+@pytest.fixture
+def other_mentorship(make_user, iic_user):
+    """A second active mentorship, between a different student and a different mentor.
+
+    For "not part of this mentorship" cases: its student and mentor are real participants elsewhere,
+    reachable as other_mentorship.problem.student.user and other_mentorship.mentor.user.
+    """
+    other_student_user = make_user(STUDENT)
+    other_mentor_user = make_user(MENTOR)
+    student = Student(
+        user_id=other_student_user.id,
+        student_number=f"23F{next(_counter):07d}",
+        name="Other Student",
+    )
+    mentor = Mentor(
+        user_id=other_mentor_user.id,
+        name="Other Mentor",
+        verification_status="active",
+        verified_at=datetime.now(UTC),
+        verified_by_user_id=iic_user.id,
+        capacity=2,
+        available=True,
+    )
+    db.session.add_all([student, mentor])
+    db.session.flush()
+    problem = Problem(
+        student_id=student.id,
+        title="Other problem",
+        description="Another student's problem, long enough to be realistic.",
+        status="mentor_assigned",
+        submitted_at=datetime.now(UTC) - timedelta(days=3),
+    )
+    db.session.add(problem)
+    db.session.flush()
+    mentorship = Mentorship(
+        problem_id=problem.id,
+        mentor_id=mentor.id,
+        status="active",
+        goal="Finish the other course project.",
+        next_steps="",
+        assigned_at=datetime.now(UTC) - timedelta(days=2),
+        answered_at=datetime.now(UTC) - timedelta(days=1),
+        reached_out_at=datetime.now(UTC) - timedelta(days=1),
+    )
+    db.session.add(mentorship)
+    db.session.commit()
+    return mentorship
