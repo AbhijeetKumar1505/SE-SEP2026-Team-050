@@ -130,7 +130,6 @@ def test_mentorship_lifecycle_session_and_feedback(app, sample_mentorship, stude
         mentorship_id=sample_mentorship.id,
         author_user_id=student_user.id,
         progress_status="goal_met",
-        rating=5,
         comments="Great session, accomplished all goals.",
     )
     db.session.add(feedback)

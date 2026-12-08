@@ -13,7 +13,7 @@ from ..extensions import db
 from ..mentorships.access import coordinators
 from ..mentorships.models import Mentorship
 from ..mentorships.services import checkpoint_due, load_steps
-from ..models import utcnow
+from ..models import as_utc, utcnow
 from ..monitoring import flags
 from ..notifications import services as notifications
 from ..sessions.services import serialize_session
@@ -48,7 +48,8 @@ def get_dashboard(mentor: Mentor) -> dict:
     confirmed_this_month = 0
     for m in active:
         for s in m.sessions:
-            if s.status == "held" and s.held_at and s.held_at >= month_start:
+            # SQLite returns stored times without their zone, and month_start is aware.
+            if s.status == "held" and s.held_at and as_utc(s.held_at) >= month_start:
                 sessions_this_month += 1
                 if s.confirmed_by_user_id is not None:
                     confirmed_this_month += 1
