@@ -1,5 +1,7 @@
 # Sprint 2 feedback session: guide and record sheets (SCRUM-84)
 
+> The Milestone 4 feedback is now recorded in [02-interview-report.md](02-interview-report.md) and [02-user-feedback.md](02-user-feedback.md). This guide stays as the script for further sessions.
+
 This guide is for running the Milestone 4 user feedback session. It is not part of the PDF: the PDF is built from the numbered files only. After the session, write what each person actually said in `02-interview-report.md` and `02-user-feedback.md`, using the Milestone 3 reports ([interview report](../milestone-3/02-interview-report.md), [feedback report](../milestone-3/02-user-feedback.md)) as the template. Then add the backlog changes to the [final-sprint plan](03-final-sprint-plan.md).
 
 **Write down only what participants say.** Leave a row out rather than guess. If someone cannot be reached, say so in the report, as Milestone 3 did for S02.

@@ -7,7 +7,8 @@ Due **Sunday 6 December 2026**. Sprint 2 builds the fourteen stories that keep a
 | File | Contents | Board item |
 |---|---|---|
 | [01-api-test-cases.md](01-api-test-cases.md) | Every Sprint 2 API test case: the API, inputs, expected and actual output, and the result. Also each case where the actual output differed from the expected, and the fix | SCRUM-82 |
-| `02-interview-report.md`, `02-user-feedback.md` | The record of the Sprint 2 feedback session, and its findings and decisions. **Not written yet:** run the session with [feedback-session-guide.md](feedback-session-guide.md), then write down what each person said | SCRUM-84 |
+| [02-interview-report.md](02-interview-report.md) | The record of the Milestone 4 review with the TA, and of the feedback session with a student and mentors | SCRUM-84 |
+| [02-user-feedback.md](02-user-feedback.md) | The findings from them (F-18 to F-25), the decisions, and what stays out of scope and why | SCRUM-84 |
 | [03-final-sprint-plan.md](03-final-sprint-plan.md) | The Milestone 5 backlog, the known issues to fix, and the order of work | SCRUM-84 |
 | [04-pytest-report.md](04-pytest-report.md) | The pytest run: results by test file, coverage, and how to reproduce it. The full output is in [`build/pytest-output.txt`](build/pytest-output.txt) | SCRUM-83 |
 | [05-issue-log.md](05-issue-log.md) | The problems found in Sprint 2, their causes and fixes, with before and after screenshots (in [`images/`](images/)) | SCRUM-82 |
@@ -23,7 +24,7 @@ The PDF is built with `npm run pdf:m4` from `docs/`, and appears in `docs/milest
 | Test cases | `team-050-milestone-4.pdf`, built from `01-api-test-cases.md` | [ ] |
 | pytest code | [`backend/tests/`](../../backend/tests/) | [ ] |
 | pytest output | [`04-pytest-report.md`](04-pytest-report.md) and the full output in [`build/pytest-output.txt`](build/pytest-output.txt). CI also keeps a `pytest-output` artifact for each run on `main` | [ ] |
-| User feedback | `02-interview-report.md` and `02-user-feedback.md`, after the session | [ ] |
+| User feedback | [`02-interview-report.md`](02-interview-report.md) and [`02-user-feedback.md`](02-user-feedback.md) | [ ] |
 | Next-sprint plan | [`03-final-sprint-plan.md`](03-final-sprint-plan.md), with the same items on the [project board](https://github.com/users/AbhijeetKumar1505/projects/2) | [ ] |
 
 Upload every deliverable, then press **Submit**. An upload alone is not a submission.
