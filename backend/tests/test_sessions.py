@@ -182,6 +182,20 @@ def test_timezone_offset_is_converted_to_utc(student_client, sample_mentorship):
     assert via_time.get_json()["time"] == "12:30"
 
 
+def test_the_web_apps_utc_timestamp_is_accepted(student_client, sample_mentorship):
+    # SCRUM-134: the web app sends a planned session as new Date("<date>T18:00").toISOString(), which in
+    # India is 12:30 UTC, written with a Z and milliseconds.
+    target_day = _future_date()
+    response = student_client.post(
+        SESSIONS,
+        json={"mentorship_id": sample_mentorship.id, "status": "planned", "scheduled_at": f"{target_day}T12:30:00.000Z"},
+    )
+    assert response.status_code == 201
+    body = response.get_json()
+    assert (body["date"], body["time"]) == (target_day, "12:30")
+    assert body["planned_at"].startswith(f"{target_day}T12:30:00")
+
+
 def test_iic_sees_logged_and_confirmed_counts_excluding_cancelled(
     student_client, mentor_client, iic_client, sample_mentorship
 ):
