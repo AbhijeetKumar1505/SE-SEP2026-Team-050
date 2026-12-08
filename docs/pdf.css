@@ -34,6 +34,15 @@ strong { color: #000; }
 .shot img { max-height: 150mm; width: auto !important; max-width: 100%; margin: 0 auto; }
 .fig-caption { font-size: 8.5pt; color: var(--muted); margin: 4pt 0 12pt; }
 
+/* Before and after screenshots side by side (Milestone 4 issue log). */
+.pair { display: flex; gap: 8pt; align-items: flex-start; break-inside: avoid; margin: 6pt 0 10pt; }
+.pair figure { flex: 1; margin: 0; }
+.pair img { display: block; width: 100%; border: 1px solid var(--rule); }
+.pair figcaption { font-size: 8pt; color: var(--muted); margin-top: 3pt; }
+.single { break-inside: avoid; margin: 6pt 0 10pt; }
+.single img { display: block; max-width: 100%; max-height: 95mm; margin: 0 auto; border: 1px solid var(--rule); }
+.single figcaption { font-size: 8pt; color: var(--muted); margin-top: 3pt; text-align: center; }
+
 .title-page { padding-top: 70mm; }
 .title-page h1 { font-size: 28pt; }
 .title-page h2 { border: 0; color: var(--muted); font-weight: 500; margin-bottom: 18pt; }

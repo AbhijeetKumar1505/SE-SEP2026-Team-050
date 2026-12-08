@@ -6,7 +6,8 @@
   "scripts": {
     "pdf": "node build-pdf.mjs milestone-1",
     "pdf:m2": "node build-pdf.mjs milestone-2",
-    "pdf:m3": "node build-pdf.mjs milestone-3"
+    "pdf:m3": "node build-pdf.mjs milestone-3",
+    "pdf:m4": "node build-pdf.mjs milestone-4"
   },
   "devDependencies": {
     "marked": "12.0.2"
