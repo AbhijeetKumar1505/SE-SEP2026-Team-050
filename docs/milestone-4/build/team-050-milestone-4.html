@@ -5142,6 +5142,221 @@ pytest -v
 </tr>
 </tbody></table>
 
+<h2>Interview Report (Sprint 2 user testing)</h2>
+<p>The team showed the Sprint 2 work to a teaching assistant at the Milestone 4 review, and held a feedback session with end users about the platform&#39;s AI features. This section records what each person said. The <a href="02-user-feedback.md">user feedback report</a> that follows turns it into findings and decisions, and the <a href="03-final-sprint-plan.md">final-sprint plan</a> shows what changed in the backlog.</p>
+<table>
+<thead>
+<tr>
+<th>Interview</th>
+<th>Participant</th>
+<th>Perspective</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>I-1</td>
+<td>Teaching assistant</td>
+<td>Reviewer of the project at the Milestone 4 meeting</td>
+</tr>
+<tr>
+<td>I-2</td>
+<td>A student user</td>
+<td>Student: how the AI features could help a mentorship</td>
+</tr>
+<tr>
+<td>I-3</td>
+<td>Mentor users</td>
+<td>Mentor: the student&#39;s suggestion for mentor recommendations</td>
+</tr>
+</tbody></table>
+<h3>I-1: Teaching assistant (Milestone 4 review)</h3>
+<p><strong>What the team showed</strong></p>
+<ul>
+<li>The progress of Sprint 2: the planned Sprint 2 tasks were complete, and all user stories had been built.</li>
+<li>A demonstration of selected features.</li>
+<li>The API documentation.</li>
+</ul>
+<p><strong>What the TA asked, and the team&#39;s answer</strong></p>
+<table>
+<thead>
+<tr>
+<th>TA&#39;s question</th>
+<th>Team&#39;s answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How will the project be deployed?</td>
+<td>On Cloudflare</td>
+</tr>
+</tbody></table>
+<p><strong>What the TA recommended</strong></p>
+<ol>
+<li>Prepare a concise, effective presentation for the presentation round. The round is 15 minutes: about 2 minutes for the presentation and overview, 7 to 8 minutes for a live demonstration of the key features, and the rest for questions.</li>
+<li>Practise the whole presentation and demonstration beforehand, so that everything fits in the 15 minutes.</li>
+<li>Make sure the demonstration runs smoothly, and focus it on the important features.</li>
+<li>Improve the overall user interface, for its appearance and usability.</li>
+</ol>
+<p><strong>Action items agreed at the meeting</strong></p>
+<ol>
+<li>Prepare the final presentation.</li>
+<li>Practise the presentation and live demo within 15 minutes.</li>
+<li>Finalise the deployment plan on Cloudflare.</li>
+<li>Improve the overall UI of the application.</li>
+<li>Make sure every completed feature works before the presentation.</li>
+</ol>
+<h3>I-2: A student user</h3>
+<p>The session asked the student what they expect from the platform&#39;s AI features, and how AI could improve them.</p>
+<p><strong>What the student said</strong></p>
+<ol>
+<li><strong>A smart mentor recommendation, not another chatbot.</strong> Rather than add an AI chatbot, the platform should recommend mentors with AI. The recommendation should understand the student&#39;s specific problem, and also consider the challenges likely to come up during the mentorship and what they could lead to. It should then recommend the mentors best suited both to the current problem and to those anticipated challenges.</li>
+<li><strong>An AI session summarizer.</strong> A concise AI summary of each mentorship session, so the student can review the important points and keep the key takeaways.</li>
+<li><strong>AI-suggested next steps and goals.</strong> AI should suggest further next steps and goals based on the mentorship and the student&#39;s progress. These suggestions should be <strong>optional by default</strong>: the student reviews them and decides whether to adopt them.</li>
+</ol>
+<h3>I-3: Mentor users</h3>
+<p>The team discussed the student&#39;s first suggestion, the smart mentor recommendation, with mentor users. They agreed with the idea of such a recommendation system.</p>
+
+<h2>User Feedback Report (Sprint 2)</h2>
+<p>The team showed the Sprint 2 work to a teaching assistant and held a feedback session with end users (SCRUM-84). The <a href="02-interview-report.md">interview report</a> has the record of each one. This report lists the findings, what the team decided, and where each goes. The resulting backlog is in the <a href="03-final-sprint-plan.md">final-sprint plan</a>.</p>
+<h3>Who gave feedback</h3>
+<table>
+<thead>
+<tr>
+<th>Interview</th>
+<th>Participant</th>
+<th>Role in the platform</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>I-1</td>
+<td>Teaching assistant</td>
+<td>Reviewer of the project</td>
+</tr>
+<tr>
+<td>I-2</td>
+<td>A student user</td>
+<td>Student</td>
+</tr>
+<tr>
+<td>I-3</td>
+<td>Mentor users</td>
+<td>Mentor</td>
+</tr>
+</tbody></table>
+<h3>Feedback received</h3>
+<p>IDs continue from the Milestone 3 feedback (F-01 to F-17).</p>
+<p><strong>From the TA</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feedback</th>
+<th>Type</th>
+<th>Decision</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">F-18</span></td>
+<td>Prepare a concise presentation for the 15-minute round: about 2 minutes of overview, 7 to 8 minutes of live demonstration, the rest for questions</td>
+<td>Process</td>
+<td>Adopt</td>
+<td>SCRUM-90 (slides), with a demo script timed to 7–8 minutes</td>
+</tr>
+<tr>
+<td><span class="id">F-19</span></td>
+<td>Practise the whole presentation and demonstration beforehand, within the time</td>
+<td>Process</td>
+<td>Adopt: at least one timed rehearsal before the round</td>
+<td>SCRUM-90, SCRUM-91</td>
+</tr>
+<tr>
+<td><span class="id">F-20</span></td>
+<td>Make sure the demonstration runs smoothly, focused on the important features</td>
+<td>Process</td>
+<td>Adopt: demo on the deployed app with the seeded accounts, after the end-to-end test</td>
+<td>SCRUM-86, SCRUM-87</td>
+</tr>
+<tr>
+<td><span class="id">F-21</span></td>
+<td>Improve the overall user interface, for its appearance and usability</td>
+<td>Improvement</td>
+<td>Build in Milestone 5</td>
+<td>SCRUM-188 (new)</td>
+</tr>
+<tr>
+<td><span class="id">F-22</span></td>
+<td>Asked about deployment; the team answered Cloudflare</td>
+<td>Decision</td>
+<td>Deploy on Cloudflare</td>
+<td>SCRUM-171, SCRUM-87</td>
+</tr>
+</tbody></table>
+<p><strong>From the student, and the mentors</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feedback</th>
+<th>Type</th>
+<th>Decision</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">F-23</span></td>
+<td>Instead of an AI chatbot, a smart AI mentor recommendation: understand the student&#39;s problem, anticipate the challenges likely during the mentorship and their consequences, and recommend the mentors best suited to both. The mentor users agreed with the idea</td>
+<td>Suggestion</td>
+<td>Build in Milestone 5, as an extension of the AI fit notes (<span class="id">US-23</span>), if time allows after testing and deployment</td>
+<td>SCRUM-189 (new)</td>
+</tr>
+<tr>
+<td><span class="id">F-24</span></td>
+<td>An AI summary of each mentorship session, so the student can review the key points</td>
+<td>Suggestion</td>
+<td>Not built: it needs what was said in each session, which the platform does not record</td>
+<td>Out of scope (see below)</td>
+</tr>
+<tr>
+<td><span class="id">F-25</span></td>
+<td>AI-suggested next steps and goals, based on the mentorship and the student&#39;s progress, optional by default so the student decides</td>
+<td>Suggestion</td>
+<td>Build in Milestone 5, if time allows after testing and deployment</td>
+<td>SCRUM-190 (new)</td>
+</tr>
+</tbody></table>
+<h3>Keeping the suggestions within scope</h3>
+<p>The student&#39;s three suggestions are all about the AI features. Each is checked against the rules the client set in Milestone 1 and the design of the AI features in Milestone 2: IIC assigns every mentor, the ranking is a deterministic rule IIC can explain, AI output only advises, and conversations stay confidential.</p>
+<table>
+<thead>
+<tr>
+<th>Suggestion</th>
+<th>What Milestone 5 builds</th>
+<th>What stays out, and why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F-23: smart mentor recommendation</td>
+<td>The AI fit notes on IIC&#39;s assignment page (<span class="id">US-23</span>) also name the challenges the student is likely to meet, from the problem, its tags, the goal and the guidance preferences. For each recommended mentor, they say whether that mentor&#39;s expertise and experience cover those challenges</td>
+<td>The AI does not rank or pick mentors. The ranking stays the deterministic rule of <span class="id">US-04</span>, and IIC still assigns every mentor (Milestone 1). As today, no student identity is sent to the AI</td>
+</tr>
+<tr>
+<td>F-24: session summarizer</td>
+<td>Nothing</td>
+<td>The client asked that conversations stay confidential, and that only session logs and milestone feedback be stored (Milestone 1, <span class="id">US-11</span>: &quot;no field for conversation content&quot;). A summary needs the content. The closest existing feature is IIC&#39;s AI summary of the feedback comments and session dates (<span class="id">US-24</span>)</td>
+</tr>
+<tr>
+<td>F-25: suggested next steps and goals</td>
+<td>A &quot;Suggest next steps&quot; action on the goal and next steps card (<span class="id">US-06</span>). It proposes steps from the goal, the problem and the steps already done, like the problem coach (<span class="id">US-22</span>). Suggestions are marked optional and are added only when the student picks them</td>
+<td>The suggestions do not use session content, which is not recorded. Nothing is added to the mentorship without the student&#39;s choice</td>
+</tr>
+</tbody></table>
+<h3>What we learned</h3>
+<ul>
+<li><strong>Sprint 2 met the plan.</strong> The TA saw the Sprint 2 tasks complete and every user story built. The TA&#39;s feedback was about the final round: presentation, practice, a smooth demonstration, and the look and usability of the UI (F-18 to F-21).</li>
+<li><strong>Users want AI that advises, not another chat window.</strong> The student preferred better recommendations and suggestions to a chatbot, and wanted AI suggestions to stay optional. That matches the rule the AI features already follow: AI output only advises, and a person decides (F-23, F-25).</li>
+<li><strong>One suggestion conflicts with confidentiality.</strong> A session summarizer would need the content of sessions, which the client asked the platform never to store. The team keeps the client&#39;s rule (F-24).</li>
+<li><strong>Milestone 5 order.</strong> Testing, deployment and the presentation come first, because the TA&#39;s advice and the final round depend on them. The UI improvements follow, then the two AI extensions if time allows. The <a href="03-final-sprint-plan.md">final-sprint plan</a> has the order of work.</li>
+</ul>
+
 <h2>Final Sprint Plan (Milestone 5)</h2>
 <p>The final sprint runs from <strong>7 to 20 December 2026</strong>. Milestone 5 is due on <strong>20 December</strong>. Sprint 2 finished the platform&#39;s features, so this sprint is for testing it end to end, fixing what that finds, deploying it, and the final deliverables. No new user story is planned.</p>
 <h3>What Sprint 2 delivered</h3>
@@ -5152,7 +5367,7 @@ pytest -v
 <li><strong>Carried over from Sprint 1 and finished:</strong> password reset (SCRUM-172).</li>
 </ul>
 <h3>Final sprint backlog</h3>
-<p>These are the Milestone 5 items on the project board. Owners are agreed at the sprint planning meeting.</p>
+<p>These are the Milestone 5 items on the project board. Owners are agreed at the sprint planning meeting. SCRUM-188 to SCRUM-190 were added from the Milestone 4 feedback (see below).</p>
 <table>
 <thead>
 <tr>
@@ -5163,18 +5378,23 @@ pytest -v
 </thead>
 <tbody><tr>
 <td>SCRUM-171</td>
-<td>Decide where the demo is hosted and which email provider sends its notifications</td>
+<td>Settle the hosting plan on Cloudflare (decided at the Milestone 4 review, F-22) and choose the email provider for the demo&#39;s notifications</td>
 <td>— (first, because SCRUM-87 needs it)</td>
 </tr>
 <tr>
 <td>SCRUM-86</td>
-<td>End-to-end testing across all roles, logging and fixing every defect found, including the known issues below and the feedback from the Milestone 4 session</td>
+<td>End-to-end testing across all roles, logging and fixing every defect found, including the known issues below</td>
 <td>—</td>
 </tr>
 <tr>
 <td>SCRUM-87</td>
 <td>Deploy the working prototype with the seeded data, or at least a one-command local run</td>
 <td>SCRUM-171</td>
+</tr>
+<tr>
+<td>SCRUM-188</td>
+<td>Improve the overall UI of the main pages, for appearance and usability (F-21)</td>
+<td>SCRUM-86</td>
 </tr>
 <tr>
 <td>SCRUM-88</td>
@@ -5188,12 +5408,22 @@ pytest -v
 </tr>
 <tr>
 <td>SCRUM-90</td>
-<td>Presentation slides</td>
+<td>Presentation slides and a demo script for the 15-minute round: 2 minutes of overview, 7–8 of live demo, the rest for questions, rehearsed beforehand (F-18 to F-20)</td>
 <td>SCRUM-87</td>
 </tr>
 <tr>
 <td>SCRUM-91</td>
 <td>Demo video of each role&#39;s main workflow</td>
+<td>SCRUM-87</td>
+</tr>
+<tr>
+<td>SCRUM-189</td>
+<td>AI fit notes also name the challenges a student is likely to meet, and which recommended mentor covers them (F-23). Only if time allows</td>
+<td>SCRUM-87</td>
+</tr>
+<tr>
+<td>SCRUM-190</td>
+<td>AI-suggested next steps on the goal and next steps card, optional until the student adds them (F-25). Only if time allows</td>
 <td>SCRUM-87</td>
 </tr>
 <tr>
@@ -5249,17 +5479,57 @@ pytest -v
 </tr>
 </tbody></table>
 <h3>Changes from user feedback</h3>
-<p>The Milestone 4 feedback session (SCRUM-84) shows the Sprint 2 features to S01, S02, M01 and a TA acting as IIC. Its guide is in <a href="feedback-session-guide.md"><code>feedback-session-guide.md</code></a>. The changes it leads to are added here, and on the board, once the session is recorded in <code>02-interview-report.md</code> and <code>02-user-feedback.md</code>.</p>
+<p>Each change below comes from the <a href="02-user-feedback.md">user feedback report</a>. The new items are on the <a href="https://github.com/users/AbhijeetKumar1505/projects/2">project board</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Feedback</th>
+<th>Change to the backlog</th>
+<th>Board</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F-18 to F-20: the TA&#39;s advice for the 15-minute presentation round</td>
+<td>The slides come with a demo script timed to 7–8 minutes, rehearsed at least once. The demo runs on the deployed app with the seeded accounts, after the end-to-end test</td>
+<td>SCRUM-90, SCRUM-91, SCRUM-86</td>
+</tr>
+<tr>
+<td>F-21: improve the overall UI</td>
+<td>New item, after the end-to-end test so that fixes come first</td>
+<td>SCRUM-188</td>
+</tr>
+<tr>
+<td>F-22: deployment on Cloudflare</td>
+<td>SCRUM-171 now settles how the platform runs on Cloudflare, rather than where to host it</td>
+<td>SCRUM-171, SCRUM-87</td>
+</tr>
+<tr>
+<td>F-23: a smart mentor recommendation that anticipates challenges (the mentors agreed)</td>
+<td>New item: the AI fit notes name the likely challenges and which mentor covers them. The ranking stays deterministic and IIC still assigns</td>
+<td>SCRUM-189</td>
+</tr>
+<tr>
+<td>F-25: AI-suggested next steps and goals, optional by default</td>
+<td>New item: &quot;Suggest next steps&quot; on the goal and next steps card; nothing is added unless the student picks it</td>
+<td>SCRUM-190</td>
+</tr>
+<tr>
+<td>F-24: an AI session summarizer</td>
+<td>No change: the platform does not record what was said in sessions (Milestone 1, <span class="id">US-11</span>)</td>
+<td>—</td>
+</tr>
+</tbody></table>
 <h3>Order of work</h3>
 <ol>
-<li><strong>Week 1 (7–13 Dec):</strong> SCRUM-171 first. Then SCRUM-86: walk the whole journey as each role, fix the known issues and the feedback, and start the README (SCRUM-88).</li>
-<li><strong>Week 2 (14–20 Dec):</strong> deploy (SCRUM-87), then the final report, slides and video (SCRUM-89 to 91). Build the ZIPs and run the validity check (SCRUM-92) early enough to resubmit if it fails, then submit (SCRUM-93) by 20 Dec.</li>
+<li><strong>Week 1 (7–13 Dec):</strong> SCRUM-171 first. Then SCRUM-86: walk the whole journey as each role and fix the known issues. Start the UI improvements (SCRUM-188) and the README (SCRUM-88).</li>
+<li><strong>Week 2 (14–20 Dec):</strong> deploy (SCRUM-87), then the final report, slides, demo script and video (SCRUM-89 to 91), with a timed rehearsal of the presentation. Build the ZIPs and run the validity check (SCRUM-92) early enough to resubmit if it fails, then submit (SCRUM-93) by 20 Dec.</li>
+<li><strong>If time allows,</strong> after the deployment: the two AI extensions (SCRUM-189, SCRUM-190). Whatever is not built goes into the final report as future work.</li>
 </ol>
 <h3>Risks</h3>
 <ul>
-<li><strong>Hosting is not decided yet.</strong> Deploying, the README&#39;s demo logins, the slides and the video all wait for it. SCRUM-171 is reviewed at every scrum meeting until it is closed.</li>
+<li><strong>How the API runs on Cloudflare is still open.</strong> The web app is static files, but the API is a Python Flask application with a database and an hourly <code>flask run-checks</code>. SCRUM-171 has to settle where each part runs before SCRUM-87. Deploying, the README&#39;s demo logins, the slides and the video all wait for it, so it is reviewed at every scrum meeting until it is closed.</li>
 <li><strong>The AI features need an OpenRouter key on the host.</strong> It goes in the host&#39;s environment variables, never in git or the frontend. Without it, the platform falls back to the rule-based answers, so the demo still works.</li>
-<li><strong>Feedback may arrive late in the sprint.</strong> Fixes from it go in week 1 where possible; anything larger is recorded in the final report as future work.</li>
+<li><strong>New features compete with the final deliverables.</strong> The UI work and the two AI extensions come after testing and deployment. The AI extensions are dropped to future work if they would put the submission at risk.</li>
 </ul>
 
 <h2>pytest Report (Sprint 2)</h2>
