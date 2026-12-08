@@ -43,10 +43,11 @@ export async function checkProblem(text) {
 
 // I2 mentor fit notes, as { [mentorId]: note }. They explain the ranking; they never change it.
 // Route: POST /api/ai/mentor-fit -> { notes: { "<mentor_id>": "..." } }
+// The API takes whole numbers only (a string ID gets 422), and the page's ID comes from the URL as text.
 export async function explainFit(problemId, mentorIds) {
   const d = await request('/api/ai/mentor-fit', {
     method: 'POST',
-    body: { problem_id: problemId, mentor_ids: mentorIds },
+    body: { problem_id: Number(problemId), mentor_ids: mentorIds.map(Number) },
   })
   return d.notes // keyed by mentor id: deliberately not run through camelize()
 }

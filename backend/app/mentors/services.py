@@ -12,9 +12,10 @@ from ..auth.services import display_name, get_roles, normalize_email, send_activ
 from ..extensions import db
 from ..mentorships.access import coordinators
 from ..mentorships.models import Mentorship
-from ..mentorships.services import checkpoint_due, load_steps
+from ..mentorships.services import load_steps
 from ..models import as_utc, utcnow
 from ..monitoring import flags
+from ..monitoring.checks import mentor_checkpoint_at
 from ..notifications import services as notifications
 from ..sessions.services import serialize_session
 from ..settings.models import TopicTag
@@ -54,15 +55,14 @@ def get_dashboard(mentor: Mentor) -> dict:
                 if s.confirmed_by_user_id is not None:
                     confirmed_this_month += 1
 
+    # The mentor's soonest progress checkpoint (US-12), by the same rule as the reminder: each mentorship's
+    # latest feedback from this mentor, or else acceptance, plus the interval.
     next_checkpoint = None
     if active:
-        earliest = min(m for m in active if (m.reached_out_at or m.assigned_at) is not None)
-        base = earliest.reached_out_at or earliest.assigned_at
-        due = base + timedelta(hours=timing_hours("feedback_checkpoint", 336))
-        student = earliest.problem.student
+        due, soonest = min(((mentor_checkpoint_at(m), m) for m in active), key=lambda pair: (pair[0], pair[1].id))
         next_checkpoint = {
             "date": due.date().isoformat(),
-            "student": {"name": student.name},
+            "student": {"name": soonest.problem.student.name},
         }
 
     capacity_request = None
@@ -118,23 +118,19 @@ def serialize_assignment(mentorship) -> dict:
 def serialize_mentorship_summary(mentorship) -> dict:
     """A compact view of an active mentorship for the dashboard table."""
     held = [s for s in mentorship.sessions if s.status == "held"]
-    planned = [s for s in mentorship.sessions if s.status == "planned"]
-    next_session = None
-    if planned:
-        next_session = min(planned, key=lambda s: s.planned_at or utcnow())
+    # The next session still to come: a planned session whose time has passed is not "next".
+    now = utcnow()
+    upcoming = [s for s in mentorship.sessions if s.status == "planned" and s.planned_at and as_utc(s.planned_at) > now]
+    next_session = min(upcoming, key=lambda s: (as_utc(s.planned_at), s.id), default=None)
     return {
         "id": mentorship.id,
         "student": {
             "name": mentorship.problem.student.name,
         },
-        "started_at": mentorship.assigned_at,
+        "started_at": mentorship.answered_at or mentorship.assigned_at,
         "held": len(held),
-        "next_session": {
-            "date": next_session.planned_at.date().isoformat() if next_session and next_session.planned_at else None,
-            "time": next_session.planned_at.strftime("%H:%M") if next_session and next_session.planned_at else None,
-        }
-        if next_session
-        else None,
+        # The whole session, so the page shows planned_at in the mentor's own time zone.
+        "next_session": serialize_session(next_session) if next_session else None,
     }
 
 
@@ -362,7 +358,7 @@ def get_mentor_profile(mentor: Mentor) -> dict:
         "available": mentor.available,
         "channel": mentor.preferred_channel,
         "contact": mentor.contact or "",
-        "availability": mentor.mentoring_style or "",
+        "availability": mentor.availability_text,
         "mentoring_style": mentor.mentoring_style,
         "timezone": mentor.time_zone,
         "capacity": mentor.capacity,
@@ -376,10 +372,12 @@ def update_mentor_profile(mentor: Mentor, values: dict) -> dict:
     mentor.available = values.get("available", mentor.available)
     mentor.preferred_channel = values.get("channel", mentor.preferred_channel)
     mentor.contact = values.get("contact", mentor.contact)
-    if "mentoring_style" in values and values["mentoring_style"] is not None:
-        mentor.mentoring_style = values["mentoring_style"]
-    elif "availability" in values:
-        mentor.mentoring_style = values["availability"]
+    # "When are you free?" and the mentoring style are separate fields (they used to share mentoring_style,
+    # so saving one overwrote the other).
+    if "availability" in values:
+        mentor.availability_note = (values["availability"] or "").strip() or None
+    if "mentoring_style" in values:
+        mentor.mentoring_style = (values["mentoring_style"] or "").strip() or None
     mentor.time_zone = values.get("timezone", mentor.time_zone)
     audit.record(
         "update_mentor_profile",
@@ -409,7 +407,8 @@ def get_mentorship_detail(mentorship_id: int, mentor: Mentor) -> dict:
         "assigned_at": mentorship.assigned_at,
         "answered_at": mentorship.answered_at,
         "reached_out_at": mentorship.reached_out_at,
-        "checkpoint_due": checkpoint_due(mentorship),
+        # The mentor's own checkpoint: checkpoint_due() is the student's, from the student's feedback.
+        "checkpoint_due": mentor_checkpoint_at(mentorship).date(),
         "topics": [tag.name for tag in mentorship.problem.tags],
         "problem": mentorship.problem.description,
         "student": {
@@ -423,7 +422,7 @@ def get_mentorship_detail(mentorship_id: int, mentor: Mentor) -> dict:
             "name": mentor.name,
             "contact": mentor.contact or "",
             "channel": mentor.preferred_channel,
-            "availability": mentor.mentoring_style or "",
+            "availability": mentor.availability_text,
             "timezone": mentor.time_zone,
         },
         "sessions": [serialize_session(session) for session in mentorship.sessions],
@@ -481,7 +480,7 @@ def serialize_pool_mentor(mentor: Mentor, loads: dict[int, int], asked: set[int]
         "channel": mentor.preferred_channel,
         "contact": mentor.contact,
         "timezone": mentor.time_zone,
-        "availability": [f"{a.day_of_week} {a.start_time}-{a.end_time}" for a in mentor.availabilities],
+        "availability": [mentor.availability_note] if mentor.availability_note else mentor.availability_slots,
         "capacity_requested": mentor.id in asked,
         "verified_by": display_name(mentor.verified_by),
         "verified_at": mentor.verified_at,

@@ -89,6 +89,16 @@ def _latest_mentor_feedback(mentorship: Mentorship) -> Feedback | None:
     )
 
 
+def mentor_checkpoint_at(mentorship: Mentorship) -> datetime:
+    """When the mentor's next progress feedback is due (US-12): their latest feedback, or else their
+    acceptance, plus IIC's checkpoint interval. The same rule as the reminder and the overdue flag below,
+    for the mentor's own pages."""
+    interval = timedelta(hours=timing_hours("feedback_checkpoint", FEEDBACK_CHECKPOINT_HOURS))
+    latest = _latest_mentor_feedback(mentorship)
+    base = as_utc(latest.submitted_at) if latest is not None else escalations.accepted_at(mentorship)
+    return base + interval
+
+
 def feedback_reminders(now: datetime) -> int:
     """US-12: remind each active mentorship's mentor once when a feedback checkpoint falls due."""
     interval = timedelta(hours=timing_hours("feedback_checkpoint", FEEDBACK_CHECKPOINT_HOURS))

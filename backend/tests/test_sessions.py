@@ -259,7 +259,8 @@ def test_both_participants_and_iic_see_a_scheduled_session(
     [mine] = student_client.get("/api/mentorships/me").get_json()["mentorship"]["sessions"]
     assert mine["id"] == created["id"]
     next_session = mentor_client.get(DASHBOARD).get_json()["mentorships"][0]["next_session"]
-    assert next_session == {"date": _future_date(), "time": "18:00"}
+    assert (next_session["id"], next_session["date"], next_session["time"]) == (created["id"], _future_date(), "18:00")
+    assert next_session["planned_at"].startswith(f"{_future_date()}T18:00")  # UTC, for the page's local time
 
 
 @pytest.mark.parametrize("channel", ["Google Meet", "Phone", "Email", "Other"])

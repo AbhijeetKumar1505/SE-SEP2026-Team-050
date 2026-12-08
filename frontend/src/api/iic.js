@@ -73,7 +73,8 @@ const mapMentor = (m) => ({
   experience: m.experience ?? [],
   channel: m.channel,
   contact: m.contact,
-  availability: m.availability,
+  // A list of slots, such as ["Wednesday 19:00–20:00", "Sunday 11:00–12:00"], shown as one line.
+  availability: Array.isArray(m.availability) ? m.availability.join(', ') : m.availability,
   timezone: m.timezone ?? m.time_zone,
   capacityRequested: !!m.capacity_requested,
   verifiedBy: m.verified_by,

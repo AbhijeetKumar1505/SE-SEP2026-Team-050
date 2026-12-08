@@ -1,6 +1,7 @@
 from marshmallow import EXCLUDE, Schema, fields, validate
 
 from ..mentorships.schemas import StepSchema
+from ..sessions.schemas import SessionSchema
 from ..students.schemas import RowErrorSchema
 from .models import MENTOR_STATUSES
 
@@ -63,7 +64,9 @@ class MentorshipSummarySchema(Schema):
     student = fields.Dict(required=True)
     started_at = fields.DateTime(required=True)
     held = fields.Integer(required=True, metadata={"example": 3})
-    next_session = fields.Dict(allow_none=True)
+    next_session = fields.Nested(
+        SessionSchema, allow_none=True, metadata={"description": "The next planned session still to come, if any"}
+    )
 
 
 class MentorshipDetailSchema(Schema):
@@ -74,12 +77,15 @@ class MentorshipDetailSchema(Schema):
     assigned_at = fields.DateTime(required=True)
     answered_at = fields.DateTime(allow_none=True)
     reached_out_at = fields.DateTime(allow_none=True)
-    checkpoint_due = fields.Date(allow_none=True, metadata={"example": "2026-11-30"})
+    checkpoint_due = fields.Date(
+        allow_none=True,
+        metadata={"description": "When the mentor's next progress feedback is due (US-12)", "example": "2026-11-30"},
+    )
     topics = fields.List(fields.String(), required=True, metadata={"example": ["Computer vision"]})
     problem = fields.String(required=True, metadata={"example": "Choosing electives..."})
     student = fields.Dict(required=True)
     mentor = fields.Dict(required=True)
-    sessions = fields.List(fields.Dict(), required=True, metadata={"example": [{"id": 5, "status": "planned"}]})
+    sessions = fields.Nested(SessionSchema, many=True, required=True)
 
 
 class DashboardSchema(Schema):

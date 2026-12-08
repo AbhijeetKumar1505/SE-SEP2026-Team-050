@@ -178,7 +178,7 @@ export async function getMyMentorship() {
   return {
     mentorship: {
       id: m.id,
-      startedAt: m.assigned_at,
+      startedAt: m.answered_at ?? m.assigned_at, // when the mentor accepted, as the mentor's page shows
       reachedOutAt: m.reached_out_at,
       goal: m.goal,
       steps: (m.steps ?? []).map(mapStep),
