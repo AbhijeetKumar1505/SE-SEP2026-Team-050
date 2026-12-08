@@ -67,7 +67,8 @@ def open_case(mentorship_id: int, values: dict, *, user: User) -> CaseRecord:
     )
     db.session.add(case)
     db.session.flush()
-    audit.record("open_case", "case", case.id, actor=user, details=f"Opened a {case_type} case.")
+    kind = {"change": "a change", "end": "an end", "misconduct": "a concern"}.get(case_type, f"a {case_type}")
+    audit.record("open_case", "case", case.id, actor=user, details=f"Opened {kind} case.")
     student, mentor = mentorship.problem.student, mentorship.mentor
     for coordinator in coordinators(mentorship):
         notifications.notify(

@@ -9,7 +9,7 @@ import Section from '../../components/Section'
 import { OUTCOMES, RANGES, SERIES } from '../../constants/insights'
 import useFetch from '../../hooks/useFetch'
 import { downloadCsv } from '../../utils/download'
-import { fmtDate } from '../../utils/format'
+import { fmtDate, plural } from '../../utils/format'
 
 const topicColumns = [
   { header: 'Topic', cell: (t) => t.topic },
@@ -25,8 +25,12 @@ export default function Insights() {
   if (!data) return <Loading />
 
   const { topics, outcomes, ratioThreshold } = data
-  const pct = (n) => Math.round((n / outcomes.ended) * 100)
-  const change = `${data.changePct < 0 ? '−' : '+'}${Math.abs(data.changePct)}% vs previous period`
+  const pct = (n) => (outcomes.ended ? Math.round(((n ?? 0) / outcomes.ended) * 100) : 0)
+  // changePct is null when the previous period had no problems: there is nothing to compare with.
+  const change =
+    data.changePct == null
+      ? 'None in the previous period'
+      : `${data.changePct < 0 ? '−' : '+'}${Math.abs(data.changePct)}% vs previous period`
   const kpis = [
     ['Problems submitted', data.problemsSubmitted, change],
     ['Median time to assignment', `${data.medianDaysToAssignment} days`, 'From submission to mentor assigned'],
@@ -115,14 +119,14 @@ export default function Insights() {
       <Row className="g-3">
         <Col lg={7}>
           <Section title="Outcomes of ended mentorships">
-            <p className="small text-muted">{outcomes.ended} mentorships ended in this period, by final progress status</p>
+            <p className="small text-muted">{plural(outcomes.ended, 'mentorship')} ended in this period, by final progress status</p>
             <ProgressBar className="mb-3">
               {OUTCOMES.map(({ key, label, tone }) => (
                 <ProgressBar
                   key={key}
                   className={`bg-${tone}-subtle text-${tone}-emphasis`}
                   now={pct(outcomes[key])}
-                  label={`${outcomes[key]}`}
+                  label={`${outcomes[key] ?? 0}`}
                   aria-label={label}
                 />
               ))}
@@ -132,7 +136,7 @@ export default function Insights() {
                 <ListGroup.Item key={key} className="px-0 d-flex justify-content-between">
                   <Pill tone={tone}>{label}</Pill>
                   <span>
-                    {outcomes[key]} · {pct(outcomes[key])}%
+                    {outcomes[key] ?? 0} · {pct(outcomes[key])}%
                   </span>
                 </ListGroup.Item>
               ))}

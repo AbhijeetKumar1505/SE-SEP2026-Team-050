@@ -28,6 +28,7 @@ class Mentor(db.Model):
     biography = db.Column(db.Text)
     organisation = db.Column(db.String(128))
     mentoring_style = db.Column(db.Text)
+    availability_note = db.Column(db.Text)  # "When are you free?", in the mentor's words (US-10)
     preferred_channel = db.Column(db.String(64), default="Google Meet")
     time_zone = db.Column(db.String(64), default="Asia/Kolkata")
     contact = db.Column(db.String(254))  # email or phone for students to reach the mentor
@@ -42,6 +43,16 @@ class Mentor(db.Model):
     verified_by = db.relationship("User", foreign_keys=[verified_by_user_id])
     tags = db.relationship("TopicTag", secondary=mentor_tag, lazy="selectin")
     availabilities = db.relationship("Availability", backref="mentor", cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def availability_slots(self) -> list[str]:
+        """The offered time slots, such as "Monday 18:00–19:00"."""
+        return [f"{slot.day_of_week} {slot.start_time}–{slot.end_time}" for slot in self.availabilities]
+
+    @property
+    def availability_text(self) -> str:
+        """When the mentor is free: what they wrote, or else their time slots; "" if neither."""
+        return self.availability_note or ", ".join(self.availability_slots)
 
     def __repr__(self) -> str:
         return f"<Mentor {self.id} {self.name}>"

@@ -150,8 +150,7 @@ def serialize_mentor(mentor) -> dict:
     biography = (mentor.biography or "").strip()
     sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", biography) if part.strip()]
     experience = sentences[:3] or ([mentor.organisation] if mentor.organisation else [])
-    slots = ", ".join(f"{slot.day_of_week} {slot.start_time}–{slot.end_time}" for slot in mentor.availabilities)
-    availability = slots or "Flexible"
+    availability = mentor.availability_text or "Flexible"
     return {
         "name": mentor.name,
         "headline": mentor.organisation or (sentences[0] if sentences else "Mentor"),

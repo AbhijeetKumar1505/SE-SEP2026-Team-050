@@ -50,9 +50,22 @@ def ranked_candidates(problem: Problem, loads: dict[int, int]) -> list[Candidate
     return candidates
 
 
+def previous_mentors(problem: Problem) -> set[int]:
+    """Mentors who already had this problem: they ended the mentorship, IIC ended it, or the assignment
+    expired. (A declined assignment is deleted, so it leaves no mentorship behind.)"""
+    return {m.mentor_id for m in problem.mentorships if m.status not in ("pending", "active")}
+
+
 def recommendations(problem: Problem, loads: dict[int, int]) -> list[Candidate]:
-    """Up to four candidates who share at least one topic tag with the problem (US-04)."""
-    return [c for c in ranked_candidates(problem, loads) if c.shared_tags][:MAX_RECOMMENDATIONS]
+    """Up to four candidates who share at least one topic tag with the problem (US-04).
+
+    A problem that needs reassignment is not recommended to its previous mentors again. IIC can still
+    choose one from the full list of eligible mentors.
+    """
+    previous = previous_mentors(problem)
+    return [c for c in ranked_candidates(problem, loads) if c.shared_tags and c.mentor.id not in previous][
+        :MAX_RECOMMENDATIONS
+    ]
 
 
 def serialize(candidates: list[Candidate], loads: dict[int, int], asked: set[int]) -> list[dict]:

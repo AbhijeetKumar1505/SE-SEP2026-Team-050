@@ -149,6 +149,22 @@ def test_a_problem_needing_reassignment_gets_recommendations(client, iic, proble
     assert [m["id"] for m in client.get(url(problem.id), headers=iic).get_json()] == [mentor.id]
 
 
+@pytest.mark.parametrize("ended", ["ended_by_mentor", "ended_by_iic", "expired"])
+def test_a_problem_is_not_recommended_to_its_previous_mentor_again(client, iic, problem, make_mentor, ended):
+    previous = make_mentor("Previous", ["Computer vision", "Choosing electives"])
+    other = make_mentor("Other", ["Computer vision"])
+    db.session.add(
+        Mentorship(problem_id=problem.id, mentor_id=previous.id, status=ended, assigned_at=datetime.now(UTC))
+    )
+    problem.status = "reassignment_needed"
+    db.session.commit()
+
+    assert [m["id"] for m in client.get(url(problem.id), headers=iic).get_json()] == [other.id]
+    # IIC can still choose them on purpose, from the full list.
+    eligible = client.get(url(problem.id, "eligible-mentors"), headers=iic).get_json()
+    assert [m["id"] for m in eligible] == [previous.id, other.id]
+
+
 def test_an_unknown_problem_is_404(client, iic):
     assert client.get(url(999), headers=iic).status_code == 404
 

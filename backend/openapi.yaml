@@ -1396,6 +1396,7 @@ components:
           format: date-time
           type: string
         checkpoint_due:
+          description: When the mentor's next progress feedback is due (US-12)
           example: '2026-11-30'
           format: date
           nullable: true
@@ -1417,12 +1418,8 @@ components:
           nullable: true
           type: string
         sessions:
-          example:
-          - id: 5
-            status: planned
           items:
-            additionalProperties: {}
-            type: object
+            $ref: '#/components/schemas/Session'
           type: array
         status:
           example: active
@@ -1530,9 +1527,11 @@ components:
           example: 2
           type: integer
         next_session:
-          additionalProperties: {}
-          nullable: true
-          type: object
+          anyOf:
+          - $ref: '#/components/schemas/Session'
+          - nullable: true
+            type: object
+          description: The next planned session still to come, if any
         started_at:
           format: date-time
           type: string

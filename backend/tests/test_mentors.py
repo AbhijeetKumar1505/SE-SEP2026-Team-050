@@ -6,8 +6,14 @@ import pytest
 
 from app.auth.models import IIC, LEADERSHIP, STUDENT
 from app.extensions import db
+from app.feedback.models import Feedback
 from app.mentors.models import CapacityRequest
+from app.mentorships.models import Mentorship
+from app.models import as_utc
 from app.monitoring import flags
+from app.problems.models import Problem
+from app.sessions.models import Session as MentoringSession
+from app.students.models import Student
 
 DASHBOARD = "/api/mentors/me/dashboard"
 PROFILE = "/api/mentors/me"
@@ -73,7 +79,8 @@ def test_mentor_reads_own_profile(mentor_client, sample_mentor):
     assert body["available"] == sample_mentor.available
     assert body["channel"] == sample_mentor.preferred_channel
     assert body["contact"] == (sample_mentor.contact or "")
-    assert body["availability"] == (sample_mentor.mentoring_style or "")
+    assert body["availability"] == "Saturday 10:00–11:30"  # the mentor's time slot, not their mentoring style
+    assert body["mentoring_style"] == sample_mentor.mentoring_style
     assert body["timezone"] == sample_mentor.time_zone
     assert body["capacity"] == sample_mentor.capacity
     assert body["expertise"] == []
@@ -614,3 +621,110 @@ def test_an_ended_mentorship_takes_no_new_sessions(mentor_client, student_client
         json={"mentorship_id": sample_mentorship.id, "status": "planned", "date": planned_day, "time": "18:00"},
     )
     assert response.status_code == 409
+
+
+# ---------- Found testing the mentor's pages in the browser (8 Dec) ----------
+
+
+def detail(mentor_client, mentorship):
+    response = mentor_client.get(f"/api/mentors/mentorships/{mentorship.id}")
+    assert response.status_code == 200
+    return response.get_json()
+
+
+def give_feedback(mentorship, author, when):
+    db.session.add(
+        Feedback(
+            mentorship_id=mentorship.id, author_user_id=author.id, progress_status="some_progress", submitted_at=when
+        )
+    )
+    db.session.commit()
+
+
+def two_weeks_after(moment):
+    return (as_utc(moment) + timedelta(days=14)).date().isoformat()
+
+
+def test_the_checkpoint_follows_the_mentors_own_feedback(mentor_client, sample_mentorship, mentor_user, student_user):
+    first = two_weeks_after(sample_mentorship.answered_at)  # no feedback yet: two weeks after acceptance
+    assert mentor_client.get(DASHBOARD).get_json()["next_checkpoint"]["date"] == first
+    assert detail(mentor_client, sample_mentorship)["checkpoint_due"] == first
+
+    give_feedback(sample_mentorship, student_user, datetime.now(UTC))  # the student's is their own checkpoint
+    assert detail(mentor_client, sample_mentorship)["checkpoint_due"] == first
+
+    now = datetime.now(UTC)
+    give_feedback(sample_mentorship, mentor_user, now)
+    assert mentor_client.get(DASHBOARD).get_json()["next_checkpoint"]["date"] == two_weeks_after(now)
+    assert detail(mentor_client, sample_mentorship)["checkpoint_due"] == two_weeks_after(now)
+
+
+def test_with_two_mentees_the_dashboard_shows_the_soonest_checkpoint(
+    mentor_client, make_user, sample_mentorship, sample_mentor
+):
+    student = Student(user_id=make_user(STUDENT).id, student_number="23F9000001", name="Second Mentee")
+    db.session.add(student)
+    db.session.flush()
+    problem = Problem(student_id=student.id, title="Second", description="A second problem.", status="mentor_assigned")
+    db.session.add(problem)
+    db.session.flush()
+    accepted = datetime.now(UTC) - timedelta(days=10)  # due in 4 days, before the sample's 13
+    db.session.add(
+        Mentorship(
+            problem_id=problem.id,
+            mentor_id=sample_mentor.id,
+            status="active",
+            assigned_at=accepted,
+            answered_at=accepted,
+        )
+    )
+    db.session.commit()
+
+    response = mentor_client.get(DASHBOARD)  # was a 500: min() compared two mentorships
+    assert response.status_code == 200
+    assert response.get_json()["next_checkpoint"]["student"] == {"name": "Second Mentee"}
+
+
+def test_the_next_session_is_the_soonest_still_to_come(mentor_client, sample_mentorship):
+    now = datetime.now(UTC)
+    for days in (-3, 5, 2):  # a planned session whose time has passed is not "next"
+        db.session.add(
+            MentoringSession(
+                mentorship_id=sample_mentorship.id, status="planned", planned_at=now + timedelta(days=days)
+            )
+        )
+    db.session.commit()
+
+    [row] = mentor_client.get(DASHBOARD).get_json()["mentorships"]
+    assert row["next_session"]["date"] == (now + timedelta(days=2)).date().isoformat()
+    assert row["next_session"]["planned_at"]  # the page shows it in the mentor's own time zone
+
+
+def test_the_mentors_session_list_has_iso_dates(mentor_client, sample_mentorship):
+    for days_ago in (20, 3):
+        db.session.add(
+            MentoringSession(
+                mentorship_id=sample_mentorship.id,
+                status="held",
+                held_at=datetime.now(UTC) - timedelta(days=days_ago),
+                duration_minutes=30,
+            )
+        )
+    db.session.commit()
+
+    sessions = detail(mentor_client, sample_mentorship)["sessions"]
+    # Was "Mon, 09 Nov 2026 00:00:00 GMT", which the page sorted alphabetically by weekday.
+    assert all(len(s["date"]) == 10 and s["date"][4] == "-" for s in sessions)
+
+
+def test_availability_and_mentoring_style_are_saved_separately(mentor_client, student_client, sample_mentorship):
+    body = mentor_client.put(
+        PROFILE, json={"availability": "Weekday evenings after 7 pm", "mentoring_style": "Hands-on code reviews."}
+    ).get_json()
+    assert (body["availability"], body["mentoring_style"]) == ("Weekday evenings after 7 pm", "Hands-on code reviews.")
+
+    body = mentor_client.put(PROFILE, json={"availability": "Saturday mornings"}).get_json()
+    assert (body["availability"], body["mentoring_style"]) == ("Saturday mornings", "Hands-on code reviews.")
+    assert detail(mentor_client, sample_mentorship)["mentor"]["availability"] == "Saturday mornings"
+    mentor = student_client.get("/api/mentorships/me").get_json()["mentorship"]["mentor"]
+    assert mentor["availability"] == "Saturday mornings"  # what the student is shown

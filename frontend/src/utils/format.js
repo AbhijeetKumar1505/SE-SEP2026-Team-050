@@ -13,7 +13,13 @@ export const localDateTime = (iso) => {
   const d = new Date(iso)
   return { date: d.toLocaleDateString('en-CA'), time: d.toTimeString().slice(0, 5) }
 }
-export const firstName = (name) => name.split(' ')[0]
+// "Dr. Priya Sharma" -> "Priya": a title is not a first name.
+const TITLES = new Set(['dr', 'prof', 'mr', 'mrs', 'ms', 'mx'])
+export const firstName = (name) => {
+  const words = name.trim().split(/\s+/)
+  const first = words.find((w) => !TITLES.has(w.replace(/\.$/, '').toLowerCase()))
+  return first ?? words[0]
+}
 export const daysSince = (d) => Math.max(0, Math.round((Date.now() - toDate(d)) / 864e5))
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const fmtDateTime = (d) =>

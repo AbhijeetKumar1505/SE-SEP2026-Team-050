@@ -14,4 +14,5 @@ export const OUTCOMES = [
   { key: 'goalMet', label: 'Goal met', tone: 'success' },
   { key: 'someProgress', label: 'Some progress', tone: 'primary' },
   { key: 'noProgress', label: 'No progress', tone: 'secondary' },
+  { key: 'noFeedback', label: 'No feedback given', tone: 'warning' }, // ended before any progress feedback
 ]
