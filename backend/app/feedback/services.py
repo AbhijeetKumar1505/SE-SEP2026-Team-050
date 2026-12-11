@@ -37,7 +37,7 @@ def submit_feedback(mentorship_id: int, values: dict, *, user: User) -> Feedback
     audit.record("submit_feedback", "feedback", feedback.id, actor=user, details="Progress feedback submitted.")
     db.session.commit()
     if side == "student" and feedback.comments:
-        review.check_feedback(feedback)
+        review.schedule_wellbeing_check(feedback)
     return feedback
 
 

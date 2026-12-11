@@ -8,6 +8,13 @@ export const hoursLeft = (deadline) => Math.max(0, Math.ceil((new Date(deadline)
 export const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local time
 export const nowTime = () => new Date().toTimeString().slice(0, 5) // HH:MM, local time
 
+export const isPastDuePlanned = (session) => {
+  if (session.status !== 'Planned') return false
+  if (session.plannedAt) return new Date(session.plannedAt).getTime() <= Date.now()
+  const curDate = today()
+  return session.date < curDate || (session.date === curDate && !!session.time && session.time <= nowTime())
+}
+
 // A UTC timestamp from the API as the local date (YYYY-MM-DD) and time (HH:MM) the forms use.
 export const localDateTime = (iso) => {
   const d = new Date(iso)

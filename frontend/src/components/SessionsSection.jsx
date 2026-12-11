@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
 import { addSession, cancelSession, confirmSession, updateSession } from '../api/mentorship'
 import { SESSION_FORMS } from '../constants/mentor'
-import { today } from '../utils/format'
+import { isPastDuePlanned, today } from '../utils/format'
 import ConfirmModal from './ConfirmModal'
 import Section from './Section'
 import SessionList from './SessionList'
@@ -41,11 +41,16 @@ export default function SessionsSection({ mentorshipId, sessions, role, onChange
             {error}
           </Alert>
         )}
+        {sessions.some(isPastDuePlanned) && (
+          <Alert variant="warning" className="small py-2">
+            A planned session’s time has passed. Please mark it as held or cancel it below.
+          </Alert>
+        )}
         <SessionList
           sessions={sessions}
           role={role}
           onConfirm={confirm}
-          onMarkHeld={(s) => open('markHeld', { ...s, date: today() })}
+          onMarkHeld={(s) => open('markHeld', { ...s, date: s.date && s.date <= today() ? s.date : today() })}
           onEdit={(s) => open(s.status === 'Held' ? 'editHeld' : 'editPlanned', s)}
           onCancel={(s) => setCancelling(s.id)}
         />
