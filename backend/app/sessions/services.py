@@ -1,6 +1,6 @@
 """C9 business rules for sessions (US-11). A session records when, where and how long, never content."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from datetime import time as clock_time
 
 from flask_smorest import abort
@@ -11,6 +11,9 @@ from ..extensions import db
 from ..mentorships.access import participant_side
 from ..mentorships.models import Mentorship
 from ..models import as_utc, utcnow
+from ..monitoring import flags
+from ..monitoring.escalations import INACTIVE_HOURS
+from ..settings.services import timing_hours
 from .models import Session
 
 
@@ -70,7 +73,7 @@ def _resolve_when(values: dict) -> datetime:
     return as_utc(datetime.combine(day, raw_time or clock_time(0, 0)))
 
 
-def _apply_values(session: Session, values: dict, *, user: User) -> None:
+def _apply_values(session: Session, mentorship: Mentorship, values: dict, *, user: User) -> None:
     when = _resolve_when(values)
     now = utcnow()
     if values["status"] == "planned":
@@ -109,6 +112,15 @@ def _apply_values(session: Session, values: dict, *, user: User) -> None:
         session.duration_minutes = values.get("duration")
         session.topic_category = (values.get("topic") or "").strip() or None
         session.meeting_link = None
+        _resolve_activity_flags(mentorship, held_at=when, now=now)
+
+
+def _resolve_activity_flags(mentorship: Mentorship, *, held_at: datetime, now: datetime) -> None:
+    """Resolve session-inactivity flags immediately when a recent held session is saved."""
+    flags.resolve(mentorship, flags.FIRST_SESSION_OVERDUE, now=now)
+    window = timedelta(hours=timing_hours("session_inactive", INACTIVE_HOURS))
+    if now - held_at < window:
+        flags.resolve(mentorship, flags.INACTIVE, now=now)
 
 
 def create_session(values: dict, *, user: User) -> Session:
@@ -120,7 +132,7 @@ def create_session(values: dict, *, user: User) -> Session:
     if mentorship.status != "active":
         abort(409, message="Only an active mentorship can log or schedule sessions.")
     session = Session(mentorship_id=mentorship.id, status=values["status"])
-    _apply_values(session, values, user=user)
+    _apply_values(session, mentorship, values, user=user)
     db.session.add(session)
     db.session.flush()
     audit.record("log_session", "session", session.id, actor=user, details="Session details saved.")
@@ -129,7 +141,7 @@ def create_session(values: dict, *, user: User) -> Session:
 
 
 def update_session(session: Session, values: dict, *, user: User) -> Session:
-    _apply_values(session, values, user=user)
+    _apply_values(session, session.mentorship, values, user=user)
     audit.record("update_session", "session", session.id, actor=user, details="Session details edited.")
     db.session.commit()
     return session

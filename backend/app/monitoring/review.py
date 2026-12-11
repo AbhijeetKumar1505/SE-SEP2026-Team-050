@@ -10,6 +10,8 @@ Only IIC closes it, with "I'll follow up" (reviewed) or "Not a concern" (dismiss
 contacts anyone and never changes the mentorship.
 """
 
+import threading
+
 from flask import current_app
 from flask_smorest import abort
 from sqlalchemy import and_, or_
@@ -150,6 +152,29 @@ def check_feedback(feedback: Feedback) -> MonitoringFlag | None:
         db.session.rollback()
         current_app.logger.exception("The wellbeing check failed for feedback %s.", feedback.id)
         return None
+
+
+def schedule_wellbeing_check(feedback: Feedback) -> threading.Thread | None:
+    """Run the wellbeing check asynchronously after the response, or inline during synchronous tests."""
+    run_async = current_app.config.get("ASYNC_WELLBEING_CHECK")
+    if run_async is None:
+        run_async = not current_app.testing
+    if not run_async:
+        check_feedback(feedback)
+        return None
+
+    app = current_app._get_current_object()
+    feedback_id = feedback.id
+
+    def _run() -> None:
+        with app.app_context():
+            loaded = db.session.get(Feedback, feedback_id)
+            if loaded is not None:
+                check_feedback(loaded)
+
+    thread = threading.Thread(target=_run, name=f"wellbeing-check-{feedback_id}", daemon=True)
+    thread.start()
+    return thread
 
 
 def resolve_wellbeing_flag(mentorship_id: int, outcome: str, *, actor: User) -> dict:
