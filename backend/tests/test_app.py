@@ -5,7 +5,7 @@ from flask_smorest import abort
 from openapi_spec_validator import validate
 
 from app import create_app
-from app.config import DEV_SECRET, ProductionConfig, database_url
+from app.config import DEV_SECRET, ProductionConfig, database_url, engine_options
 from app.modules import BLUEPRINTS
 
 MODULES = [
@@ -47,6 +47,16 @@ def test_production_refuses_a_short_signing_key(monkeypatch):
 def test_old_postgres_scheme_is_normalised(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host:5432/db")
     assert database_url("sqlite://") == "postgresql://u:p@host:5432/db"
+
+
+def test_postgres_connections_are_tested_before_use():
+    """Neon closes idle connections when its compute scales to zero; a closed one must not fail a request."""
+    assert engine_options("postgresql://u:p@host/db") == {"pool_pre_ping": True, "pool_recycle": 300}
+    assert engine_options("sqlite:///mentoring.db") == {}
+
+
+def test_testing_config_keeps_the_default_pool(app):
+    assert app.config["SQLALCHEMY_ENGINE_OPTIONS"] == {}
 
 
 def test_health_check(client):

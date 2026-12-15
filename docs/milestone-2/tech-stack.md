@@ -6,7 +6,7 @@ Decided 30 Oct 2026 · Owner: Abhijeet Kumar
 
 A **Flask REST API** with a **React single-page frontend** built with Vite. SQLAlchemy runs on SQLite for development and tests and on PostgreSQL for the hosted demo. Tests use **pytest**, and the **Swagger (OpenAPI) YAML** is generated from the code.
 
-It is one application split into modules. There are no microservices. The team agreed on React for the frontend. Hosting will be decided later (see Open points).
+It is one application split into modules. There are no microservices. The team agreed on React for the frontend. Hosting was decided on 15 Dec 2026 (see [Hosting](#hosting-scrum-171)).
 
 ## Why not Next.js and Supabase
 
@@ -73,7 +73,7 @@ We keep the parts of that recommendation that fit:
 | Continuous integration | GitHub Actions runs Ruff and pytest on every pull request |
 | Planning | Jira: board, timeline and sprints |
 | Diagrams | draw.io or Mermaid for the class and ER diagrams |
-| Hosting | Not decided yet (see Open points) |
+| Hosting | Web app on Vercel, API on Render, PostgreSQL on Neon, hourly checks on GitHub Actions (see [Hosting](#hosting-scrum-171)) |
 
 **GenAI:** none for now. If the team adds an AI feature later, it gets its own module and endpoint, it is listed in the YAML as an integrated API, and IIC still confirms every assignment.
 
@@ -125,7 +125,22 @@ Each module has `routes.py` (HTTP only), `schemas.py` (marshmallow), `services.p
 - **M4, Sprint 2 (due 6 Dec):** the Sprint 2 stories, the `run-checks` command and the insights endpoints.
 - **M5 (due 20 Dec):** hosting, seed data for the demo and the final README.
 
+## Hosting (SCRUM-171)
+
+Decided 15 Dec 2026, for the Milestone 5 working prototype. Every part runs on a free plan. The steps and settings are in [docs/deployment.md](../deployment.md).
+
+| Part | Where | Why |
+|---|---|---|
+| Web app | **Vercel**, Hobby plan: the Vite build of `frontend/`, connected to the GitHub repository | Static files with a rule that sends every page address to `index.html`. `VITE_API_URL` points it at the API |
+| API | **Render**, free web service in **Singapore**: gunicorn runs `create_app()` from `backend/` (`render.yaml`) | A normal Python host runs the Flask code unchanged. The build applies the migrations, and a commit on `main` deploys only after CI passes |
+| Database | **Neon** PostgreSQL 18, Free plan, **Singapore** (aws-ap-southeast-1) | The same SQLAlchemy models, switched by `DATABASE_URL`. The app uses the pooled connection; migrations use the direct one |
+| Hourly checks | **GitHub Actions** (`scheduled-checks.yml`) runs `flask run-checks` against Neon | Render's free plan has no cron jobs |
+
+- **The API and the database share a region.** Pages such as Monitoring make about 20 queries each. From a laptop in India, each query to Neon took about 126 ms, so those pages took about 3 seconds. From the same region they take a few milliseconds each.
+- **The Python driver is psycopg 3** (`psycopg[binary]`), the one SQLAlchemy 2.1 uses for `postgresql://` addresses. Every migration, the seed data and every GET endpoint, for all four roles, were checked on Neon before the deployment.
+- **Why not Cloudflare,** which the team mentioned at the Milestone 4 review (F-22). The web app could run there, but the API could not without being rewritten for Python Workers: their SQLite database, D1, has no transactions, and they have no SMTP and no threads. Cloudflare Containers would run it unchanged, but they need a paid plan.
+- **Free-plan limits.** The API sleeps after 15 minutes without requests, and the first request then takes about a minute. Open the app a few minutes before a demo.
+
 ## Open points
 
-1. **Hosting**, to be decided later; it is needed for the M5 working prototype. Options so far: the API on a Python host such as Render, behind gunicorn; the frontend as a static site on Netlify or Vercel; a managed PostgreSQL database such as Neon.
-2. **Email provider for the hosted demo**, decided together with hosting. Development and tests need none.
+1. **Email provider for the hosted demo.** Until one is chosen, the hosted API writes emails to its log instead of sending them (`MAIL_SUPPRESS_SEND=true`). The seeded accounts are already verified, so the demo does not need email. Development uses Mailpit, and tests need nothing.

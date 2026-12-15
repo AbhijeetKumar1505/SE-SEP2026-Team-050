@@ -22,6 +22,18 @@ def database_url(default: str) -> str:
     return url
 
 
+def engine_options(url: str) -> dict:
+    """Connection-pool settings for the database at url.
+
+    The hosted PostgreSQL (Neon) closes idle connections when its compute scales to zero after a few
+    quiet minutes, while the API keeps running. Testing each pooled connection before use, and replacing
+    old ones, stops the first request after a quiet spell from failing on a closed connection.
+    """
+    if url.startswith("postgresql"):
+        return {"pool_pre_ping": True, "pool_recycle": 300}
+    return {}
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", DEV_SECRET)
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or SECRET_KEY
@@ -29,6 +41,7 @@ class Config:
 
     # A relative SQLite path is created in the instance/ folder.
     SQLALCHEMY_DATABASE_URI = database_url("sqlite:///mentoring.db")
+    SQLALCHEMY_ENGINE_OPTIONS = engine_options(SQLALCHEMY_DATABASE_URI)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # flask-smorest: the OpenAPI document and Swagger UI.
@@ -77,6 +90,7 @@ class TestingConfig(Config):
     SECRET_KEY = "test-secret-key-for-pytest-only-000000"
     JWT_SECRET_KEY = "test-jwt-key-for-pytest-only-0000000000"
     SQLALCHEMY_DATABASE_URI = "sqlite://"  # in memory, fresh for every app
+    SQLALCHEMY_ENGINE_OPTIONS = {}  # even when DATABASE_URL in the shell names PostgreSQL
     MAIL_SUPPRESS_SEND = True
     LOG_LEVEL = "WARNING"
     OPENROUTER_API_KEY = ""  # tests never call the network: they use app.ai.provider.FakeProvider

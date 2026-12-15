@@ -10,3 +10,7 @@ flask-cors==6.0.5
 Flask-Mail==0.10.0
 marshmallow==4.4.0
 python-dotenv==1.2.4
+# The hosted demo: the PostgreSQL driver (Neon) and the production web server.
+# psycopg 3, the driver SQLAlchemy 2.1 uses for postgresql:// URLs by default.
+psycopg[binary]==3.3.10
+gunicorn==27.0.1
