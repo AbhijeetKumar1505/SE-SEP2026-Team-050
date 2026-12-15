@@ -1,0 +1,54 @@
+# Render Blueprint for the Flask API in backend/ (SCRUM-87).
+# In Render: New > Blueprint > this repository. docs/deployment.md lists the values to enter.
+# The web app runs on Vercel and the PostgreSQL database on Neon; neither is created by this file.
+services:
+  - type: web
+    name: se050-mentoring-api
+    runtime: python
+    plan: free
+    # Same region as the Neon database (aws-ap-southeast-1). Pages such as Monitoring make about
+    # 20 queries each, so the API has to sit next to the database. Render cannot change it later.
+    region: singapore
+    rootDir: backend
+    branch: main
+    # Deploy a commit on main only after its CI check ("Backend Tests & Linting") has passed.
+    autoDeployTrigger: checksPass
+    # Free services have no pre-deploy command, so the build applies the migrations. They use Neon's
+    # direct connection, as Neon advises for migrations, or DATABASE_URL if that one is not set.
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      DATABASE_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}" flask db upgrade
+    startCommand: >-
+      gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -
+    healthCheckPath: /api/health
+    envVars:
+      # The Python version CI and scripts/wsl/setup.sh use.
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: FLASK_CONFIG
+        value: production
+      # Signs the login tokens. Render generates a random 256-bit value.
+      - key: SECRET_KEY
+        generateValue: true
+      # Neon, pooled connection (its host ends in -pooler): the app's own queries.
+      - key: DATABASE_URL
+        sync: false
+      # Neon, direct connection (no -pooler): the migrations in the build.
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      # The Vercel address, such as https://<project>.vercel.app. Separate several with commas.
+      - key: CORS_ORIGINS
+        sync: false
+      # The same Vercel address, for the links in emails.
+      - key: FRONTEND_URL
+        sync: false
+      # Optional. Without a key the AI features answer with their rule-based fallback.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      # Emails are written to the log, not sent, until an email provider is chosen.
+      - key: MAIL_SUPPRESS_SEND
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO

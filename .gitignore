@@ -26,3 +26,12 @@ submission/
 
 # Personal editor and AI-tool settings (issue #12)
 opencode.json
+
+# Neon CLI (neon init): database credentials and the linked project and branch stay local
+.env
+.neon
+.env.local
+# neon init also writes a Node setup for the Neon CLI at the root; the app does not use it
+/neon.ts
+/package.json
+/package-lock.json

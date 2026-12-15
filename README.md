@@ -81,6 +81,8 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 - **Running `flask` or `pytest` yourself:** first activate the environment with `source ~/.venvs/se-sep2026-team-050/bin/activate`.
 - **If downloads time out,** WSL's DNS may be broken. Check with `getent hosts pypi.org`.
 
+**Hosted demo.** The web app runs on Vercel, the API on Render and the database on Neon, all on free plans. [docs/deployment.md](docs/deployment.md) explains how they are set up and connected.
+
 ## Repository layout
 
 | Folder | What it holds |
