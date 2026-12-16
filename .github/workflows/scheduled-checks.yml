@@ -3,7 +3,9 @@ name: Scheduled checks
 # Runs `flask run-checks` on the hosted database every hour: session reminders, escalations, and the
 # Inactive and overdue flags (US-11, US-12, US-17, US-21). Render's free plan has no cron jobs, so
 # GitHub runs it. It needs the repository secret DATABASE_URL (Neon, pooled connection); without it
-# the run is skipped. Setup: docs/deployment.md.
+# the run is skipped. The reminders' emails go into the email outbox, and the run then sends every
+# queued email with `flask send-emails` (SCRUM-191), once the Gmail secrets MAIL_USERNAME and
+# MAIL_PASSWORD are set. Setup: docs/deployment.md.
 
 on:
   schedule:
@@ -23,17 +25,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       enabled: ${{ steps.check.outputs.enabled }}
+      mail: ${{ steps.check.outputs.mail }}
     steps:
-      - name: Is the hosted database configured?
+      - name: Are the hosted database and Gmail configured?
         id: check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
         run: |
           if [ -n "$DATABASE_URL" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::The DATABASE_URL repository secret is not set, so the checks were skipped. See docs/deployment.md."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$MAIL_USERNAME" ] && [ -n "$MAIL_PASSWORD" ]; then
+            echo "mail=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mail=false" >> "$GITHUB_OUTPUT"
           fi
 
   run-checks:
@@ -65,10 +75,30 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FLASK_CONFIG: production
-          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
-          MAIL_SUPPRESS_SEND: "true"
-          # This repository is public: INFO would print the recipients and text of the emails not sent.
+          # For the links in the emails: the Vercel address, as a variable (or a secret).
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL }}
+          # The emails go into the email outbox; the next step sends them.
+          MAIL_OUTBOX: "true"
+          # This repository is public, so the log shows warnings only.
           LOG_LEVEL: WARNING
         run: |
           # The checks sign nothing, so a fresh key for each run satisfies the production configuration.
           SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" flask run-checks
+
+      # Also sends what the API queued, in case GitHub could not be asked to run "Send emails" at the
+      # time. It runs even when a check failed, so the reminders of the other checks still go out.
+      - name: Send the queued emails
+        if: ${{ !cancelled() && needs.config.outputs.mail == 'true' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FLASK_CONFIG: production
+          MAIL_SERVER: ${{ vars.MAIL_SERVER || 'smtp.gmail.com' }}
+          MAIL_PORT: ${{ vars.MAIL_PORT || '587' }}
+          MAIL_USE_TLS: "true"
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_DEFAULT_SENDER: "IITM BS Mentoring <${{ secrets.MAIL_USERNAME }}>"
+          MAIL_SUPPRESS_SEND: "false"
+          LOG_LEVEL: WARNING
+        run: |
+          SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" flask send-emails

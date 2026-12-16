@@ -28,9 +28,12 @@ def engine_options(url: str) -> dict:
     The hosted PostgreSQL (Neon) closes idle connections when its compute scales to zero after a few
     quiet minutes, while the API keeps running. Testing each pooled connection before use, and replacing
     old ones, stops the first request after a quiet spell from failing on a closed connection.
+
+    A database error names the statement's values too, such as an email's address and text. The hourly
+    jobs on GitHub Actions write their errors to logs anyone can read, so the hosted database hides them.
     """
     if url.startswith("postgresql"):
-        return {"pool_pre_ping": True, "pool_recycle": 300}
+        return {"pool_pre_ping": True, "pool_recycle": 300, "hide_parameters": True}
     return {}
 
 
@@ -72,6 +75,14 @@ class Config:
     # Flask-Mail would otherwise follow DEBUG and print every SMTP exchange, email body and links
     # included, to the log. Mailpit shows the emails; set MAIL_DEBUG=true to see the exchange.
     MAIL_DEBUG = os.environ.get("MAIL_DEBUG", "false").lower() == "true"
+    # The hosted demo: Render's free plan blocks SMTP, so the API saves each email in the email_outbox
+    # table instead of sending it, and `flask send-emails` sends them from GitHub Actions (send-emails.yml).
+    MAIL_OUTBOX = os.environ.get("MAIL_OUTBOX", "false").lower() == "true"
+    # With MAIL_OUTBOX: ask GitHub to run send-emails.yml as soon as an email is queued, so a sign-up or
+    # password reset link arrives in a minute or two, not at the next hourly run. EMAIL_DISPATCH_REPO is
+    # owner/name; the token is a fine-grained one for that repository with "Actions: read and write".
+    EMAIL_DISPATCH_REPO = os.environ.get("EMAIL_DISPATCH_REPO", "")
+    EMAIL_DISPATCH_TOKEN = os.environ.get("EMAIL_DISPATCH_TOKEN", "")
 
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
@@ -92,6 +103,8 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"  # in memory, fresh for every app
     SQLALCHEMY_ENGINE_OPTIONS = {}  # even when DATABASE_URL in the shell names PostgreSQL
     MAIL_SUPPRESS_SEND = True
+    MAIL_OUTBOX = False  # tests that need it switch it on
+    EMAIL_DISPATCH_TOKEN = ""  # tests never call GitHub
     LOG_LEVEL = "WARNING"
     OPENROUTER_API_KEY = ""  # tests never call the network: they use app.ai.provider.FakeProvider
 

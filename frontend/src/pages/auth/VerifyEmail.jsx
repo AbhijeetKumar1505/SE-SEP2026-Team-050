@@ -35,7 +35,9 @@ export function VerifyPending() {
       <div className="text-center">
         <Icon name="bi-envelope" tone="primary" />
         <h1 className="h3 mt-3">Check your inbox</h1>
-        <p className="text-muted">We sent a verification link to your institute email. Click it to continue.</p>
+        <p className="text-muted">
+          We sent a verification link to your institute email. Click it to continue. It can take a few minutes to arrive.
+        </p>
         <div className="bg-body-tertiary border rounded p-3 mb-3">
           <div className="small text-muted">Email address</div>
           <strong>{state.email}</strong>

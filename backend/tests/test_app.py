@@ -51,7 +51,11 @@ def test_old_postgres_scheme_is_normalised(monkeypatch):
 
 def test_postgres_connections_are_tested_before_use():
     """Neon closes idle connections when its compute scales to zero; a closed one must not fail a request."""
-    assert engine_options("postgresql://u:p@host/db") == {"pool_pre_ping": True, "pool_recycle": 300}
+    assert engine_options("postgresql://u:p@host/db") == {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "hide_parameters": True,  # GitHub Actions' logs are public
+    }
     assert engine_options("sqlite:///mentoring.db") == {}
 
 

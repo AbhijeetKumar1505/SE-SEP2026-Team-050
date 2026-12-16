@@ -27,7 +27,7 @@ export default function ForgotPassword() {
       <p className="text-muted mb-4">Enter your institute email address and we’ll send you instructions to reset your password.</p>
       {sent ? (
         <Alert variant="success" className="mb-0">
-          If an account exists for {sent}, a reset link is on its way. It works once, for one hour.
+          If an account exists for {sent}, a reset link is on its way. It can take a few minutes to arrive, and it works once, for one hour.
         </Alert>
       ) : (
         <Form onSubmit={handleSubmit(async ({ email }) => setSent(await requestPasswordReset(email).then(() => email)))} noValidate>
