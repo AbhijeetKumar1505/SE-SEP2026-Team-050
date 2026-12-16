@@ -395,3 +395,89 @@ def test_the_flag_and_the_comment_are_shown_to_iic_only(
     for viewer in (student_client, mentor_client):
         assert viewer.get("/api/monitoring").status_code == 403
         assert viewer.get(review_url(mid)).status_code == 403
+
+
+def test_feedback_response_does_not_wait_for_the_wellbeing_check(tmp_path, monkeypatch):
+    import threading
+
+    from app import create_app
+    from app.auth import services as auth_services
+    from app.auth.tokens import issue_token
+    from app.config import TestingConfig
+    from app.mentors.models import Mentor
+    from app.mentorships.models import Mentorship
+    from app.monitoring import review
+    from app.problems.models import Problem
+    from app.students.models import Student
+
+    monkeypatch.setattr(TestingConfig, "SQLALCHEMY_DATABASE_URI", f"sqlite:///{tmp_path / 'feedback.db'}")
+    async_app = create_app("testing")
+    async_app.config["ASYNC_WELLBEING_CHECK"] = True
+
+    started = threading.Event()
+    release = threading.Event()
+    threads = []
+
+    class SlowProvider:
+        def complete(self, system, user, *, max_tokens=400):
+            started.set()
+            assert release.wait(timeout=5)
+            return '{"concern": true, "quote": "overwhelmed", "why": "Stressed."}'
+
+    real_schedule = review.schedule_wellbeing_check
+
+    def capture_thread(feedback):
+        thread = real_schedule(feedback)
+        if thread is not None:
+            threads.append(thread)
+        return thread
+
+    monkeypatch.setattr(review, "schedule_wellbeing_check", capture_thread)
+
+    with async_app.app_context():
+        db.create_all()
+        auth_services.ensure_roles()
+        try:
+            student_user = auth_services.create_user(
+                "s-async@ds.study.iitm.ac.in", password="pw-123456", roles=[STUDENT], verified=True
+            )
+            mentor_user = auth_services.create_user(
+                "m-async@example.com", password="pw-123456", roles=[MENTOR], verified=True
+            )
+            student = Student(user_id=student_user.id, student_number="24F0009999", name="Async Student")
+            mentor = Mentor(user_id=mentor_user.id, name="Async Mentor", verification_status="active", capacity=2)
+            db.session.add_all([student, mentor])
+            db.session.flush()
+            problem = Problem(student=student, title="Async test", description="x" * 40, status="mentor_assigned")
+            db.session.add(problem)
+            db.session.flush()
+            mentorship = Mentorship(problem=problem, mentor=mentor, status="active")
+            db.session.add(mentorship)
+            db.session.commit()
+            token, _ = issue_token(student_user)
+            mentorship_id = mentorship.id
+            async_app.extensions["ai_provider"] = SlowProvider()
+
+            response = async_app.test_client().post(
+                FEEDBACK,
+                json={"mentorship_id": mentorship_id, "progress_status": "some_progress", "comment": WORRYING},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert response.status_code == 201
+            assert started.wait(timeout=2)
+            assert not release.is_set()  # response already returned before the slow AI call finished
+            assert len(threads) == 1
+
+            release.set()
+            threads[0].join(timeout=5)
+            db.session.expire_all()
+            flag = (
+                db.session.query(MonitoringFlag).filter_by(mentorship_id=mentorship_id, flag_type=flags.WELLBEING).one()
+            )
+            assert (flag.status, flag.source) == ("active", "model")
+        finally:
+            release.set()
+            for t in threads:
+                t.join(timeout=2)
+            db.session.remove()
+            db.drop_all()

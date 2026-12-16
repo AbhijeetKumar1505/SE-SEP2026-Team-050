@@ -79,9 +79,7 @@ export async function getHome() {
   const data = await request('/api/students/me/home')
   return {
     problem: data.problem ? mapProblem(data.problem) : null,
-    mentorship: data.mentorship
-      ? { reachedOut: !!data.mentorship.reached_out, mentor: data.mentorship.mentor }
-      : null,
+    mentorship: data.mentorship ? { reachedOut: !!data.mentorship.reached_out, mentor: data.mentorship.mentor } : null,
     profile: data.profile
       ? {
           level: data.profile.level,
@@ -155,13 +153,15 @@ export async function withdrawProblem(id) {
 
 // ---- S4 / S5: mentorship ----
 
-// Shared by the student and mentor workspaces. A planned session's date and time are shown in the
-// user's own time zone: the API's `date` and `time` are UTC.
+// Shared by the student and mentor workspaces. Planned and held timestamps come from the API in UTC
+// and are shown in the user's own time zone.
 export const mapSession = (s) => ({
   id: s.id,
   date: s.date,
   time: s.time,
+  plannedAt: s.status === 'planned' ? (s.planned_at ?? null) : null,
   ...(s.status === 'planned' && s.planned_at ? localDateTime(s.planned_at) : {}),
+  ...(s.status === 'held' && s.held_at ? { date: localDateTime(s.held_at).date } : {}),
   duration: s.duration,
   topic: s.topic,
   channel: s.channel,

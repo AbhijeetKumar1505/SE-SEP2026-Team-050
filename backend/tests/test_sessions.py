@@ -204,6 +204,69 @@ def test_the_web_apps_utc_timestamp_is_accepted(student_client, sample_mentorshi
     assert body["planned_at"].startswith(f"{target_day}T12:30:00")
 
 
+def test_a_held_session_logged_as_today_in_india_before_0530_is_accepted(
+    student_client, sample_mentorship, monkeypatch
+):
+    # At 20:30 UTC on 10 Dec it is 02:00 IST on 11 Dec; local midnight 11 Dec IST is 18:30 UTC on 10 Dec.
+    fake_now = datetime(2026, 12, 10, 20, 30, tzinfo=UTC)
+    monkeypatch.setattr("app.sessions.services.utcnow", lambda: fake_now)
+
+    response = student_client.post(
+        SESSIONS,
+        json={
+            "mentorship_id": sample_mentorship.id,
+            "status": "held",
+            "scheduled_at": "2026-12-11T00:00:00+05:30",
+            "duration": 30,
+        },
+    )
+    assert response.status_code == 201
+    assert response.get_json()["held_at"].startswith("2026-12-10T18:30:00")
+
+    future = student_client.post(
+        SESSIONS,
+        json={"mentorship_id": sample_mentorship.id, "status": "held", "date": "2026-12-11", "duration": 30},
+    )
+    assert future.status_code == 422
+
+
+def test_logging_a_recent_held_session_clears_inactive_and_overdue_flags_immediately(
+    student_client, mentor_client, iic_client, sample_mentorship
+):
+    from app.monitoring import flags
+
+    now = datetime.now(UTC)
+    flags.raise_flag(sample_mentorship, flags.FIRST_SESSION_OVERDUE, now=now, rule="first_session_overdue")
+    flags.raise_flag(sample_mentorship, flags.INACTIVE, now=now, rule="session_inactive")
+    db.session.commit()
+    assert set(iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"]) == {
+        "first_session_overdue",
+        "inactive",
+    }
+
+    # Backdating beyond the 14-day window resolves first_session_overdue but leaves inactive open.
+    old_day = (now - timedelta(days=20)).date().isoformat()
+    assert student_client.post(SESSIONS, json=held(sample_mentorship.id, date=old_day)).status_code == 201
+    assert iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"] == ["inactive"]
+
+    # Logging a recent held session clears the Inactive flag immediately without waiting for run_checks.
+    assert mentor_client.post(SESSIONS, json=held(sample_mentorship.id)).status_code == 201
+    assert iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"] == []
+
+
+def test_marking_a_planned_session_held_clears_inactive_flag_immediately(student_client, iic_client, sample_mentorship):
+    from app.monitoring import flags
+
+    planned_session = student_client.post(SESSIONS, json=planned(sample_mentorship.id)).get_json()
+    flags.raise_flag(sample_mentorship, flags.INACTIVE, now=datetime.now(UTC), rule="session_inactive")
+    db.session.commit()
+    assert iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"] == ["inactive"]
+
+    marked = student_client.put(f"{SESSIONS}/{planned_session['id']}", json=held(sample_mentorship.id))
+    assert marked.status_code == 200
+    assert iic_client.get("/api/monitoring").get_json()["rows"][0]["flags"] == []
+
+
 def test_iic_sees_logged_and_confirmed_counts_excluding_cancelled(
     student_client, mentor_client, iic_client, sample_mentorship
 ):
