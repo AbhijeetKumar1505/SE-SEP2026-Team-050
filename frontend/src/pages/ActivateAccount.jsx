@@ -9,6 +9,7 @@ import { useAuth } from '../context/useAuth'
 import useFetch from '../hooks/useFetch'
 import { firstName } from '../utils/format'
 import { required } from '../utils/rules'
+import ProgressButton from '../components/ProgressButton'
 
 // A4: public page opened from the activation email. Mentors never self-register.
 export default function ActivateAccount() {
@@ -20,7 +21,7 @@ export default function ActivateAccount() {
     register,
     handleSubmit,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm()
   if (!info) return <Loading />
 
@@ -62,9 +63,9 @@ export default function ActivateAccount() {
               error={errors.confirm}
               {...register('confirm', { validate: (v) => v === getValues('password') || 'The passwords don’t match.' })}
             />
-            <Button type="submit" className="w-100" disabled={isSubmitting}>
+            <ProgressButton type="submit" className="w-100" busy={isSubmitting} ok={isSubmitSuccessful} busyLabel="Activating…">
               Activate my account
-            </Button>
+            </ProgressButton>
           </Form>
         </>
       ) : (

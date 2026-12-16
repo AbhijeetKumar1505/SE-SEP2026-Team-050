@@ -12,6 +12,7 @@ import Section from '../../components/Section'
 import StatusBadge from '../../components/StatusBadge'
 import useFetch from '../../hooks/useFetch'
 import { fmtDate } from '../../utils/format'
+import ProgressButton from '../../components/ProgressButton'
 
 // I8: one mentorship's feedback from both sides for IIC, with an AI summary and the AI wellbeing flag.
 // The AI reads feedback comments and session dates only. Sessions never record what was discussed.
@@ -117,21 +118,27 @@ export default function MentorshipReview() {
             title="AI summary"
             action={
               (summary === null || summary === 'writing') && (
-                <Button size="sm" variant="outline-primary" disabled={summary === 'writing'} onClick={summarise}>
-                  <i className="bi bi-stars me-1" />
-                  {summary === 'writing' ? 'Summarising…' : 'Summarise with AI'}
-                </Button>
+                <ProgressButton
+                  size="sm"
+                  variant="outline-primary"
+                  busy={summary === 'writing'}
+                  onClick={summarise}
+                  busyLabel="Summarising…"
+                >
+                  <i className="bi bi-stars" />
+                  Summarise with AI
+                </ProgressButton>
               )
             }
           >
             {summary?.summary ? (
-              <>
+              <div className="reveal-mask">
                 <p className="mb-2">{summary.summary}</p>
                 <p className="small text-muted mb-0">
                   Based on {summary.feedbackCount} feedback {summary.feedbackCount === 1 ? 'entry' : 'entries'} and the session dates. AI
                   can be wrong, so read the feedback below before acting.
                 </p>
-              </>
+              </div>
             ) : (
               <p className="small text-muted mb-0">
                 Summarises the feedback from both sides and the session pattern. Only feedback comments and session dates are sent to the

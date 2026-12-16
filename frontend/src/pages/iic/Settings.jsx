@@ -1,6 +1,7 @@
-import { Tab, Tabs } from 'react-bootstrap'
+import { Tab } from 'react-bootstrap'
 import { addDomain, getSettings, removeDomain, updateSettings } from '../../api/iic'
 import AuditLog from '../../components/AuditLog'
+import GlideTabs from '../../components/GlideTabs'
 import Loading from '../../components/Loading'
 import Section from '../../components/Section'
 import useFetch from '../../hooks/useFetch'
@@ -16,7 +17,7 @@ export default function Settings() {
   return (
     <>
       <h1 className="h3 mb-4">Settings &amp; topic tags</h1>
-      <Tabs defaultActiveKey="timing" className="mb-3">
+      <GlideTabs defaultActiveKey="timing" className="mb-3">
         <Tab eventKey="timing" title="Timing & capacity">
           <TimingForm values={data.values} onSave={(v) => then(updateSettings(v))} />
         </Tab>
@@ -26,7 +27,7 @@ export default function Settings() {
         <Tab eventKey="tags" title="Topic tags">
           <TagManager />
         </Tab>
-      </Tabs>
+      </GlideTabs>
       <Section title="Audit log">
         <AuditLog entries={data.audit} />
       </Section>

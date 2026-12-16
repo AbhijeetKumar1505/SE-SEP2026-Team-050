@@ -20,7 +20,7 @@ export default function StudentWorkspace({ m, reload }) {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-start mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
           <h1 className="h3 mb-1">Your mentorship with {mentor.name}</h1>
           <p className="text-muted mb-0">Active since {fmtDate(m.startedAt)}</p>
@@ -35,7 +35,7 @@ export default function StudentWorkspace({ m, reload }) {
           <strong>Your request is with IIC.</strong> They’ll review it and get back to you.
         </Alert>
       )}
-      <Alert variant={overdue ? 'warning' : 'info'} className="d-flex justify-content-between align-items-center">
+      <Alert variant={overdue ? 'warning' : 'info'} className="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <strong>
           Progress feedback {overdue ? 'was due' : 'due'} {fmtDate(m.checkpointDue)}
         </strong>

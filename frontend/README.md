@@ -119,7 +119,14 @@ frontend/
 
 ## Tech stack
 
-React 19, Vite 8, React Router 7, React Bootstrap 2 (Bootstrap 5 and Bootstrap Icons), React Hook Form and Recharts. ESLint 9 and Prettier keep the code consistent.
+React 19, Vite 8, React Router 7, React Bootstrap 2 (Bootstrap 5 and Bootstrap Icons), React Hook Form and Recharts. ESLint 9 and Prettier keep the code consistent. The fonts, Lexend and Atkinson Hyperlegible Next, are bundled from npm.
+
+## Design
+
+[DESIGN.md](DESIGN.md) describes the design system:
+- the colours, type and shapes, as tokens in `src/styles/`;
+- the interactions, such as the gliding navigation pill, buttons that turn into progress bars, and skeletons while pages load;
+- the usability rules every page follows.
 
 ## Troubleshooting
 

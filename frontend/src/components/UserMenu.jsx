@@ -8,13 +8,14 @@ import { initials } from '../utils/format'
 export default function UserMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const role = ROLE_LABELS[user.role]
   return (
     <Dropdown align="end">
-      <Dropdown.Toggle variant="link" bsPrefix="p-0" className="text-body text-decoration-none d-flex align-items-center gap-2">
+      <Dropdown.Toggle variant="link" bsPrefix="user-toggle" className="border-0" aria-label={`Account: ${user.name}, ${role}`}>
         <span className="avatar">{initials(user.name)}</span>
-        <span className="text-start lh-sm">
+        <span className="user-text text-start lh-sm">
           <strong className="d-block">{user.name}</strong>
-          <small className="text-muted">{user.roll ? `${ROLE_LABELS[user.role]} · ${user.roll}` : ROLE_LABELS[user.role]}</small>
+          <small className="text-muted">{user.roll ? `${role}, ${user.roll}` : role}</small>
         </span>
       </Dropdown.Toggle>
       <Dropdown.Menu>

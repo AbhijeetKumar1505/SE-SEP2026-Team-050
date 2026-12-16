@@ -6,6 +6,7 @@ import { resetPassword } from '../../api/auth'
 import AuthLayout from '../../components/AuthLayout'
 import Field from '../../components/Field'
 import { required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 export default function ResetPassword() {
   const { token } = useParams()
@@ -62,9 +63,9 @@ export default function ResetPassword() {
           {...register('confirm', { validate: (v) => v === getValues('password') || 'The passwords don’t match.' })}
         />
         <Form.Check id="show-password" label="Show password" className="mb-3" checked={show} onChange={(e) => setShow(e.target.checked)} />
-        <Button type="submit" className="w-100" disabled={isSubmitting}>
+        <ProgressButton type="submit" className="w-100" busy={isSubmitting} ok={!error} busyLabel="Saving…">
           Reset password
-        </Button>
+        </ProgressButton>
       </Form>
     </AuthLayout>
   )

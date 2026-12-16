@@ -12,6 +12,7 @@ import Tags from '../../components/Tags'
 import { LOW_CAPACITY } from '../../constants/iic'
 import useFetch from '../../hooks/useFetch'
 import { fmtDate, fmtDateTime } from '../../utils/format'
+import ProgressButton from '../../components/ProgressButton'
 
 export default function ReviewAssign() {
   const { id } = useParams()
@@ -23,15 +24,22 @@ export default function ReviewAssign() {
   const [closing, setClosing] = useState(false)
   // AI fit notes for the listed mentors: null | 'writing' | { challenges: [text], notes: { [mentorId]: note } }
   const [notes, setNotes] = useState(null)
+  const [assigning, setAssigning] = useState(null) // the mentor being assigned, while the request runs
   if (!p || !mentors) return <Loading />
 
   const { student } = p
   const assigned = ['Awaiting mentor', 'Mentor assigned'].includes(p.status) // a student has one mentor at a time
   const notesShown = notes && notes !== 'writing'
-  const assign = (mentorId) =>
+  const assign = (mentorId) => {
+    setAssigning(mentorId)
+    setError('')
     assignMentor(id, mentorId)
       .then(() => navigate('/iic'))
-      .catch((e) => setError(e.message))
+      .catch((e) => {
+        setAssigning(null)
+        setError(e.message)
+      })
+  }
   const explain = () => {
     setNotes('writing')
     explainFit(
@@ -114,10 +122,18 @@ export default function ReviewAssign() {
                       Hide AI notes
                     </Button>
                   ) : (
-                    <Button size="sm" variant="outline-primary" disabled={notes === 'writing' || !mentors.length} onClick={explain}>
-                      <i className="bi bi-stars me-1" />
-                      {notes === 'writing' ? 'Writing notes…' : 'Explain fit with AI'}
-                    </Button>
+                    <ProgressButton
+                      size="sm"
+                      variant="outline-primary"
+                      disabled={!mentors.length}
+                      busy={notes === 'writing'}
+                      ok={notes !== null}
+                      onClick={explain}
+                      busyLabel="Writing notes…"
+                    >
+                      <i className="bi bi-stars" />
+                      Explain fit with AI
+                    </ProgressButton>
                   )}
                   <Button size="sm" variant="outline-primary" onClick={toggleList}>
                     {showAll ? 'Back to recommendations' : 'Browse all eligible mentors'}
@@ -132,7 +148,7 @@ export default function ReviewAssign() {
                     AI notes explain the ranking; they don’t change it. Check each mentor’s profile before you assign.
                   </p>
                   {notes.challenges.length > 0 && (
-                    <div className="small bg-primary-subtle text-primary-emphasis rounded p-2 mb-3">
+                    <div className="reveal-mask small bg-primary-subtle text-primary-emphasis rounded-4 p-3 mb-3">
                       <strong>Challenges {student.name} is likely to meet (AI):</strong>
                       <ul className="mb-0 mt-1">
                         {notes.challenges.map((c) => (
@@ -174,15 +190,24 @@ export default function ReviewAssign() {
                         {p.guidance.length > 0 && <> · Student prefers: {p.guidance.join(', ')}</>}
                       </div>
                       {notesShown && notes.notes[m.id] && (
-                        <div className="small bg-primary-subtle text-primary-emphasis rounded p-2 mt-2">
+                        <div
+                          className="reveal-mask small bg-primary-subtle text-primary-emphasis rounded-4 p-2 px-3 mt-2"
+                          style={{ '--reveal-delay': `${120 + i * 90}ms` }}
+                        >
                           <i className="bi bi-stars me-1" />
                           <strong>Why this mentor (AI):</strong> {notes.notes[m.id]}
                         </div>
                       )}
                     </div>
-                    <Button size="sm" onClick={() => assign(m.id)}>
+                    <ProgressButton
+                      size="sm"
+                      busy={assigning === m.id}
+                      disabled={assigning !== null && assigning !== m.id}
+                      onClick={() => assign(m.id)}
+                      busyLabel="Assigning…"
+                    >
                       Assign
-                    </Button>
+                    </ProgressButton>
                   </ListGroup.Item>
                 ))}
               </ListGroup>

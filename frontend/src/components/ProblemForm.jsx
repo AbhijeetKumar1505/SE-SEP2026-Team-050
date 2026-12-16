@@ -10,6 +10,7 @@ import Field from './Field'
 import Loading from './Loading'
 import ProblemCoach from './ProblemCoach'
 import TagPicker from './TagPicker'
+import ProgressButton from './ProgressButton'
 
 const EMPTY = { problem: '', tags: [], goal: '', guidance: [] }
 // The API's field names, and the form fields they belong to.
@@ -19,17 +20,11 @@ const API_FIELDS = { description: 'problem', tags: 'tags', desired_outcome: 'goa
 // the list stays visible, so editing a problem never drops it silently.
 function GuidancePicker({ value, onChange }) {
   const [options] = useFetch(getGuidanceOptions)
-  if (!options) return <Loading />
+  if (!options) return <Loading variant="lines" />
   const all = [...options, ...value.filter((v) => !options.includes(v))]
   const toggle = (name) => onChange(value.includes(name) ? value.filter((v) => v !== name) : [...value, name])
   return all.map((name) => (
-    <Form.Check
-      key={name}
-      id={`guidance-${name}`}
-      label={name}
-      checked={value.includes(name)}
-      onChange={() => toggle(name)}
-    />
+    <Form.Check key={name} id={`guidance-${name}`} label={name} checked={value.includes(name)} onChange={() => toggle(name)} />
   ))
 }
 
@@ -115,9 +110,9 @@ export default function ProblemForm({ defaultValues = EMPTY, submitLabel, onSubm
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={isSubmitting}>
+        <ProgressButton type="submit" busy={isSubmitting} ok={!formError} busyLabel="Saving…">
           {submitLabel}
-        </Button>
+        </ProgressButton>
       </div>
     </Form>
   )

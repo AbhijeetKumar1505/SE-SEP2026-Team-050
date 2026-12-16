@@ -13,7 +13,7 @@ export default function TagPicker({ value, onChange, max, error }) {
   if (!tags)
     return (
       <>
-        <Loading />
+        <Loading variant="lines" />
         {errorText}
       </>
     )

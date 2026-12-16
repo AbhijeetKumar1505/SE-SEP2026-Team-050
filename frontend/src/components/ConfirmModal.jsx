@@ -22,7 +22,7 @@ export default function ConfirmModal({ show, onClose, onConfirm, children, ...mo
     onClose()
   }
   return (
-    <FormModal show={show} onClose={onClose} onExited={() => setError('')} onSubmit={submit} busy={busy} {...modalProps}>
+    <FormModal show={show} onClose={onClose} onExited={() => setError('')} onSubmit={submit} busy={busy} ok={!error} {...modalProps}>
       {error && <Alert variant="danger">{error}</Alert>}
       {children}
     </FormModal>

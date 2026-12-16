@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { getTags } from '../../api/tags'
 import Details from '../../components/Details'
 import useFetch from '../../hooks/useFetch'
+import ProgressButton from '../../components/ProgressButton'
 
 // Side panel: check a mentor's credentials, set their expertise tags, verify.
 export default function VerifyPanel({ mentor, onClose, onVerify }) {
@@ -10,7 +11,7 @@ export default function VerifyPanel({ mentor, onClose, onVerify }) {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm({ defaultValues: { expertise: mentor.expertise } })
   const submit = async ({ expertise }) => {
     await onVerify(mentor.id, expertise)
@@ -47,9 +48,9 @@ export default function VerifyPanel({ mentor, onClose, onVerify }) {
           </div>
           {errors.expertise && <div className="text-danger small">{errors.expertise.message}</div>}
           <p className="small text-muted mt-2">An activation link (valid for 7 days) will be emailed to the mentor.</p>
-          <Button type="submit" disabled={!tags || isSubmitting}>
+          <ProgressButton type="submit" disabled={!tags} busy={isSubmitting} ok={isSubmitSuccessful} busyLabel="Sending…">
             Verify and send activation link
-          </Button>
+          </ProgressButton>
         </Form>
       </Offcanvas.Body>
     </Offcanvas>

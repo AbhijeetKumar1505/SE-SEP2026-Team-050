@@ -1,12 +1,18 @@
 import { Button, Dropdown, ListGroup } from 'react-bootstrap'
 import { fmtDate, fmtTime, isPastDuePlanned } from '../utils/format'
 import StatusBadge from './StatusBadge'
+import EmptyState from './EmptyState'
 
 // Sessions record when / where / how long, never what was discussed. Shared by mentor and student.
 // The other participant (role !== loggedBy) confirms a held session. Pass only the actions a user may take:
 // onMarkHeld / onCancel apply to planned sessions, onEdit to planned and held ones.
 export default function SessionList({ sessions, role, onConfirm, onEdit, onMarkHeld, onCancel }) {
-  if (!sessions.length) return <p className="text-muted mb-0">No sessions yet.</p>
+  if (!sessions.length)
+    return (
+      <EmptyState art="calendar" title="No sessions yet">
+        Schedule your next one, or log one you’ve already had.
+      </EmptyState>
+    )
   return (
     <ListGroup variant="flush">
       {[...sessions]

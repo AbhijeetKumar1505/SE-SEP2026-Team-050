@@ -14,6 +14,7 @@ import useFetch from '../../hooks/useFetch'
 import { showApiErrors } from '../../utils/apiErrors'
 import { fmtDate, fmtDateTime } from '../../utils/format'
 import { required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 // I6: IIC reads a case, records the other participant's side, and decides (US-18).
 
@@ -97,14 +98,17 @@ export default function CaseDetail() {
                   error={response.formState.errors.text}
                   {...response.register('text', required(`Write what ${c.otherName} said.`, 1000))}
                 />
-                <Button
+                <ProgressButton
                   type="submit"
                   variant="outline-primary"
                   size="sm"
-                  disabled={!response.formState.isDirty || response.formState.isSubmitting}
+                  disabled={!response.formState.isDirty}
+                  busy={response.formState.isSubmitting}
+                  ok={response.formState.isSubmitSuccessful}
+                  doneLabel="Saved"
                 >
                   Save response
-                </Button>
+                </ProgressButton>
               </Form>
             ) : (
               <p className={c.otherResponse ? 'mb-0' : 'text-muted mb-0'}>{c.otherResponse || 'Not recorded.'}</p>
@@ -148,13 +152,17 @@ export default function CaseDetail() {
                   {...decision.register('reason', reasonRule)}
                 />
                 <p className="small text-muted">Both participants are told the decision and the reason, and it is logged.</p>
-                <Button
+                <ProgressButton
                   type="submit"
                   variant={chosen === 'remove_mentor' ? 'danger' : 'primary'}
-                  disabled={decision.formState.isSubmitting || responseMissing}
+                  disabled={responseMissing}
+                  busy={decision.formState.isSubmitting}
+                  ok={!decisionError}
+                  busyLabel="Recording…"
+                  doneLabel="Recorded"
                 >
                   Record decision
-                </Button>
+                </ProgressButton>
               </Form>
             </Section>
           ) : (

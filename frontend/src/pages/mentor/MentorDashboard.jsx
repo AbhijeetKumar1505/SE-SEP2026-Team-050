@@ -10,6 +10,7 @@ import { useAuth } from '../../context/useAuth'
 import useFetch from '../../hooks/useFetch'
 import { firstName, fmtDate, fmtTime } from '../../utils/format'
 import AssignmentCard from './AssignmentCard'
+import EmptyState from '../../components/EmptyState'
 
 export default function MentorDashboard() {
   const { user } = useAuth()
@@ -73,34 +74,36 @@ export default function MentorDashboard() {
 
       <Section title="Active mentorships">
         {mentorships.length ? (
-          <Table hover responsive className="align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Mentee</th>
-                <th>Started</th>
-                <th>Sessions held</th>
-                <th>Next session</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {mentorships.map((m) => (
-                <tr key={m.id}>
-                  <td>{m.student.name}</td>
-                  <td>{fmtDate(m.startedAt)}</td>
-                  <td>{m.held}</td>
-                  <td>{m.nextSession ? `${fmtDate(m.nextSession.date)}, ${fmtTime(m.nextSession.time)}` : '—'}</td>
-                  <td className="text-end">
-                    <Button as={Link} to={`/mentor/mentorships/${m.id}`} size="sm" variant="outline-primary">
-                      Open workspace
-                    </Button>
-                  </td>
+          <div className="table-wrap">
+            <Table hover className="align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Mentee</th>
+                  <th>Started</th>
+                  <th>Sessions held</th>
+                  <th>Next session</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {mentorships.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.student.name}</td>
+                    <td>{fmtDate(m.startedAt)}</td>
+                    <td>{m.held}</td>
+                    <td>{m.nextSession ? `${fmtDate(m.nextSession.date)}, ${fmtTime(m.nextSession.time)}` : '—'}</td>
+                    <td className="text-end">
+                      <Button as={Link} to={`/mentor/mentorships/${m.id}`} size="sm" variant="outline-primary">
+                        Open workspace
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
         ) : (
-          <p className="text-muted mb-0">No active mentorships yet.</p>
+          <EmptyState title="No active mentorships yet">When you accept an assignment, its workspace appears here.</EmptyState>
         )}
       </Section>
 

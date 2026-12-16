@@ -7,6 +7,7 @@ import Loading from '../../../components/Loading'
 import Section from '../../../components/Section'
 import useFetch from '../../../hooks/useFetch'
 import { required } from '../../../utils/rules'
+import ProgressButton from '../../../components/ProgressButton'
 
 // Tags are retired, never deleted, so past problems and insights keep their topics.
 export default function TagManager() {
@@ -17,9 +18,9 @@ export default function TagManager() {
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm()
-  if (!tags) return <Loading />
+  if (!tags) return <Loading variant="lines" />
 
   const groups = [...new Set(tags.map((t) => t.group))]
   const shown = tags.filter((t) => t.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -83,9 +84,9 @@ export default function TagManager() {
               <Field label="Group" options={groups} {...register('group')} />
             </Col>
           </Row>
-          <Button type="submit" variant="outline-primary">
+          <ProgressButton type="submit" variant="outline-primary" busy={isSubmitting} ok={isSubmitSuccessful} doneLabel="Added">
             Add tag
-          </Button>
+          </ProgressButton>
         </Form>
       </Section>
     </>

@@ -8,6 +8,8 @@ import Field from '../../components/Field'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../constants/demo'
 import { useAuth } from '../../context/useAuth'
 import { EMAIL, required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
+import SwapIcon from '../../components/SwapIcon'
 
 export default function Login() {
   const { setUser } = useAuth()
@@ -67,13 +69,13 @@ export default function Login() {
             {...register('password', { required: 'Enter your password.' })}
           />
           <Button variant="outline-secondary" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
-            <i className={`bi ${show ? 'bi-eye-slash' : 'bi-eye'}`} />
+            <SwapIcon on={show} from="bi-eye" to="bi-eye-slash" />
           </Button>
           <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
         </InputGroup>
-        <Button type="submit" className="w-100" disabled={isSubmitting}>
+        <ProgressButton type="submit" className="w-100" busy={isSubmitting} ok={!error} busyLabel="Logging in…">
           Log in
-        </Button>
+        </ProgressButton>
       </Form>
       <p className="text-center text-muted mt-4 mb-0">
         Don’t have an account?{' '}
@@ -81,13 +83,15 @@ export default function Login() {
           Sign up
         </Link>
       </p>
-      <div className="border-top mt-4 pt-3 small text-muted text-center">
-        Prototype shortcuts, log in as:{' '}
-        {DEMO_ACCOUNTS.map((a) => (
-          <Button key={a.role} variant="link" size="sm" className="p-1" onClick={() => signIn(a.email, DEMO_PASSWORD)}>
-            {a.label}
-          </Button>
-        ))}
+      <div className="border-top mt-4 pt-3 text-center">
+        <p className="small text-muted mb-2">Try the demo as</p>
+        <div className="demo-shortcuts">
+          {DEMO_ACCOUNTS.map((a) => (
+            <Button key={a.role} variant="outline-secondary" size="sm" onClick={() => signIn(a.email, DEMO_PASSWORD)}>
+              {a.label}
+            </Button>
+          ))}
+        </div>
       </div>
     </AuthLayout>
   )

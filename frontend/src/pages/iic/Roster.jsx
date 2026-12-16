@@ -39,7 +39,7 @@ export default function Roster() {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-start">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
           <h1 className="h3 mb-4">Registered students</h1>
         </div>
