@@ -4,6 +4,29 @@
 
 The platform connects current IITM BS students with alumni and recent graduates for career guidance. Students registered with IIC sign up and describe the problem they need help with. IIC then assigns each student a mentor from the platform's recommendations. The platform also tracks mentoring activity and gives programme-level insights to administrators.
 
+## Live demo
+
+| What | Address |
+|---|---|
+| Web app | https://se-sep-2026-team-050.vercel.app |
+| API | https://se050-mentoring-api.onrender.com (health check: [`/api/health`](https://se050-mentoring-api.onrender.com/api/health)) |
+| API documentation (Swagger UI) | https://se050-mentoring-api.onrender.com/api/docs/swagger |
+
+Sign in to the web app with a demo account, or press its shortcut on the login page. All four use the password `Password123!`:
+
+| Role | Email |
+|---|---|
+| Student | rahul.student@ds.study.iitm.ac.in |
+| Mentor | arun.mentor@ds.study.iitm.ac.in |
+| IIC coordinator | deepa.iic@ds.study.iitm.ac.in |
+| Leadership | leadership@ds.study.iitm.ac.in |
+
+The drop-down in the header switches between the four roles. The [frontend README](frontend/README.md) explains how to reach every page.
+
+- **The first sign-in can take about a minute.** The API runs on a free plan that sleeps after 15 minutes without requests, and the first request waits while it wakes. After that, pages load in about a second. Before a demo, open the web app a minute or two early.
+- **Emails are real.** Sign-up verification, password resets and mentor activation links are sent through Gmail and arrive within a few minutes. The demo accounts' addresses are made up, so they never receive email: their notices appear under the bell instead.
+- **The data is demo data.** The demo password is public, so enter nothing personal. The setup (Vercel, Render and Neon, all on free plans) is in [docs/deployment.md](docs/deployment.md).
+
 ## Current status
 
 Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 Dec 2026.
@@ -81,7 +104,7 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 - **Running `flask` or `pytest` yourself:** first activate the environment with `source ~/.venvs/se-sep2026-team-050/bin/activate`.
 - **If downloads time out,** WSL's DNS may be broken. Check with `getent hosts pypi.org`.
 
-**Hosted demo.** The web app runs on Vercel, the API on Render and the database on Neon, all on free plans. [docs/deployment.md](docs/deployment.md) explains how they are set up and connected.
+**Hosted demo.** The web app runs on Vercel, the API on Render and the database on Neon, all on free plans: see [Live demo](#live-demo) for the addresses and logins. [docs/deployment.md](docs/deployment.md) explains how they are set up and connected.
 
 ## Repository layout
 
