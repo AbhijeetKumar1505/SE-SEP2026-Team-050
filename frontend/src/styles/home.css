@@ -1,0 +1,301 @@
+/* The public homepage. One memorable thing, the conversation in the hero; everything else stays quiet. */
+
+.home {
+  overflow-x: clip;
+}
+.home p {
+  max-width: 64ch;
+}
+.home-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem 2rem;
+  min-height: 84px;
+}
+.home-header nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+.home-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.85rem;
+  border-radius: var(--r-chip);
+  color: var(--ink-2);
+  font-weight: 700;
+  text-decoration: none;
+}
+.home-header nav a:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.6);
+}
+.home-header .home-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+@media (max-width: 767.98px) {
+  .home-header nav {
+    display: none;
+  }
+  .home-header .home-actions {
+    margin-left: auto;
+  }
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  padding-block: clamp(2rem, 6vh, 4.5rem) clamp(3rem, 9vh, 6rem);
+}
+@media (min-width: 992px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+.hero h1 {
+  max-width: 15ch;
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.4rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.04em;
+}
+.hero-lede {
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+.hero-note {
+  margin-top: 1rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+/* The conversation: a photo shaped like a speech bubble, a student's problem and a mentor's reply.
+   The square corner is where each bubble "speaks" from. */
+.bubble-stage {
+  position: relative;
+  padding: 2.5rem 0 3.5rem;
+}
+.bubble-photo {
+  position: relative;
+  margin-inline: 6% 2%;
+  aspect-ratio: 4 / 3.4;
+  border-radius: 56px 56px 56px 14px;
+  overflow: hidden;
+  background: var(--sky-100);
+}
+.bubble-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 40% 50%;
+}
+.bubble-note {
+  position: absolute;
+  max-width: min(19rem, 72%);
+  padding: 1rem 1.15rem;
+  border-radius: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  box-shadow: var(--shadow-2);
+}
+.bubble-note p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.bubble-note .bubble-meta {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--ink); /* ink-2 would be 4.0:1 on sky, short of AA for small text */
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.bubble-note.from-student {
+  left: 0;
+  bottom: 0;
+  background: var(--apricot);
+  border-bottom-left-radius: 6px;
+}
+.bubble-note.from-mentor {
+  right: 0;
+  top: 0;
+  background: var(--sky);
+  border-top-right-radius: 6px;
+}
+@media (max-width: 575.98px) {
+  .bubble-note {
+    position: relative;
+    max-width: 88%;
+    margin-top: 0.75rem;
+  }
+  .bubble-note.from-mentor {
+    margin-left: auto;
+  }
+  .bubble-stage {
+    padding: 0;
+  }
+  .bubble-photo {
+    margin-inline: 0;
+  }
+}
+
+/* Sections below the fold stay calm: no entrance effects. */
+.home-section {
+  padding-block: clamp(3.5rem, 9vh, 6rem);
+}
+.home-section h2 {
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.6rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 1rem;
+}
+.home-split {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+@media (min-width: 992px) {
+  .home-split {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+.home-photo {
+  width: 100%;
+  height: auto; /* the width/height attributes reserve space; the ratio below sets the shape */
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 40px 40px 12px 40px;
+}
+
+/* How it works: a real sequence, so the steps are numbered */
+.steps {
+  counter-reset: step;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.5rem;
+}
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 1rem;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--sky-700);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  box-shadow: var(--shadow-1);
+}
+.steps h3 {
+  margin: 0.35rem 0 0.35rem;
+  font-size: 1.1875rem;
+}
+.steps p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* Who else it is for */
+.audiences {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 992px) {
+  .audiences {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.audience {
+  border-radius: var(--r-panel);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+.audience h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+}
+.audience.mentors {
+  display: grid;
+  gap: 1.75rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-1), var(--shadow-2);
+}
+@media (min-width: 768px) {
+  .audience.mentors {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    align-items: center;
+  }
+}
+.audience.mentors img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 32px 32px 32px 10px;
+}
+.audience.iic {
+  background: var(--apricot-100);
+}
+.audience ul {
+  margin: 1rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-2);
+}
+.audience li + li {
+  margin-top: 0.4rem;
+}
+
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(2rem, 4vw, 3rem);
+  border-radius: var(--r-panel);
+  background: var(--sky);
+}
+.home-cta h2 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+}
+.home-cta .btn-light {
+  --bs-btn-bg: var(--paper);
+  --bs-btn-border-color: var(--paper);
+  --bs-btn-hover-bg: var(--mist-50);
+}
+
+.home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1rem 2.5rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.home-footer p {
+  margin: 0;
+}

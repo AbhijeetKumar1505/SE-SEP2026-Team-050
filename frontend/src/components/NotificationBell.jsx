@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
-import { Badge, Dropdown } from 'react-bootstrap'
+import { Dropdown } from 'react-bootstrap'
 import { Link, useLocation } from 'react-router-dom'
 import { getNotifications, markNotificationRead } from '../api/notifications'
 import useFetch from '../hooks/useFetch'
+import SwapIcon from './SwapIcon'
 
 // Bell with a count and a list of what needs attention. Refreshes on navigation and when opened.
+// When something new arrives, the outline bell cross-fades into a filled one.
 export default function NotificationBell({ role }) {
   const { pathname } = useLocation()
   const [items, reload] = useFetch(getNotifications, role)
@@ -14,19 +16,26 @@ export default function NotificationBell({ role }) {
   const count = items?.length ?? 0
   return (
     <Dropdown align="end" onToggle={(open) => open && reload()}>
-      <Dropdown.Toggle variant="link" bsPrefix="p-0" className="text-body position-relative" aria-label={`Notifications (${count})`}>
-        <i className="bi bi-bell fs-5" />
-        {count > 0 && (
-          <Badge pill bg="danger" className="position-absolute top-0 start-100 translate-middle">
-            {count}
-          </Badge>
-        )}
+      <Dropdown.Toggle
+        variant="link"
+        bsPrefix="icon-button"
+        className="position-relative border-0 p-0"
+        aria-label={count ? `Notifications, ${count} new` : 'Notifications'}
+      >
+        <SwapIcon on={count > 0} from="bi-bell" to="bi-bell-fill" />
+        {count > 0 && <span className="count">{count}</span>}
       </Dropdown.Toggle>
-      <Dropdown.Menu>
+      <Dropdown.Menu className="notification-menu">
         <Dropdown.Header>Notifications</Dropdown.Header>
         {count === 0 && <Dropdown.ItemText className="text-muted">You’re all caught up.</Dropdown.ItemText>}
         {items?.map((n) => (
-          <Dropdown.Item key={n.id} as={Link} to={n.to} onClick={() => markNotificationRead(n.id).then(reload, () => {})}>
+          <Dropdown.Item
+            key={n.id}
+            as={Link}
+            to={n.to}
+            className="text-wrap"
+            onClick={() => markNotificationRead(n.id).then(reload, () => {})}
+          >
             {n.text}
           </Dropdown.Item>
         ))}

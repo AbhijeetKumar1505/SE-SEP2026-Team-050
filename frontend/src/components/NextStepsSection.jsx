@@ -4,6 +4,7 @@ import { suggestNextSteps } from '../api/ai'
 import { addStep, deleteStep, toggleStep } from '../api/mentorship'
 import NextSteps from './NextSteps'
 import Pill from './Pill'
+import ProgressButton from './ProgressButton'
 import Section from './Section'
 
 // Next steps card, shared by mentor and student. "Suggest next steps" asks the AI for ideas (SCRUM-190):
@@ -32,10 +33,18 @@ export default function NextStepsSection({ mentorshipId, steps, onChange }) {
     <Section
       title={`Next steps · ${steps.filter((s) => s.done).length} of ${steps.length} done`}
       action={
-        <Button size="sm" variant="outline-primary" disabled={suggestions === 'thinking'} onClick={suggest}>
-          <i className="bi bi-stars me-1" />
-          {suggestions === 'thinking' ? 'Thinking…' : 'Suggest next steps'}
-        </Button>
+        <ProgressButton
+          size="sm"
+          variant="outline-primary"
+          busy={suggestions === 'thinking'}
+          ok={!error}
+          onClick={suggest}
+          busyLabel="Thinking…"
+          doneLabel="Suggested"
+        >
+          <i className="bi bi-stars" />
+          Suggest next steps
+        </ProgressButton>
       }
     >
       <NextSteps
@@ -50,7 +59,7 @@ export default function NextStepsSection({ mentorshipId, steps, onChange }) {
         </Alert>
       )}
       {Array.isArray(suggestions) && (
-        <div className="border border-primary-subtle bg-primary-subtle bg-opacity-25 rounded p-3 mt-3">
+        <div className="reveal-mask border border-primary-subtle bg-primary-subtle rounded-4 p-3 mt-3">
           <div className="d-flex align-items-center gap-2">
             <Pill tone="primary">
               <i className="bi bi-stars me-1" />

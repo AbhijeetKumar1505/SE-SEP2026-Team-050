@@ -13,7 +13,15 @@ const DEFAULTS = { channel: CHANNELS[0] }
 const MIN_MINUTES = 5
 const MAX_MINUTES = 240
 // The API's field names, and the form fields they belong to.
-const API_FIELDS = { date: 'date', time: 'time', scheduled_at: 'date', duration: 'duration', channel: 'channel', link: 'link', topic: 'topic' }
+const API_FIELDS = {
+  date: 'date',
+  time: 'time',
+  scheduled_at: 'date',
+  duration: 'duration',
+  channel: 'channel',
+  link: 'link',
+  topic: 'topic',
+}
 
 // The fields live in their own component so they register only while the dialog is open.
 function SessionFields({ planned, session, form: { register, errors, control, getValues } }) {

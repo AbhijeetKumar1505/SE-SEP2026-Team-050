@@ -6,13 +6,14 @@ import { requestPasswordReset } from '../../api/auth'
 import AuthLayout from '../../components/AuthLayout'
 import Field from '../../components/Field'
 import { EMAIL, required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 export default function ForgotPassword() {
   const [sent, setSent] = useState(null) // the email the link was sent to
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm()
 
   return (
@@ -38,9 +39,9 @@ export default function ForgotPassword() {
             error={errors.email}
             {...register('email', { ...required('Enter your email.', 120), pattern: EMAIL })}
           />
-          <Button type="submit" className="w-100" disabled={isSubmitting}>
+          <ProgressButton type="submit" className="w-100" busy={isSubmitting} ok={isSubmitSuccessful} busyLabel="Sending…">
             Send reset link
-          </Button>
+          </ProgressButton>
         </Form>
       )}
       <p className="text-center mt-4 mb-0">

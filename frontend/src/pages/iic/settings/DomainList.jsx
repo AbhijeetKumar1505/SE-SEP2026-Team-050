@@ -5,6 +5,7 @@ import Field from '../../../components/Field'
 import Section from '../../../components/Section'
 import { plural } from '../../../utils/format'
 import { required } from '../../../utils/rules'
+import ProgressButton from '../../../components/ProgressButton'
 
 // US-01: the domains students can sign up with. The API lists each as { domain, users }, where users is
 // how many accounts are on it. Removing one stops new sign-ups only; the API keeps at least one (409).
@@ -14,7 +15,7 @@ export default function DomainList({ domains, onAdd, onRemove }) {
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm()
   const [removeError, setRemoveError] = useState('')
   const add = async ({ domain }) => {
@@ -64,9 +65,9 @@ export default function DomainList({ domains, onAdd, onRemove }) {
             pattern: { value: /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i, message: 'Enter a valid domain, like ds.study.iitm.ac.in.' },
           })}
         />
-        <Button type="submit" variant="outline-primary" disabled={isSubmitting}>
+        <ProgressButton type="submit" variant="outline-primary" busy={isSubmitting} ok={isSubmitSuccessful} doneLabel="Added">
           Add domain
-        </Button>
+        </ProgressButton>
       </Form>
     </Section>
   )

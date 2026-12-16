@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children
     if (this.props.fallback !== undefined) return this.props.fallback
     return (
-      <Alert variant="danger" className="d-flex justify-content-between align-items-center">
+      <Alert variant="danger" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span>
           <strong>Something went wrong.</strong> {this.state.error.message}
         </span>

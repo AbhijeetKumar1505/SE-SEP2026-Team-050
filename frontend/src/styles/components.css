@@ -1,0 +1,573 @@
+/* Components: Bootstrap's parts in the new look. Hierarchy shows in the shape: panels are large and
+   soft, controls are compact, chips are round. */
+
+/* Panels */
+.card {
+  --bs-card-bg: var(--paper);
+  --bs-card-border-color: transparent;
+  --bs-card-border-radius: var(--r-panel);
+  --bs-card-inner-border-radius: calc(var(--r-panel) - 1px);
+  --bs-card-spacer-x: 1.5rem;
+  --bs-card-spacer-y: 1.5rem;
+  --bs-card-cap-bg: transparent;
+  box-shadow: var(--shadow-1), var(--shadow-2);
+}
+.card-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* A card inside a card is an inset, not another floating panel */
+.card .card {
+  --bs-card-bg: var(--mist-50);
+  --bs-card-border-radius: var(--r-inset);
+  --bs-card-inner-border-radius: calc(var(--r-inset) - 1px);
+  --bs-card-spacer-x: 1rem;
+  --bs-card-spacer-y: 1rem;
+  box-shadow: none;
+}
+.bg-body-tertiary {
+  background-color: var(--mist-50) !important;
+}
+.border {
+  border-color: var(--line) !important;
+}
+.shadow-sm {
+  box-shadow: var(--shadow-1), var(--shadow-2) !important;
+}
+
+/* Buttons: sky is the one primary colour; ink text keeps it readable */
+.btn {
+  --bs-btn-font-family: var(--font-body);
+  --bs-btn-font-size: 0.9375rem;
+  --bs-btn-font-weight: 700;
+  --bs-btn-padding-y: 0.625rem;
+  --bs-btn-padding-x: 1.125rem;
+  --bs-btn-border-radius: var(--r-control);
+  --bs-btn-focus-box-shadow: 0 0 0 3px rgba(39, 90, 150, 0.35);
+  min-height: var(--target);
+  display: inline-flex;
+  flex-shrink: 0; /* a crowded row wraps or scrolls; it never squeezes a button's label */
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  letter-spacing: 0.005em;
+  transition:
+    background-color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease,
+    transform var(--t-fast) ease;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn-sm {
+  white-space: nowrap; /* small buttons move to their own line instead of breaking their label */
+  --bs-btn-padding-y: 0.375rem;
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-font-size: 0.8125rem;
+  --bs-btn-border-radius: 10px;
+  min-height: 36px;
+}
+.btn-lg {
+  --bs-btn-padding-y: 0.8rem;
+  --bs-btn-padding-x: 1.5rem;
+  --bs-btn-font-size: 1rem;
+  --bs-btn-border-radius: 14px;
+  min-height: 52px;
+}
+.btn-primary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--sky);
+  --bs-btn-border-color: var(--sky);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--sky-400);
+  --bs-btn-hover-border-color: var(--sky-400);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--sky-400);
+  --bs-btn-active-border-color: var(--sky-400);
+  --bs-btn-disabled-color: var(--ink);
+  --bs-btn-disabled-bg: var(--sky);
+  --bs-btn-disabled-border-color: var(--sky);
+  --bs-btn-disabled-opacity: 0.55;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--sky-700);
+  --bs-btn-bg: var(--paper);
+  --bs-btn-border-color: var(--sky-200);
+  --bs-btn-hover-color: var(--sky-800);
+  --bs-btn-hover-bg: var(--sky-50);
+  --bs-btn-hover-border-color: var(--sky-400);
+  --bs-btn-active-color: var(--sky-800);
+  --bs-btn-active-bg: var(--sky-100);
+  --bs-btn-active-border-color: var(--sky-400);
+  --bs-btn-disabled-color: var(--sky-700);
+  --bs-btn-disabled-bg: var(--paper);
+  --bs-btn-disabled-border-color: var(--sky-200);
+}
+.btn-outline-secondary,
+.btn-light,
+.btn-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--paper);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--mist-50);
+  --bs-btn-hover-border-color: var(--mist-300);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--mist);
+  --bs-btn-active-border-color: var(--mist-300);
+  --bs-btn-disabled-color: var(--ink-3);
+  --bs-btn-disabled-bg: var(--paper);
+  --bs-btn-disabled-border-color: var(--line);
+}
+.btn-success {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--ok);
+  --bs-btn-border-color: var(--ok);
+  --bs-btn-hover-bg: #1c6049;
+  --bs-btn-hover-border-color: #1c6049;
+  --bs-btn-active-bg: #1c6049;
+  --bs-btn-active-border-color: #1c6049;
+  --bs-btn-disabled-bg: var(--ok);
+  --bs-btn-disabled-border-color: var(--ok);
+}
+.btn-outline-success {
+  --bs-btn-color: var(--ok);
+  --bs-btn-border-color: #bfe3d2;
+  --bs-btn-hover-color: var(--ok);
+  --bs-btn-hover-bg: var(--ok-bg);
+  --bs-btn-hover-border-color: var(--ok);
+  --bs-btn-active-color: var(--ok);
+  --bs-btn-active-bg: var(--ok-bg);
+  --bs-btn-active-border-color: var(--ok);
+}
+.btn-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--bad);
+  --bs-btn-border-color: var(--bad);
+  --bs-btn-hover-bg: #962f25;
+  --bs-btn-hover-border-color: #962f25;
+  --bs-btn-active-bg: #962f25;
+  --bs-btn-active-border-color: #962f25;
+  --bs-btn-disabled-bg: var(--bad);
+  --bs-btn-disabled-border-color: var(--bad);
+}
+.btn-outline-danger {
+  --bs-btn-color: var(--bad);
+  --bs-btn-bg: var(--paper);
+  --bs-btn-border-color: #f3c4bc;
+  --bs-btn-hover-color: var(--bad);
+  --bs-btn-hover-bg: var(--bad-bg);
+  --bs-btn-hover-border-color: var(--bad);
+  --bs-btn-active-color: var(--bad);
+  --bs-btn-active-bg: var(--bad-bg);
+  --bs-btn-active-border-color: var(--bad);
+  --bs-btn-disabled-color: var(--bad);
+  --bs-btn-disabled-border-color: #f3c4bc;
+}
+.btn-warning {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--apricot);
+  --bs-btn-border-color: var(--apricot);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: #f1a185;
+  --bs-btn-hover-border-color: #f1a185;
+}
+.btn-link {
+  --bs-btn-color: var(--sky-700);
+  --bs-btn-hover-color: var(--sky-800);
+  --bs-btn-font-weight: 700;
+  text-decoration: none;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+.btn-link.p-0,
+.btn-link.p-1 {
+  min-height: 0;
+}
+
+/* Forms: 44px fields, generous labels */
+.form-label {
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.form-control,
+.form-select {
+  --bs-border-color: var(--mist-300);
+  min-height: var(--target);
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--r-control);
+  background-color: var(--paper);
+  font-size: 0.9375rem;
+  transition:
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.form-control:hover:not(:focus):not(:disabled),
+.form-select:hover:not(:focus):not(:disabled) {
+  border-color: #b8b4df;
+}
+textarea.form-control {
+  min-height: 6rem;
+}
+.form-control-sm,
+.form-select-sm {
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+  border-radius: 10px;
+}
+/* Selects keep room on the right for their arrow */
+.form-select {
+  padding-right: 2.5rem;
+  background-position: right 0.85rem center;
+}
+.form-select-sm {
+  padding-right: 2.1rem;
+  background-position: right 0.65rem center;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sky-700);
+  box-shadow: 0 0 0 4px rgba(141, 185, 240, 0.45);
+}
+.form-control[readonly],
+.form-control:disabled {
+  background: var(--mist-50);
+  color: var(--ink-3);
+}
+.form-control::placeholder {
+  color: #8d93aa;
+}
+.form-text {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.invalid-feedback {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--bad);
+}
+.form-check-input {
+  width: 1.15em;
+  height: 1.15em;
+  border-color: var(--mist-300);
+}
+.form-check-input:checked {
+  background-color: var(--sky-700);
+  border-color: var(--sky-700);
+}
+.form-check-input:focus {
+  border-color: var(--sky-700);
+  box-shadow: 0 0 0 4px rgba(141, 185, 240, 0.45);
+}
+.form-check {
+  min-height: 1.75rem;
+}
+.input-group > .btn {
+  min-height: var(--target);
+}
+.input-group-text {
+  border-color: var(--mist-300);
+  background: var(--mist-50);
+  border-radius: var(--r-control);
+}
+
+/* Tables sit in a rounded panel; the whole row reacts */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--r-inset);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--line);
+  --bs-table-hover-bg: var(--mist-50);
+  --bs-table-hover-color: var(--ink);
+  margin-bottom: 0;
+}
+.table > :not(caption) > * > * {
+  padding: 0.85rem 1rem;
+}
+.table th {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--mist-50);
+}
+.table > tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+.table-responsive {
+  border-radius: var(--r-inset);
+}
+
+/* Lists */
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: var(--line);
+  --bs-list-group-item-padding-y: 0.85rem;
+  --bs-list-group-action-hover-bg: var(--mist-50);
+  --bs-list-group-active-bg: var(--sky-50);
+  --bs-list-group-active-color: var(--ink);
+  --bs-list-group-active-border-color: var(--sky-200);
+}
+
+/* Chips and labels */
+.badge {
+  --bs-badge-font-size: 0.78rem;
+  --bs-badge-font-weight: 700;
+  --bs-badge-padding-y: 0.36em;
+  --bs-badge-padding-x: 0.75em;
+  border-radius: var(--r-chip);
+  letter-spacing: 0.01em;
+}
+/* Counts (the bell): apricot with ink text, 9.1:1 */
+.badge.text-bg-danger,
+.badge.bg-danger {
+  background-color: var(--apricot) !important;
+  color: var(--ink) !important;
+}
+
+/* Alerts */
+.alert {
+  --bs-alert-border-radius: var(--r-inset);
+  --bs-alert-padding-y: 0.85rem;
+  --bs-alert-padding-x: 1rem;
+  border-width: 1px;
+}
+.alert-info,
+.alert-primary {
+  --bs-alert-bg: var(--sky-50);
+  --bs-alert-border-color: var(--sky-200);
+  --bs-alert-color: var(--sky-800);
+}
+.alert-success {
+  --bs-alert-bg: var(--ok-bg);
+  --bs-alert-border-color: #bfe3d2;
+  --bs-alert-color: var(--ok);
+}
+.alert-warning {
+  --bs-alert-bg: var(--apricot-50);
+  --bs-alert-border-color: var(--apricot-100);
+  --bs-alert-color: var(--apricot-800);
+}
+.alert-danger {
+  --bs-alert-bg: var(--bad-bg);
+  --bs-alert-border-color: #f3c4bc;
+  --bs-alert-color: var(--bad);
+}
+
+/* Menus */
+.dropdown-menu {
+  --bs-dropdown-border-radius: var(--r-inset);
+  --bs-dropdown-border-color: var(--line);
+  --bs-dropdown-padding-x: 0.375rem;
+  --bs-dropdown-padding-y: 0.375rem;
+  --bs-dropdown-item-border-radius: 10px;
+  --bs-dropdown-item-padding-y: 0.6rem;
+  --bs-dropdown-link-hover-bg: var(--mist-50);
+  --bs-dropdown-link-active-bg: var(--sky-100);
+  --bs-dropdown-link-active-color: var(--ink);
+  --bs-dropdown-header-color: var(--ink-3);
+  --bs-dropdown-font-size: 0.9375rem;
+  box-shadow: var(--shadow-pop);
+  min-width: 15rem;
+}
+.dropdown-header {
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+/* Tabs as a pill track (the gliding indicator comes from useGlide) */
+.nav-tabs {
+  --bs-nav-tabs-border-width: 0;
+  --bs-nav-link-color: var(--ink-2);
+  --bs-nav-link-hover-color: var(--ink);
+  --bs-nav-link-font-weight: 700;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: var(--r-chip);
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  display: inline-flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.nav-tabs .nav-link {
+  position: relative;
+  z-index: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--r-chip);
+  padding: 0.5rem 1.1rem;
+  white-space: nowrap;
+  background: transparent;
+  transition: color var(--t-med) var(--ease-out);
+}
+.nav-tabs .nav-link.active {
+  color: var(--ink);
+  background: transparent;
+}
+.nav-tabs:not(.glide-ready) .nav-link.active {
+  background: var(--sky); /* before the indicator is measured, or without JavaScript */
+}
+
+/* Dialogs and side panels: stage the focus. The page behind dims, blurs and steps back. */
+.modal {
+  --bs-modal-border-radius: var(--r-panel);
+  --bs-modal-inner-border-radius: calc(var(--r-panel) - 1px);
+  --bs-modal-padding: 1.5rem;
+  --bs-modal-header-padding: 1.25rem 1.5rem;
+  --bs-modal-header-border-color: var(--line);
+  --bs-modal-footer-border-color: var(--line);
+  --bs-modal-border-width: 0;
+  --bs-modal-box-shadow: var(--shadow-pop);
+}
+.modal-content {
+  box-shadow: var(--shadow-pop);
+}
+.modal-title,
+.offcanvas-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.modal-backdrop,
+.offcanvas-backdrop {
+  --bs-backdrop-bg: #1b2140;
+  --bs-backdrop-opacity: 0.32;
+  backdrop-filter: blur(3px);
+}
+.modal.fade .modal-dialog {
+  transform: translateY(10px) scale(0.98);
+  transition: transform var(--t-med) var(--ease-out);
+}
+.modal.show .modal-dialog {
+  transform: none;
+}
+.offcanvas {
+  --bs-offcanvas-width: min(440px, 100vw);
+  --bs-offcanvas-border-color: transparent;
+  box-shadow: var(--shadow-pop);
+}
+.offcanvas.offcanvas-end {
+  border-top-left-radius: var(--r-panel);
+  border-bottom-left-radius: var(--r-panel);
+}
+.app-shell {
+  transition:
+    transform var(--t-slow) var(--ease-out),
+    filter var(--t-slow) var(--ease-out);
+  transform-origin: 50% 0;
+}
+body.modal-open .app-shell {
+  transform: scale(0.985);
+  filter: saturate(0.85);
+}
+
+/* Progress bars */
+.progress {
+  --bs-progress-height: 0.5rem;
+  --bs-progress-bg: var(--mist-200);
+  --bs-progress-border-radius: var(--r-chip);
+  --bs-progress-bar-bg: var(--sky-700);
+}
+
+/* Avatars and step markers (kept from the first design, in the new colours) */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--apricot-100);
+  color: var(--apricot-800);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.step-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--mist-300);
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.step-dot.done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.step-dot.current {
+  background: var(--sky);
+  border-color: var(--sky-700);
+  color: var(--ink);
+}
+
+/* Tooltips */
+.tooltip {
+  --bs-tooltip-bg: var(--ink);
+  --bs-tooltip-border-radius: 8px;
+  --bs-tooltip-font-size: 0.8125rem;
+}
+
+/* Icon-only buttons keep a full-size target (Fitts), however small the icon */
+.btn.btn-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+}
+.btn-link.btn-icon:hover {
+  background: var(--mist-50);
+  text-decoration: none;
+}
+
+/* Surfaces that Bootstrap paints with the page colour (now mist) are white panels here */
+.modal {
+  --bs-modal-bg: var(--paper);
+}
+.dropdown-menu {
+  --bs-dropdown-bg: var(--paper);
+}
+.offcanvas {
+  --bs-offcanvas-bg: var(--paper);
+}
+.popover {
+  --bs-popover-bg: var(--paper);
+}
+.toast {
+  --bs-toast-bg: var(--paper);
+}
+.form-check-input:not(:checked) {
+  background-color: var(--paper);
+}
+
+/* A read-only checklist (IIC) stays readable: Bootstrap would fade its labels to half */
+.form-check-input:disabled ~ .form-check-label {
+  opacity: 1;
+  color: var(--ink-2);
+}
+.form-check-input:disabled {
+  opacity: 0.7;
+}

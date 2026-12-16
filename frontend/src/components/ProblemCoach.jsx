@@ -3,6 +3,8 @@ import { Alert, Button } from 'react-bootstrap'
 import { checkProblem } from '../api/ai'
 import { PROBLEM_LIMITS as L } from '../constants/student'
 import Pill from './Pill'
+import ProgressButton from './ProgressButton'
+import SwapIcon from './SwapIcon'
 
 // S2 Problem coach (AI): suggests topic tags and points out what would make the problem clearer.
 // The student decides what to keep. selected = the tags already chosen; onAdd(names) adds tags.
@@ -30,7 +32,7 @@ export default function ProblemCoach({ text, selected, onAdd }) {
   }
 
   return (
-    <div className="border border-primary-subtle bg-primary-subtle bg-opacity-25 rounded p-3 mb-3">
+    <div className="border border-primary-subtle bg-primary-subtle rounded-4 p-3 mb-3">
       <div className="d-flex flex-wrap align-items-start gap-3">
         <Pill tone="primary">
           <i className="bi bi-stars me-1" />
@@ -42,9 +44,18 @@ export default function ProblemCoach({ text, selected, onAdd }) {
             Suggests topic tags and points out what would make your problem clearer. You decide what to keep.
           </p>
         </div>
-        <Button size="sm" variant="outline-primary" disabled={tooShort || state === 'checking'} onClick={run}>
-          {state === 'checking' ? 'Checking…' : state === 'done' ? 'Check again' : 'Check my problem'}
-        </Button>
+        <ProgressButton
+          size="sm"
+          variant="outline-primary"
+          disabled={tooShort}
+          busy={state === 'checking'}
+          ok={!error}
+          onClick={run}
+          busyLabel="Checking…"
+          doneLabel="Checked"
+        >
+          {state === 'done' ? 'Check again' : 'Check my problem'}
+        </ProgressButton>
       </div>
 
       {tooShort && state === 'idle' && <p className="small text-muted mt-2 mb-0">Write at least {L.descMin} characters first.</p>}
@@ -55,7 +66,7 @@ export default function ProblemCoach({ text, selected, onAdd }) {
       )}
 
       {state === 'done' && result && (
-        <div className="mt-3">
+        <div className="mt-3 reveal-mask">
           {checkedText !== text && (
             <p className="small text-warning-emphasis">You changed your description. Check again for fresh suggestions.</p>
           )}
@@ -72,7 +83,7 @@ export default function ProblemCoach({ text, selected, onAdd }) {
                     disabled={added || full}
                     onClick={() => onAdd([tag])}
                   >
-                    <i className={`bi ${added ? 'bi-check' : 'bi-plus'} me-1`} />
+                    <SwapIcon on={added} from="bi-plus" to="bi-check2" />
                     {tag}
                   </Button>
                 )

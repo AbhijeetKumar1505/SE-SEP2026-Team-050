@@ -32,7 +32,7 @@ export default function MentorWorkspace() {
         <i className="bi bi-arrow-left me-1" />
         Dashboard
       </Link>
-      <div className="d-flex justify-content-between align-items-start my-3">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 my-3">
         <div>
           <h1 className="h3 mb-1">Mentorship with {student.name}</h1>
           <p className="text-muted mb-0">{active ? `Active since ${fmtDate(m.startedAt)}` : `Started ${fmtDate(m.startedAt)} · ended`}</p>
@@ -45,7 +45,7 @@ export default function MentorWorkspace() {
       </div>
 
       {active && (
-        <Alert variant={overdue ? 'warning' : 'info'} className="d-flex justify-content-between align-items-center">
+        <Alert variant={overdue ? 'warning' : 'info'} className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <strong>
             Progress feedback {overdue ? 'was due' : 'due'} {fmtDate(m.checkpointDue)}
           </strong>

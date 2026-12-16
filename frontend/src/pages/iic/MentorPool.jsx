@@ -72,7 +72,7 @@ export default function MentorPool() {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-start">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <h1 className="h3 mb-4">Mentor pool</h1>
         <div className="d-flex gap-2">
           <Button variant="outline-primary" onClick={() => setModal('add')}>

@@ -11,6 +11,7 @@ import { INTERESTS, LEVELS } from '../../constants/student'
 import useFetch from '../../hooks/useFetch'
 import { showApiErrors } from '../../utils/apiErrors'
 import { required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 // The API's field names, and the form fields they belong to.
 const API_FIELDS = { programme: 'level', cgpa: 'cgpa', completed_courses: 'courses', career_interest: 'careerInterest' }
@@ -53,7 +54,7 @@ export default function StudentProfile() {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
           <h1 className="h3">{onboarding ? 'Complete your profile' : 'Your profile'}</h1>
           <p className="text-muted mb-0">
@@ -118,9 +119,16 @@ export default function StudentProfile() {
           {formError && <Alert variant="danger">{formError}</Alert>}
           {saved && !isDirty && <Alert variant="success">Profile saved.</Alert>}
           <div className="d-flex justify-content-end">
-            <Button type="submit" disabled={isSubmitting || (!onboarding && !isDirty)}>
+            <ProgressButton
+              type="submit"
+              disabled={!onboarding && !isDirty}
+              busy={isSubmitting}
+              ok={!formError}
+              busyLabel="Saving…"
+              doneLabel="Saved"
+            >
               {onboarding ? 'Complete profile & continue' : 'Save profile'}
-            </Button>
+            </ProgressButton>
           </div>
         </Form>
       </Section>

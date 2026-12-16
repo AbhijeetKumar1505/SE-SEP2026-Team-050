@@ -1,0 +1,271 @@
+/* The frame around every page: the brand, the role's navigation and the account controls. */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand:hover {
+  color: var(--ink);
+}
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.app-header .container {
+  display: flex;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  min-height: 72px;
+  flex-wrap: wrap;
+}
+
+/* Tap pill glide navigation: a quiet track; the sky pill slides to the page you open. */
+/* min-width: 0 lets the track scroll inside the header instead of widening the page */
+.app-header nav {
+  min-width: 0;
+}
+.pill-nav {
+  min-width: 0;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  margin: 0;
+  list-style: none;
+  border-radius: var(--r-chip);
+  background: var(--mist-50);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pill-nav::-webkit-scrollbar,
+.nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+.pill-nav a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  border-radius: var(--r-chip);
+  color: var(--ink-2);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--t-med) var(--ease-out);
+}
+.pill-nav a:hover {
+  color: var(--ink);
+}
+.pill-nav a.active {
+  color: var(--ink);
+}
+.pill-nav:not(.glide-ready) a.active {
+  background: var(--sky);
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 1.2rem;
+  transition: background-color var(--t-fast) ease;
+}
+.icon-button:hover,
+.icon-button[aria-expanded='true'] {
+  background: var(--mist-50);
+}
+.icon-button .count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--r-chip);
+  background: var(--apricot);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-align: center;
+}
+.role-switch {
+  width: auto;
+  min-height: 36px;
+  padding-block: 0.3rem;
+  border-radius: var(--r-chip);
+  background-color: var(--mist-50);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.user-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--target);
+  padding: 0.15rem 0.5rem 0.15rem 0.15rem;
+  border-radius: var(--r-chip);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--t-fast) ease;
+}
+.user-toggle:hover,
+.user-toggle[aria-expanded='true'] {
+  background: var(--mist-50);
+  color: var(--ink);
+  text-decoration: none;
+}
+.notification-menu {
+  width: min(22rem, 92vw);
+}
+
+/* Small screens: the navigation gets its own row and scrolls sideways. */
+@media (max-width: 991.98px) {
+  .app-header nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-bottom: 0.75rem;
+  }
+  .app-header .pill-nav {
+    flex: 1;
+  }
+  .user-toggle .user-text,
+  .role-switch-label {
+    display: none;
+  }
+}
+
+/* Sign-in pages: the form on one side, a quiet picture of what the platform is for on the other. */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 992px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  }
+}
+.auth-main {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem clamp(1rem, 5vw, 4rem) 3rem;
+}
+.auth-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: clamp(2rem, 7vh, 5rem);
+}
+.auth-card {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--r-panel);
+  background: var(--paper);
+  box-shadow: var(--shadow-1), var(--shadow-2);
+}
+.auth-card h1 {
+  font-size: 1.75rem;
+}
+.auth-aside {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  background: var(--sky-100);
+}
+@media (min-width: 992px) {
+  .auth-aside {
+    display: grid;
+    place-items: center;
+    padding: 3rem;
+  }
+}
+.auth-aside .bubble-stage {
+  width: min(100%, 30rem);
+}
+.auth-aside-quote {
+  max-width: 26rem;
+  margin: 2rem auto 0;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.demo-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+.demo-shortcuts .btn {
+  border-radius: var(--r-chip);
+}
+
+/* Empty states: say what is missing and what to do next. */
+.empty-state {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-radius: var(--r-inset);
+  background: var(--mist-50);
+  border: 1px dashed var(--mist-300);
+}
+.empty-state svg {
+  flex: none;
+  width: 76px;
+  height: auto;
+}
+.empty-state-title {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+}
+.empty-state p {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+/* Phones: the app header keeps only the mark, so the account controls share its row */
+@media (max-width: 575.98px) {
+  .app-header .brand-name {
+    display: none;
+  }
+  .app-header .container {
+    gap: 0.75rem;
+  }
+}

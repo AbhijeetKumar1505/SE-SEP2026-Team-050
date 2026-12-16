@@ -1,25 +1,36 @@
-import { Card, Col, Container, Row } from 'react-bootstrap'
+import { Link } from 'react-router-dom'
 import Brand from './Brand'
+import Conversation from './Conversation'
 
-// Frame for the pre-login pages: brand bar with one action, then a centred card.
+// Frame for the pre-login pages: the form on the left, and on wide screens a still picture of what the
+// platform is for on the right. `action` is the one button in the top bar, such as "Create an account".
 export default function AuthLayout({ action, children }) {
   return (
-    <>
-      <header className="bg-white border-bottom">
-        <Container className="d-flex justify-content-between align-items-center py-3">
-          <Brand />
+    <div className="auth-page app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="auth-main">
+        <div className="auth-top">
+          <Link to="/" className="text-decoration-none" aria-label="IITM BS Mentoring, home">
+            <Brand />
+          </Link>
           {action}
-        </Container>
-      </header>
-      <Container className="py-5">
-        <Row className="justify-content-center">
-          <Col md={8} lg={6} xl={5}>
-            <Card body className="p-3 shadow-sm">
-              {children}
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </>
+        </div>
+        <main id="main" tabIndex={-1} className="auth-card">
+          {children}
+        </main>
+      </div>
+      <aside className="auth-aside" aria-hidden="true">
+        <div>
+          <Conversation
+            photo="desk"
+            student={{ text: 'Which electives help most for a data analyst role?', meta: 'A student’s problem' }}
+            mentor={{ text: 'Take Business Analytics, then build one dashboard project. Let’s plan it.', meta: 'A mentor’s next step' }}
+          />
+          <p className="auth-aside-quote">Mentors are IITM BS graduates who have been where you are.</p>
+        </div>
+      </aside>
+    </div>
   )
 }

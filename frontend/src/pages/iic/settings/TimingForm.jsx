@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import Field from '../../../components/Field'
 import Section from '../../../components/Section'
 import { TIMING_FIELDS } from '../../../constants/iic'
+import ProgressButton from '../../../components/ProgressButton'
 
 export default function TimingForm({ values, onSave }) {
   const [saved, setSaved] = useState(false)
@@ -11,7 +12,7 @@ export default function TimingForm({ values, onSave }) {
     register,
     handleSubmit,
     getValues,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
   } = useForm({ values })
   const save = async (v) => {
     await onSave(v)
@@ -42,9 +43,9 @@ export default function TimingForm({ values, onSave }) {
             </Col>
           ))}
         </Row>
-        <Button type="submit" disabled={!isDirty || isSubmitting}>
+        <ProgressButton type="submit" disabled={!isDirty} busy={isSubmitting} ok={isSubmitSuccessful} busyLabel="Saving…" doneLabel="Saved">
           Save changes
-        </Button>
+        </ProgressButton>
         {saved && !isDirty && (
           <span className="text-success ms-3">
             <i className="bi bi-check-circle me-1" />

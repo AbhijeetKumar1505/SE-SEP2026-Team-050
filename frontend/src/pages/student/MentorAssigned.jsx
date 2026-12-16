@@ -11,6 +11,8 @@ import { useAuth } from '../../context/useAuth'
 import { firstMessage } from '../../constants/student'
 import { firstName, fmtDate, initials } from '../../utils/format'
 import { required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
+import SwapIcon from '../../components/SwapIcon'
 
 // S4: the mentor accepted. The student writes first, on the mentor's preferred channel.
 export default function MentorAssigned({ m, reload }) {
@@ -108,11 +110,12 @@ export default function MentorAssigned({ m, reload }) {
               />
               <div className="d-grid gap-2">
                 <Button variant="outline-primary" onClick={copy}>
+                  <SwapIcon on={copied} from="bi-copy" to="bi-check2" />
                   {copied ? 'Copied' : 'Copy message'}
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
+                <ProgressButton type="submit" busy={isSubmitting} ok={!reachError} busyLabel="Saving…">
                   I have reached out
-                </Button>
+                </ProgressButton>
               </div>
               <p className="small text-muted mt-3 mb-0">This records today’s date. Your mentor and IIC can see it.</p>
             </Form>

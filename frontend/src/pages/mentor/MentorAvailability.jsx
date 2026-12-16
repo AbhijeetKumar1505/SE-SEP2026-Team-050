@@ -9,6 +9,7 @@ import Tags from '../../components/Tags'
 import { CHANNELS, CONTACT } from '../../constants/mentor'
 import useFetch from '../../hooks/useFetch'
 import { optional, required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 export default function MentorAvailability() {
   const [profile, reload] = useFetch(getProfile)
@@ -17,7 +18,7 @@ export default function MentorAvailability() {
     register,
     handleSubmit,
     control,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
   } = useForm({ values: profile ?? undefined })
   const channel = useWatch({ control, name: 'channel' })
   if (!profile) return <Loading />
@@ -61,9 +62,16 @@ export default function MentorAvailability() {
               />
               <Form.Text className="d-block mb-3">IIC sees this beside a student’s guidance preferences when matching.</Form.Text>
 
-              <Button type="submit" disabled={!isDirty || isSubmitting}>
+              <ProgressButton
+                type="submit"
+                disabled={!isDirty}
+                busy={isSubmitting}
+                ok={isSubmitSuccessful}
+                busyLabel="Saving…"
+                doneLabel="Saved"
+              >
                 Save changes
-              </Button>
+              </ProgressButton>
               {saved && !isDirty && (
                 <span className="text-success ms-3">
                   <i className="bi bi-check-circle me-1" />

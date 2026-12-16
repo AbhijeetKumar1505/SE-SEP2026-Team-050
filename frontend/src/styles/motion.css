@@ -1,0 +1,220 @@
+/* Motion. Each effect answers something the person did, and shows what changed. The homepage's
+   reveal is the only motion that plays by itself. Everything here stops for prefers-reduced-motion
+   (see base.css). */
+
+/* Skeleton handoff: grey shapes in the page's own layout appear at once (Doherty threshold), then the
+   content takes their place by clearing from a soft blur. */
+.skeleton {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--mist-200) 0%, var(--mist-50) 45%, var(--mist-200) 90%);
+  background-size: 300% 100%;
+  animation: skeleton-sheen 1.4s ease-in-out infinite;
+}
+.skeleton-text {
+  height: 0.8rem;
+  margin-block: 0.45rem;
+}
+.skeleton-title {
+  height: 1.6rem;
+  width: 40%;
+  margin-bottom: 1rem;
+}
+.skeleton-panel {
+  border-radius: var(--r-panel);
+  background: var(--paper);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-1), var(--shadow-2);
+}
+@keyframes skeleton-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+main.container > :not(.skeleton-page) {
+  animation: handoff-in var(--t-med) var(--ease-out) both;
+}
+@keyframes handoff-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Pulse to confirm: the thing that just changed glows once in apricot. */
+.pulse-confirm {
+  animation: pulse-confirm 900ms var(--ease-out) 1;
+}
+.list-group-item.pulse-confirm {
+  border-radius: var(--r-control);
+}
+@keyframes pulse-confirm {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 182, 158, 0.75);
+    background-color: var(--apricot-50);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(245, 182, 158, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 182, 158, 0);
+  }
+}
+
+/* Cross-fade icons with blur: two icons share one spot; the old one blurs out as the new one sharpens. */
+.swap-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  line-height: 1;
+}
+.swap-icon > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--t-med) var(--ease-out),
+    filter var(--t-med) var(--ease-out),
+    transform var(--t-med) var(--ease-out);
+}
+.swap-icon > .swap-to,
+.swap-icon[data-on='true'] > .swap-from {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.6);
+}
+.swap-icon[data-on='true'] > .swap-to {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Reveal with mask: a soft edge sweeps across and uncovers the content. Used for the homepage's
+   opening and for AI answers as they arrive. */
+.reveal-mask {
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+  mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: reveal-mask var(--t-slow) var(--ease-in-out) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+@keyframes reveal-mask {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+
+/* Tap pill glide: one indicator slides to the tab that was chosen (positioned by useGlide). */
+.glide {
+  position: relative;
+}
+.glide::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: var(--glide-top, 0.3rem);
+  left: 0;
+  height: var(--glide-h, calc(100% - 0.6rem));
+  width: var(--glide-w, 0);
+  transform: translateX(var(--glide-x, 0));
+  border-radius: var(--r-chip);
+  background: var(--sky);
+  opacity: 0;
+  transition:
+    transform var(--t-med) var(--ease-out),
+    width var(--t-med) var(--ease-out),
+    opacity var(--t-fast) ease;
+  pointer-events: none;
+}
+.glide.glide-ready::before {
+  opacity: 1;
+}
+.glide.glide-instant::before {
+  transition: opacity var(--t-fast) ease;
+}
+
+/* Button to progress: pressing fills the button from the left like a progress bar, and it ends in a
+   tick and a pulse. The label never changes width, so nothing moves around it. */
+.btn-progress {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--progress-fill, rgba(24, 35, 58, 0.14));
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+.btn-progress[data-state='busy']::after {
+  opacity: 1;
+  animation: progress-fill 2.4s var(--ease-out) forwards;
+}
+.btn-progress[data-state='done']::after {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: opacity var(--t-slow) ease;
+}
+.btn-progress[data-state='busy'],
+.btn-progress[data-state='done'] {
+  cursor: progress;
+}
+.btn-progress[data-state='done'] {
+  animation: pulse-confirm 900ms var(--ease-out) 1;
+}
+.btn-outline-primary.btn-progress,
+.btn-outline-secondary.btn-progress {
+  --progress-fill: var(--sky-100);
+}
+@keyframes progress-fill {
+  0% {
+    transform: scaleX(0.04);
+  }
+  60% {
+    transform: scaleX(0.7);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}
+.btn-progress .progress-label {
+  display: inline-grid;
+}
+.btn-progress .progress-label > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  transition:
+    opacity var(--t-fast) ease,
+    filter var(--t-fast) ease;
+}
+.btn-progress .progress-label > .progress-alt,
+.btn-progress[data-state='busy'] .progress-label > .progress-main,
+.btn-progress[data-state='done'] .progress-label > .progress-main {
+  opacity: 0;
+  filter: blur(3px);
+}
+.btn-progress[data-state='busy'] .progress-label > .progress-busy,
+.btn-progress[data-state='done'] .progress-label > .progress-done {
+  opacity: 1;
+  filter: none;
+}

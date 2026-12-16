@@ -5,7 +5,7 @@ export default function Section({ title, action, children }) {
   return (
     <Card className="mb-3">
       <Card.Body>
-        <div className="d-flex justify-content-between align-items-center mb-2">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <Card.Title as="h2" className="h6 mb-0">
             {title}
           </Card.Title>

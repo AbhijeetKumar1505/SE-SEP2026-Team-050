@@ -1,0 +1,123 @@
+/* Design tokens (SCRUM-188). The brief's three colours carry the identity: sky for guidance and the
+   primary action, mist for the page, apricot for warm moments such as confirmations. Every text pairing
+   below meets WCAG AA; the pastels are never used for text on white. See frontend/DESIGN.md. */
+:root {
+  /* Brand */
+  --sky: #8db9f0; /* primary fills, with ink text (7.8:1) */
+  --sky-50: #f1f6fd;
+  --sky-100: #dde9fb;
+  --sky-200: #bcd5f6;
+  --sky-400: #6fa3e6; /* hover on sky fills (ink 6.0:1) */
+  --sky-700: #275a96; /* links, icons and focus rings on white (7.0:1) and on mist (5.8:1) */
+  --sky-800: #1d4473;
+
+  --mist: #e9e8f8; /* the page */
+  --mist-50: #f6f5fd;
+  --mist-200: #dcdaf2;
+  --mist-300: #cbc8e8;
+
+  --apricot: #f5b69e; /* accents, with ink text (9.1:1) */
+  --apricot-50: #fef4ef;
+  --apricot-100: #fce4d9;
+  --apricot-600: #c86a46;
+  --apricot-800: #8a3f22; /* text on apricot tints (6.1:1) */
+
+  /* Neutrals, tinted towards the brand's blue */
+  --ink: #18233a;
+  --ink-2: #44506a; /* secondary text */
+  --ink-3: #59627c; /* muted text: 6.1:1 on white, 5.0:1 on mist */
+  --line: #e1e0f0;
+  --paper: #ffffff;
+
+  /* States */
+  --ok: #23745a;
+  --ok-bg: #dff2ea;
+  --warn: #8a5600;
+  --warn-bg: #fdefd2;
+  --bad: #b23a2e;
+  --bad-bg: #fbe4e0;
+
+  /* Type: Lexend for headings, Atkinson Hyperlegible Next for reading; both were made for legibility */
+  --font-display: 'Lexend Variable', 'Lexend', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  /* Shape: radius follows hierarchy, so a panel, a control and a chip never look alike */
+  --r-panel: 20px;
+  --r-inset: 14px;
+  --r-control: 12px;
+  --r-chip: 999px;
+
+  --shadow-1: 0 1px 2px rgba(24, 35, 58, 0.05);
+  --shadow-2: 0 10px 30px -18px rgba(39, 45, 110, 0.35);
+  --shadow-pop: 0 24px 60px -20px rgba(30, 36, 90, 0.4);
+
+  /* Motion: only in answer to an action, apart from the homepage's one reveal */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 140ms;
+  --t-med: 240ms;
+  --t-slow: 560ms;
+
+  /* Hit areas (Fitts): no control smaller than this */
+  --target: 44px;
+
+  /* Bootstrap, mapped onto the tokens so every existing utility class follows the new look */
+  --bs-body-font-family: var(--font-body);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-line-height: 1.55;
+  --bs-body-color: var(--ink);
+  --bs-body-color-rgb: 24, 35, 58;
+  --bs-body-bg: var(--mist);
+  --bs-body-bg-rgb: 233, 232, 248;
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-3);
+  --bs-secondary-color-rgb: 89, 98, 124;
+  --bs-tertiary-bg: var(--mist-50);
+  --bs-tertiary-bg-rgb: 246, 245, 253;
+  --bs-heading-color: var(--ink);
+  --bs-border-color: var(--line);
+  --bs-border-color-translucent: rgba(24, 35, 58, 0.1);
+  --bs-border-radius: var(--r-control);
+  --bs-border-radius-sm: 8px;
+  --bs-border-radius-lg: var(--r-inset);
+  --bs-border-radius-xl: var(--r-panel);
+  --bs-link-color: var(--sky-700);
+  --bs-link-color-rgb: 39, 90, 150;
+  --bs-link-hover-color: var(--sky-800);
+  --bs-link-hover-color-rgb: 29, 68, 115;
+  --bs-focus-ring-color: rgba(39, 90, 150, 0.35);
+
+  --bs-primary: var(--sky-700);
+  --bs-primary-rgb: 39, 90, 150;
+  --bs-primary-bg-subtle: var(--sky-50);
+  --bs-primary-border-subtle: var(--sky-200);
+  --bs-primary-text-emphasis: var(--sky-800);
+
+  --bs-secondary-bg-subtle: var(--mist-50);
+  --bs-secondary-border-subtle: var(--mist-200);
+  --bs-secondary-text-emphasis: var(--ink-2);
+
+  --bs-success: var(--ok);
+  --bs-success-rgb: 35, 116, 90;
+  --bs-success-bg-subtle: var(--ok-bg);
+  --bs-success-border-subtle: #bfe3d2;
+  --bs-success-text-emphasis: var(--ok);
+
+  --bs-warning: #b7790e;
+  --bs-warning-rgb: 183, 121, 14;
+  --bs-warning-bg-subtle: var(--warn-bg);
+  --bs-warning-border-subtle: #f6d9a1;
+  --bs-warning-text-emphasis: var(--warn);
+
+  --bs-danger: var(--bad);
+  --bs-danger-rgb: 178, 58, 46;
+  --bs-danger-bg-subtle: var(--bad-bg);
+  --bs-danger-border-subtle: #f3c4bc;
+  --bs-danger-text-emphasis: var(--bad);
+
+  --bs-info: var(--sky-700);
+  --bs-info-rgb: 39, 90, 150;
+  --bs-info-bg-subtle: var(--sky-50);
+  --bs-info-border-subtle: var(--sky-200);
+  --bs-info-text-emphasis: var(--sky-800);
+}

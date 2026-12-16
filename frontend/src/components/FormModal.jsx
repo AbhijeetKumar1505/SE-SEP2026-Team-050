@@ -1,6 +1,8 @@
 import { Button, Form, Modal } from 'react-bootstrap'
+import ProgressButton from './ProgressButton'
 
 // Modal wrapper around a form. Pass onSubmit={handleSubmit(...)} from React Hook Form.
+// The submit button turns into a progress bar while `busy`; pass ok={false} when the submit failed.
 export default function FormModal({
   show,
   title,
@@ -8,6 +10,7 @@ export default function FormModal({
   variant = 'primary',
   cancelLabel = 'Cancel',
   busy,
+  ok = true,
   onClose,
   onExited,
   onSubmit,
@@ -24,9 +27,9 @@ export default function FormModal({
           <Button variant="light" onClick={onClose}>
             {cancelLabel}
           </Button>
-          <Button type="submit" variant={variant} disabled={busy}>
+          <ProgressButton type="submit" variant={variant} busy={!!busy} ok={ok}>
             {submitLabel}
-          </Button>
+          </ProgressButton>
         </Modal.Footer>
       </Form>
     </Modal>

@@ -6,6 +6,7 @@ import { signup } from '../../api/auth'
 import AuthLayout from '../../components/AuthLayout'
 import Field from '../../components/Field'
 import { EMAIL, required } from '../../utils/rules'
+import ProgressButton from '../../components/ProgressButton'
 
 const ROLL = { value: /^\d{2}f\d{7}$/i, message: 'Enter a valid roll number, like 23f1002345.' }
 
@@ -37,7 +38,6 @@ export default function Signup() {
         </Button>
       }
     >
-      <div className="text-primary fw-bold small text-uppercase">Student registration</div>
       <h1 className="h3 mt-2">Create your account</h1>
       <p className="text-muted mb-4">Enter your IITM BS registration details to get started with the mentoring platform.</p>
       {error && <Alert variant="danger">{error}</Alert>}
@@ -72,9 +72,9 @@ export default function Signup() {
           error={errors.confirm}
           {...register('confirm', { validate: (v) => v === getValues('password') || 'The passwords don’t match.' })}
         />
-        <Button type="submit" className="w-100" disabled={isSubmitting}>
+        <ProgressButton type="submit" className="w-100" busy={isSubmitting} ok={!error} busyLabel="Checking…">
           Verify my details
-        </Button>
+        </ProgressButton>
       </Form>
       <p className="text-center text-muted mt-4 mb-0">
         Already have an account?{' '}
