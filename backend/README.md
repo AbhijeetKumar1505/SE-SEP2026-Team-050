@@ -436,6 +436,9 @@ Every error, including validation failures and unexpected server errors, comes b
 | `DATABASE_URL` | SQLite in `instance/mentoring.db` | Set to a PostgreSQL URL on the host |
 | `CORS_ORIGINS` | `http://localhost:5173` | Frontend origins allowed to call the API |
 | `FRONTEND_URL` | `http://localhost:5173` | Where the web app runs, for the links in emails |
-| `MAIL_SUPPRESS_SEND` | `true` | Keep `true` until an email provider is chosen |
+| `MAIL_SUPPRESS_SEND` | `true` | `true` writes emails to the log instead of sending them |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `localhost`, `25`, `false`, none, none | The SMTP server, such as Mailpit in WSL |
+| `MAIL_OUTBOX` | `false` | The hosted demo: save emails in the `email_outbox` table for `flask send-emails`, as Render's free plan blocks SMTP ([docs/deployment.md](../docs/deployment.md#6-emails-gmail-through-github-actions)) |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | none | The AI model. Without them every AI feature answers with its rules |
 
 The full list is in `.env.example`.

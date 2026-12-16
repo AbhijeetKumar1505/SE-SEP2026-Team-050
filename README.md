@@ -29,19 +29,25 @@ The drop-down in the header switches between the four roles. The [frontend READM
 
 ## Current status
 
-Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 Dec 2026.
+Milestones 1 to 4 are submitted. Milestone 5, the final report and the working prototype, is due 20 Dec 2026. The prototype is complete and running at the addresses above; the final sprint is for end-to-end testing, the report, the slides and the demo video.
 
-- **Backend** ([backend](backend/README.md)):
-  - one module per component of the Milestone 2 design (C1 to C14), with models and migrations for the ER design;
-  - login, logout and role checks; the audit log; notifications as dashboard notices and emails;
-  - the Sprint 1 endpoints: student sign-up and email verification against the IIC roster, problems and the IIC queue, mentor recommendations and assignment, mentor activation, accepting or declining a mentorship, capacity requests, the mentorship tracker, and sessions;
-  - scheduled checks: `flask run-checks` runs every hour and sends the reminders that are due, such as the one 24 hours before a session;
-  - the Sprint 2 escalation rules in those checks: reminders for unanswered assignments and missing first sessions, the *First session overdue*, *Inactive* and *Reassignment needed* flags, and handing a stalled problem back to IIC to reassign (US-21);
-  - IIC's monitoring view, `GET /api/monitoring`: every active mentorship with its sessions, latest progress and flags, the open cases, the timing windows and the last run of the checks (US-17);
-  - `flask seed-data` for sample data, the OpenAPI document with Swagger UI, and a pytest suite that CI runs on every pull request.
-
-  Still to come in Sprint 2: changing or ending a mentorship and the cases about it, settings, insights and the AI features.
-- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles. The student, mentor and IIC pages of Sprint 1 call the API, including sign-up, email verification and password reset. The Sprint 2 pages (monitoring, cases, settings, insights and the AI features) still use an in-memory mock. The monitoring page moves to its new endpoint next (SCRUM-143), and the others as their endpoints are built.
+- **All 24 user stories are built** (US-01 to US-24). Every endpoint in [`backend/openapi.yaml`](backend/openapi.yaml) names the stories it implements.
+- **Backend** ([backend](backend/README.md)): a Flask REST API with one module per component of the Milestone 2 design (C1 to C14).
+  - **Accounts:** sign-up against IIC's roster, email verification, login, password reset and role checks.
+  - **Matching:** problems, IIC's queue, mentor recommendations and assignment, and mentors accepting or declining.
+  - **Mentorships:** the goal and next steps, sessions, progress feedback, and asking IIC to change or end a mentorship.
+  - **IIC's tools:** the mentor pool and roster, the monitoring view, cases, settings and the audit log.
+  - **Leadership:** programme insights.
+- **Scheduled checks:** every hour, `flask run-checks` sends the reminders that are due and raises the escalation flags (*Inactive*, *First session overdue*, *Reassignment needed*).
+- **Emails:** sign-up, password reset, mentor activation and reminders. The hosted demo sends them through Gmail from GitHub Actions.
+- **AI features**, through a free OpenRouter model with rule-based answers when it can't reply. People always decide:
+  - the problem coach;
+  - mentor fit notes with the challenges the student is likely to meet;
+  - suggested next steps;
+  - a feedback summary;
+  - a wellbeing check on student feedback.
+- **Frontend** ([frontend](frontend/README.md)): a React app with the pages for all four roles: students, mentors, IIC coordinators and programme leadership. Every page calls the API.
+- **Tests:** about 840 pytest tests, which CI runs on every pull request.
 
 ## Team
 
@@ -60,16 +66,18 @@ Milestones 1 to 3 are submitted. Milestone 4 (Sprint 2) is in progress, due 6 De
 | 1 | Identify user requirements | 25 Oct 2026 | Submitted | [docs/milestone-1](docs/milestone-1/README.md) |
 | 2 | Scheduling and design (submitted with `team-050-milestone-1-2.zip`) | 07 Nov 2026 | Submitted | [docs/milestone-2](docs/milestone-2/README.md) |
 | 3 | Sprint 1: API endpoints, test cases, user testing | 25 Nov 2026 (extended from 22 Nov) | Submitted | [docs/milestone-3](docs/milestone-3/README.md) |
-| 4 | Sprint 2: API endpoints, test cases, user testing | 06 Dec 2026 | In progress | |
-| 5 | Final report and working prototype (submitted with `team-050-milestone-3-5.zip`) | 20 Dec 2026 | Not started | |
+| 4 | Sprint 2: API endpoints, test cases, user testing | 08 Dec 2026 (extended from 06 Dec) | Submitted | [docs/milestone-4](docs/milestone-4/README.md) |
+| 5 | Final report and working prototype (submitted with `team-050-milestone-3-5.zip`) | 20 Dec 2026 | In progress | |
 
 ## Quick start
 
-You need **Python 3.12 or later** and **Node.js 20.19 or later**. The backend and frontend READMEs have the full details.
+You need **Python 3.12 or later** and **Node.js 20.19 or later**, with npm. Nothing else: locally the database is a SQLite file, and emails are written to the log. The backend and frontend READMEs have the full details.
 
-**Backend.** From `backend/`, create and activate a virtual environment, then:
+**Backend.** From `backend/`, create and activate a virtual environment, then install the packages, create the database and fill it with the demo data:
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 flask db upgrade
 flask seed-data
@@ -77,16 +85,35 @@ flask run
 ```
 
 - The API runs at http://127.0.0.1:5000, and Swagger UI at http://127.0.0.1:5000/api/docs/swagger.
-- `flask seed-data` fills the database with sample users, mentors, problems and mentorships, and you can run it more than once. The accounts it creates are listed in `app/seed.py`. For your own login, use `flask create-user EMAIL --role ROLE`.
+- `flask seed-data` fills the database with sample users, mentors, problems, mentorships and IIC's roster, and you can run it more than once. It creates the same demo accounts as the [live demo](#live-demo), with the password `Password123!`. For your own login, use `flask create-user EMAIL --role ROLE`.
 
-**Frontend.** From `frontend/`:
+**Frontend.** In a second terminal, from `frontend/`:
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app runs at http://localhost:5173. Most pages call the backend (Vite proxies `/api` to port 5000, so keep Flask running); the frontend README lists the ones that still use the mock. Its README lists the demo accounts and how to reach every page.
+The app runs at http://localhost:5173. Every page calls the backend: Vite passes `/api` on to port 5000, so keep Flask running. The frontend README lists every page and how to reach it.
+
+**Environment variables.** Local development needs none: every setting has a working default. To change one, copy `backend/.env.example` to `backend/.env` and edit it; the file explains each variable. The ones you are most likely to set:
+
+| Variable | What it does |
+|---|---|
+| `DATABASE_URL` | The database. SQLite (`instance/mentoring.db`) unless set; the hosted demo uses PostgreSQL on Neon |
+| `SECRET_KEY` | Signs login tokens and email links. Production refuses to start without its own value |
+| `CORS_ORIGINS`, `FRONTEND_URL` | Where the web app runs, for cross-origin calls and for the links in emails |
+| `MAIL_SUPPRESS_SEND`, `MAIL_SERVER` and the other `MAIL_` settings | Whether and how emails are sent. By default they are only written to the log |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | The AI model. Without them every AI feature answers with its rules |
+
+The web app needs `frontend/.env` only to call an API at another address: set `VITE_API_URL`, as the hosted demo does. The hosted values are in [docs/deployment.md](docs/deployment.md).
+
+**Tests and checks.**
+
+| Part | From | Commands |
+|---|---|---|
+| Backend | `backend/`, with the virtual environment active | `pytest` runs the test suite (`pytest --cov=app` adds coverage); `ruff check .` lints the code |
+| Frontend | `frontend/` | `npm run lint` checks the code; `npm run build` builds the production version into `dist/` |
 
 **Running in WSL (optional, on Windows).** WSL runs the project on Linux, as CI does, and adds [Mailpit](https://mailpit.axllent.org) to catch the emails the backend sends. From the repository folder inside WSL:
 
@@ -110,24 +137,32 @@ bash scripts/wsl/stop.sh     # stops all three and closes their log terminals
 
 | Folder | What it holds |
 |---|---|
-| [backend](backend/README.md) | Flask REST API, one module per component. Its README explains how to set it up, run it and test it, and how to add an endpoint |
+| [backend](backend/README.md) | Flask REST API, one module per component, with its tests and the OpenAPI document (`openapi.yaml`). Its README explains how to set it up, run it and test it, and how to add an endpoint |
 | [frontend](frontend/README.md) | React web client. Its README explains how to install and run it, and lists every page |
-| [docs](docs) | Report sources (Markdown) and the built PDFs for each milestone, plus the [topic-tag list](docs/topic-tags/01-topic-tags.md). Rebuild a PDF from `docs/` with `npm install`, then `npm run pdf` (Milestone 1), `npm run pdf:m2` (Milestone 2) or `npm run pdf:m3` (Milestone 3) |
-| [.github/workflows](.github/workflows/ci.yml) | Continuous integration (see below) |
+| [docs](docs) | Report sources (Markdown) and the built PDFs for each milestone, the [deployment guide](docs/deployment.md) and the [topic-tag list](docs/topic-tags/01-topic-tags.md). Rebuild a PDF from `docs/` with `npm install`, then `npm run pdf` (Milestone 1), `npm run pdf:m2`, `npm run pdf:m3` or `npm run pdf:m4` |
+| [.github/workflows](.github/workflows) | GitHub Actions: CI on every pull request ([`ci.yml`](.github/workflows/ci.yml), see below), the hosted demo's hourly checks ([`scheduled-checks.yml`](.github/workflows/scheduled-checks.yml)) and its emails ([`send-emails.yml`](.github/workflows/send-emails.yml)) |
+| [render.yaml](render.yaml) | The API's setup on Render. The web app's is [`frontend/vercel.json`](frontend/vercel.json) |
+| [scripts/wsl](scripts/wsl) | Setting up and running the project in WSL (see Quick start) |
 
 ## Tech stack
 
-- **Backend:** Python 3.12, Flask 3.1, flask-smorest (OpenAPI and Swagger UI), SQLAlchemy 2 with Flask-Migrate, Flask-JWT-Extended, pytest and Ruff. Development uses SQLite. The reasons for each choice are in [docs/milestone-2/tech-stack.md](docs/milestone-2/tech-stack.md).
+- **Backend:** Python 3.12, Flask 3.1, flask-smorest (OpenAPI and Swagger UI), SQLAlchemy 2 with Flask-Migrate, Flask-JWT-Extended, Flask-Mail, pytest and Ruff. Development uses SQLite; the hosted demo uses PostgreSQL.
 - **Frontend:** React 19, Vite 8, React Router 7, React Bootstrap 2, React Hook Form and Recharts, with ESLint and Prettier.
+- **AI:** OpenRouter's chat completions API with a free model, called only by the backend. Every feature has a rule-based answer for when the model can't reply.
+- **Hosting:** Vercel (web app), Render (API, Singapore), Neon (PostgreSQL, Singapore), and GitHub Actions for the hourly checks and the emails, which go out through Gmail. All are free plans.
+
+The reasons for each choice are in [docs/milestone-2/tech-stack.md](docs/milestone-2/tech-stack.md).
 
 ## Project tracking
 
-Backlog, sprints and tasks are tracked in GitHub Discussions, on the pinned [project board](https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050/discussions/68). We used Jira until our subscription ended and the project was suspended on 1 Dec 2026; everything in it, SCRUM-1 to SCRUM-186 with descriptions, acceptance criteria and comments, is archived in Discussions #69 to #79, one post per epic.
+Backlog, sprints and tasks are tracked on the team's [GitHub project board](https://github.com/users/AbhijeetKumar1505/projects/2), "Team 050 · Student Mentoring Platform".
 
-- There is one sprint per milestone (M1–M5).
-- Each user story has backend, frontend and test sub-tasks. Each Sprint 2 story has its own discussion, where its sub-tasks, owners and progress are kept.
-- Items move from **To Do** to **In Progress** to **In Review** (pull request open) to **Done** (merged into `main`). To move one, say so in a comment on its discussion; the board is updated from there.
-- Items keep their SCRUM keys. New work gets the next key, from SCRUM-188 on, by asking on the board.
+- **Items:** every open item is an issue titled with its SCRUM key, such as `SCRUM-88 · README with full setup and run instructions`, and assigned to its owner. A user story's backend, frontend and test tasks are its sub-issues.
+- **Fields:** Status, Sprint (one per milestone; the final sprint, M5 · Final, runs from 7 to 20 Dec), Work type, Epic and Points.
+- **Views:** Current sprint (a board), My open items, Backlog and All items.
+- **Status:** items move from **To Do** to **In Progress** to **In Review** (pull request open) to **Done**. A pull request that says `Closes #<issue>` moves its item to Done when it is merged.
+- **New work** gets an issue with the next free SCRUM key.
+- **History:** we used Jira until our subscription ended and the project was suspended on 1 Dec 2026. The board then lived briefly in GitHub Discussions, and moved to this GitHub project on 3 Dec. Everything from Jira, SCRUM-1 to SCRUM-186 with descriptions, acceptance criteria and comments, is archived in [Discussions](https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050/discussions) #69 to #79, one post per epic.
 
 ## Working on the code
 
@@ -140,7 +175,7 @@ Backlog, sprints and tasks are tracked in GitHub Discussions, on the pinned [pro
 - **Continuous integration.** [`ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and on every pull request into `main`:
   - It runs Ruff and the pytest suite with coverage.
   - The pytest output and the coverage report are saved as artifacts, for the sprint submissions.
-- **Checks to run before opening a pull request.** CI checks only the backend, so run the frontend checks yourself.
+- **Checks to run before opening a pull request.** CI tests only the backend. Vercel builds a preview of the web app for each pull request, but run the frontend checks yourself.
 
   | Part | Commands |
   |---|---|
