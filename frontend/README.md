@@ -2,19 +2,7 @@
 
 Team 050, IITM BS Software Engineering project (September 2026 term), problem statement Option 2: **Student Mentoring and Career Support Platform**.
 
-This folder is the web client for Milestone 2. It is a React single-page app with the pages for all four roles: students, mentors, IIC coordinators and programme leadership. The pages are connected and the routing between them works.
-
-Pages get their data through `src/api/`, which calls the Flask REST API for everything built so far:
-
-| Calls the API | Still uses the in-memory mock (`src/api/mock/`) |
-|---|---|
-| Login, logout, sign-up, email verification, password reset and the notification bell | |
-| Student profile, problem, status, mentorship workspace | Monitoring, mentorship review and cases (IIC) |
-| Mentor dashboard, assignments, profile and availability, activation | Domain and timing settings (IIC) |
-| IIC problem queue, review, recommendations, assignment and closing | Leadership insights |
-| IIC mentor pool, verification, capacity requests, roster | The AI problem coach and mentorship summary |
-
-The mock pages work as before, with sample data that resets when you reload. Two actions say they come in Sprint 2 instead: the AI fit notes on the assignment page and ending a mentorship. When a Sprint 2 endpoint is built, its function in `src/api/` switches from the mock to the `...FromApi` version next to it.
+This folder is the web client: a React single-page app with the pages for all four roles: students, mentors, IIC coordinators and programme leadership. Every page gets its data from the Flask REST API through `src/api/`. The live version runs at https://se-sep-2026-team-050.vercel.app (see the [root README](../README.md#live-demo)).
 
 `src/api/client.js` holds the shared API code: the base URL, the login token in `localStorage`, and error handling. In development Vite proxies `/api` to `http://127.0.0.1:5000`, so start the backend too (see [backend/README.md](../backend/README.md)). To call a different origin, copy `.env.example` to `.env` and set `VITE_API_URL`.
 
@@ -50,7 +38,7 @@ These steps are the same on Windows, macOS and Linux. `npm install` downloads th
 
 Login calls the backend. Run `flask db upgrade` and `flask seed-data` in `backend/` first, then log in with a demo account below or use the shortcuts on the login page. The token is kept in `localStorage`, so a refresh keeps you signed in until you log out or the token expires.
 
-- **Switch role** at any time with the drop-down in the header (Student, Mentor, IIC, Leadership). It signs you in as that role's demo account. It is a prototype aid and goes away with the demo accounts in Milestone 3.
+- **Switch role** at any time with the drop-down in the header (Student, Mentor, IIC, Leadership). It signs you in as that role's demo account, a shortcut for demos.
 - **Try the sign-up flow** at http://localhost:5173: *Get Started* → sign-up → *Check your inbox*. Use a roll number on IIC's roster that has no account yet; `flask seed-data` adds three, such as `23F1002346` with `23f1002346@ds.study.iitm.ac.in`. The verification email arrives in Mailpit at http://localhost:8025 (or the Flask log). Its link signs in the new student, who then completes their profile and submits a problem.
 - **Mentor activation:** as IIC, open **Mentor pool** and verify a mentor who is *Pending verification*. The confirmation has an **open the link** shortcut to the page the mentor would open from their email. http://localhost:5173/activate/expired shows an expired link.
 
@@ -83,18 +71,18 @@ Sign-up creates a real account in the backend. *Forgot password?* emails a reset
 | Student | `/student/mentorship` | Mentorship workspace, feedback, change or end request (S5–S7) | US-06, US-07, US-08, US-11 |
 | Mentor | `/mentor` | Dashboard: assignments to accept or decline, active mentorships (M1, M2) | US-09, US-10 |
 | Mentor | `/mentor/availability` | Availability and contact (M3) | US-10 |
-| Mentor | `/mentor/mentorships/r6` | Mentorship workspace: log a session, progress feedback, end (M4–M6) | US-06, US-11, US-12, US-13 |
+| Mentor | `/mentor/mentorships/1` | Mentorship workspace: log a session, progress feedback, end (M4–M6) | US-06, US-11, US-12, US-13 |
 | IIC | `/iic` | Problem queue (I1) | US-16, US-21 |
-| IIC | `/iic/problems/p1` | Review and assign, with AI mentor fit notes (I2) | US-04, US-16, US-20 |
+| IIC | `/iic/problems/3` | Review and assign, with AI mentor fit notes (I2) | US-04, US-16, US-20 |
 | IIC | `/iic/mentors` | Mentor pool: add, import, verify (I3) | US-14 |
 | IIC | `/iic/students` | Registered students (I4) | US-15 |
 | IIC | `/iic/monitoring` | Monitoring (I5) | US-17, US-21 |
-| IIC | `/iic/mentorships/r2` | Mentorship feedback review with the AI summary and wellbeing flag (I8) | US-08, US-17 |
-| IIC | `/iic/cases/C-014` | Case: change, end or misconduct (I6) | US-07, US-18 |
+| IIC | `/iic/mentorships/1` | Mentorship feedback review with the AI summary and wellbeing flag (I8) | US-08, US-17 |
+| IIC | `/iic/cases/:id` | Case: change, end or misconduct (I6) | US-07, US-18 |
 | IIC | `/iic/settings` | Settings, topic tags and audit log (I7) | US-01, US-03, US-21 |
 | Leadership | `/leadership` | Programme insights (L1) | US-19 |
 
-Addresses with an id (`p1`, `r6`, `r2`, `C-014`) are sample records. Since a refresh logs you out, reach them by clicking through the lists on each page.
+Addresses with a number are records from `flask seed-data`. Problem 3 is Karthik Nair's, waiting for a mentor, and mentorship 1 pairs Rahul Sundaram with Arun Kumar. The demo data has no case: one appears when a student or mentor asks IIC to change or end a mentorship. Every record can also be reached by clicking through the lists.
 
 ### AI features
 
@@ -103,7 +91,7 @@ The AI calls are in `src/api/ai.js`. The API asks the model, and answers with it
 - **Problem coach** (Student → **Submit a new problem**): write a description of at least 30 characters and press **Check my problem**. It suggests topic tags from IIC's list, which you can add with one click, and points out missing detail. The demo student already has an open problem, so withdraw it on **My problem** first.
 - **Mentor fit notes** (IIC → **Problem queue** → **Open**): press **Explain fit with AI** to see the challenges the student is likely to meet, and, for each recommended mentor, why they fit and which of those challenges they cover. The ranking itself never changes.
 - **Suggested next steps** (Student → **Mentorship**, or the mentor's mentorship page): press **Suggest next steps** on the next steps card. Each suggestion has an **Add** button; nothing is saved until someone adds one.
-- **Feedback review** (IIC → **Monitoring** → **Open** on Sneha Pillai's row, or the bell): read both sides' feedback, press **Summarise with AI**, and act on the wellbeing flag with **I'll follow up** or **Not a concern**. New student feedback is checked when it is sent, so a worrying comment raises a new flag for IIC.
+- **Feedback review** (IIC → **Monitoring** → **Open** on Rahul Sundaram's row, or the bell): read both sides' feedback, press **Summarise with AI**, and act on the wellbeing flag with **I'll follow up** or **Not a concern**. New student feedback is checked when it is sent, so a worrying comment raises a new flag for IIC.
 
 ## Project structure
 
@@ -119,7 +107,7 @@ frontend/
     ├── main.jsx          Entry point: router, sign-in context, global styles
     ├── App.jsx           Top-level routes
     ├── theme.css         Design tokens, applied as Bootstrap overrides
-    ├── api/              All calls to the backend (ai.js holds the three AI features); mock/ answers the Sprint 2 ones for now
+    ├── api/              All calls to the backend (ai.js holds the AI features)
     ├── routes/           Routes for each role (account, student, mentor, IIC, leadership)
     ├── pages/            One component per screen; auth/, student/, mentor/, iic/ and leadership/ hold those roles' pages
     ├── components/       Shared layout and UI pieces (layouts, tables, modals, badges)

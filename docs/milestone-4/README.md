@@ -17,15 +17,17 @@ The PDF is built with `npm run pdf:m4` from `docs/`, and appears in `docs/milest
 
 ## Submission checklist (SCRUM-85)
 
+Submitted on the portal (confirmed 16 Dec 2026).
+
 | Deliverable | Where it comes from | Done |
 |---|---|---|
-| YAML | [`backend/openapi.yaml`](../../backend/openapi.yaml), uploaded inside `openapi.zip`, because the portal's field does not accept `.yaml` files | [ ] |
-| Backend code | [`backend/`](../../backend/), uploaded as `backend.zip`: the files git tracks, so no `.env`, local database or caches | [ ] |
-| Test cases | `team-050-milestone-4.pdf`, built from `01-api-test-cases.md` | [ ] |
-| pytest code | [`backend/tests/`](../../backend/tests/) | [ ] |
-| pytest output | [`04-pytest-report.md`](04-pytest-report.md) and the full output in [`build/pytest-output.txt`](build/pytest-output.txt). CI also keeps a `pytest-output` artifact for each run on `main` | [ ] |
-| User feedback | [`02-interview-report.md`](02-interview-report.md) and [`02-user-feedback.md`](02-user-feedback.md) | [ ] |
-| Next-sprint plan | [`03-final-sprint-plan.md`](03-final-sprint-plan.md), with the same items on the [project board](https://github.com/users/AbhijeetKumar1505/projects/2) | [ ] |
+| YAML | [`backend/openapi.yaml`](../../backend/openapi.yaml), uploaded inside `openapi.zip`, because the portal's field does not accept `.yaml` files | [x] |
+| Backend code | [`backend/`](../../backend/), uploaded as `backend.zip`: the files git tracks, so no `.env`, local database or caches | [x] |
+| Test cases | `team-050-milestone-4.pdf`, built from `01-api-test-cases.md` | [x] |
+| pytest code | [`backend/tests/`](../../backend/tests/) | [x] |
+| pytest output | [`04-pytest-report.md`](04-pytest-report.md) and the full output in [`build/pytest-output.txt`](build/pytest-output.txt). CI also keeps a `pytest-output` artifact for each run on `main` | [x] |
+| User feedback | [`02-interview-report.md`](02-interview-report.md) and [`02-user-feedback.md`](02-user-feedback.md) | [x] |
+| Next-sprint plan | [`03-final-sprint-plan.md`](03-final-sprint-plan.md), with the same items on the [project board](https://github.com/users/AbhijeetKumar1505/projects/2) | [x] |
 
 Upload every deliverable, then press **Submit**. An upload alone is not a submission.
 
