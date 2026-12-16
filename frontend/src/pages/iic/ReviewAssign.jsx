@@ -21,7 +21,8 @@ export default function ReviewAssign() {
   const [mentors] = useFetch(showAll ? getEligibleMentors : getRecommendations, id)
   const [error, setError] = useState('')
   const [closing, setClosing] = useState(false)
-  const [notes, setNotes] = useState(null) // AI fit notes for the listed mentors: null | 'writing' | { [mentorId]: note }
+  // AI fit notes for the listed mentors: null | 'writing' | { challenges: [text], notes: { [mentorId]: note } }
+  const [notes, setNotes] = useState(null)
   if (!p || !mentors) return <Loading />
 
   const { student } = p
@@ -125,10 +126,22 @@ export default function ReviewAssign() {
               }
             >
               {notesShown && (
-                <p className="small text-muted">
-                  <i className="bi bi-stars text-primary me-1" />
-                  AI notes explain the ranking; they don’t change it. Check each mentor’s profile before you assign.
-                </p>
+                <>
+                  <p className="small text-muted">
+                    <i className="bi bi-stars text-primary me-1" />
+                    AI notes explain the ranking; they don’t change it. Check each mentor’s profile before you assign.
+                  </p>
+                  {notes.challenges.length > 0 && (
+                    <div className="small bg-primary-subtle text-primary-emphasis rounded p-2 mb-3">
+                      <strong>Challenges {student.name} is likely to meet (AI):</strong>
+                      <ul className="mb-0 mt-1">
+                        {notes.challenges.map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
               )}
               {error && (
                 <Alert variant="danger" className="small">
@@ -160,10 +173,10 @@ export default function ReviewAssign() {
                         Mentoring style: {m.mentoringStyle || 'Not stated'}
                         {p.guidance.length > 0 && <> · Student prefers: {p.guidance.join(', ')}</>}
                       </div>
-                      {notesShown && notes[m.id] && (
+                      {notesShown && notes.notes[m.id] && (
                         <div className="small bg-primary-subtle text-primary-emphasis rounded p-2 mt-2">
                           <i className="bi bi-stars me-1" />
-                          <strong>Why this mentor (AI):</strong> {notes[m.id]}
+                          <strong>Why this mentor (AI):</strong> {notes.notes[m.id]}
                         </div>
                       )}
                     </div>

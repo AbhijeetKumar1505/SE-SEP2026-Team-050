@@ -3,7 +3,7 @@ import { request } from './client'
 import { ruleBasedCoach } from './problemCoach'
 import { getTags } from './tags'
 
-// The three AI features. AI output only advises: the user decides what to do with it.
+// The AI features. AI output only advises: the user decides what to do with it.
 // The server holds the model call, so nothing but the fields below leaves the browser.
 
 const tagName = (t) => (typeof t === 'string' ? t : t?.name)
@@ -41,15 +41,24 @@ export async function checkProblem(text) {
   }
 }
 
-// I2 mentor fit notes, as { [mentorId]: note }. They explain the ranking; they never change it.
-// Route: POST /api/ai/mentor-fit -> { notes: { "<mentor_id>": "..." } }
+// I2 mentor fit notes: the challenges the student is likely to meet (SCRUM-189), and { [mentorId]: note }.
+// They explain the ranking; they never change it.
+// Route: POST /api/ai/mentor-fit -> { challenges: ["..."], notes: { "<mentor_id>": "..." } }
 // The API takes whole numbers only (a string ID gets 422), and the page's ID comes from the URL as text.
 export async function explainFit(problemId, mentorIds) {
   const d = await request('/api/ai/mentor-fit', {
     method: 'POST',
     body: { problem_id: Number(problemId), mentor_ids: mentorIds.map(Number) },
   })
-  return d.notes // keyed by mentor id: deliberately not run through camelize()
+  // notes are keyed by mentor id: deliberately not run through camelize()
+  return { challenges: d.challenges ?? [], notes: d.notes }
+}
+
+// Suggested next steps for a mentorship (SCRUM-190). Nothing is saved: the student or mentor adds the
+// ones they want with addStep(). Only the mentorship's participants can ask.
+// Route: POST /api/ai/mentorships/<id>/next-steps -> { steps: ["..."], source }
+export async function suggestNextSteps(mentorshipId) {
+  return request(`/api/ai/mentorships/${mentorshipId}/next-steps`, { method: 'POST' })
 }
 
 // I8 summary of both sides' feedback and the session pattern.

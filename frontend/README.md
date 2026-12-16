@@ -98,10 +98,11 @@ Addresses with an id (`p1`, `r6`, `r2`, `C-014`) are sample records. Since a ref
 
 ### AI features
 
-The three AI calls are in `src/api/ai.js`. Until the API calls a model (Sprint 2), rule-based stand-ins in `src/api/mock/ai.js` answer the problem coach and the summary, and the fit notes say they come in Sprint 2. In every feature, the user decides what to do with the suggestion.
+The AI calls are in `src/api/ai.js`. The API asks the model, and answers with its rules when the model can't; the problem coach also has a rule-based copy in the browser (`src/api/problemCoach.js`) for when the API can't be reached. In every feature, the user decides what to do with the suggestion.
 
 - **Problem coach** (Student → **Submit a new problem**): write a description of at least 30 characters and press **Check my problem**. It suggests topic tags from IIC's list, which you can add with one click, and points out missing detail. The demo student already has an open problem, so withdraw it on **My problem** first.
-- **Mentor fit notes** (IIC → **Problem queue** → **Open**): press **Explain fit with AI** to see why each recommended mentor fits. The ranking itself never changes.
+- **Mentor fit notes** (IIC → **Problem queue** → **Open**): press **Explain fit with AI** to see the challenges the student is likely to meet, and, for each recommended mentor, why they fit and which of those challenges they cover. The ranking itself never changes.
+- **Suggested next steps** (Student → **Mentorship**, or the mentor's mentorship page): press **Suggest next steps** on the next steps card. Each suggestion has an **Add** button; nothing is saved until someone adds one.
 - **Feedback review** (IIC → **Monitoring** → **Open** on Sneha Pillai's row, or the bell): read both sides' feedback, press **Summarise with AI**, and act on the wellbeing flag with **I'll follow up** or **Not a concern**. New student feedback is checked when it is sent, so a worrying comment raises a new flag for IIC.
 
 ## Project structure

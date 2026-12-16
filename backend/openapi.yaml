@@ -1063,13 +1063,25 @@ components:
     MentorFit:
       additionalProperties: false
       properties:
+        challenges:
+          description: Challenges the student is likely to meet, judged from the problem's
+            tags and guidance preference (SCRUM-189). Each note says which of them
+            that mentor covers
+          example:
+          - Building practical depth in Computer vision
+          - Standing out in applications and interviews
+          items:
+            type: string
+          type: array
         notes:
           additionalProperties:
             type: string
           description: One note per mentor asked about, keyed by mentor ID. The ranking
             is unchanged
           example:
-            '4': Covers Data engineering. Doesn't cover SQL and database design.
+            '4': 'Covers Computer vision. Doesn''t cover Finding internships. Likely
+              challenges it covers: building practical depth in Computer vision. Likely
+              challenges it doesn''t cover: standing out in applications and interviews.'
           type: object
         source:
           description: model when the AI model answered; rules when it could not and
@@ -1077,6 +1089,7 @@ components:
           example: rules
           type: string
       required:
+      - challenges
       - notes
       - source
       type: object
@@ -1724,6 +1737,27 @@ components:
           writeOnly: true
       required:
       - password
+      type: object
+    NextStepsSuggestion:
+      additionalProperties: false
+      properties:
+        source:
+          description: model when the AI model answered; rules when it could not and
+            the rule-based answer is shown
+          example: model
+          type: string
+        steps:
+          description: 'Up to 4 suggested steps, none already on the list. Nothing
+            is saved: add the ones you want with POST /api/mentorships/<id>/steps'
+          example:
+          - Pick a small project that uses Computer vision, and agree its scope with
+            your mentor.
+          items:
+            type: string
+          type: array
+      required:
+      - source
+      - steps
       type: object
     Notification:
       additionalProperties: false
@@ -3015,8 +3049,8 @@ info:
     | US-06 | Student | Keep track of our goal and next steps | `GET /api/mentorships/me`<br>`GET
     /api/mentorships/{mentorship_id}`<br>`PUT /api/mentorships/{mentorship_id}`<br>`GET
     /api/mentorships/{mentorship_id}/steps`<br>`POST /api/mentorships/{mentorship_id}/steps`<br>`POST
-    /api/mentorships/{mentorship_id}/steps/{step_id}/toggle`<br>`DELETE /api/mentorships/{mentorship_id}/steps/{step_id}`
-    |
+    /api/mentorships/{mentorship_id}/steps/{step_id}/toggle`<br>`DELETE /api/mentorships/{mentorship_id}/steps/{step_id}`<br>`POST
+    /api/ai/mentorships/{mentorship_id}/next-steps` |
 
     | US-07 | Student | Ask to change or end my mentorship | `POST /api/cases`<br>`POST
     /api/cases/{case_id}/decide` |
@@ -3092,17 +3126,20 @@ openapi: 3.0.3
 paths:
   /api/ai/mentor-fit:
     post:
-      description: 'One note per mentor asked about: the problem''s topic tags they
-        cover and miss, and how their mentoring style fits the student''s guidance
+      description: 'The challenges the student is likely to meet, judged from the
+        problem''s tags and guidance preference (SCRUM-189), and one note per mentor
+        asked about: the problem''s topic tags they cover and miss, which of those
+        challenges they cover, and how their mentoring style fits the student''s guidance
         preference. The notes only explain the ranking from US-04: they are keyed
         by mentor ID, so the order and the mentors listed never change.
 
 
-        Only the problem''s tags and guidance preference, and the mentors'' tags and
-        mentoring styles, go to the AI model, with no names or contact details. If
-        the model is slow, rate-limited or not configured, the rule-based notes answer
-        instead: `source` says which one did. 404 if the problem is unknown, 409 if
-        it is no longer waiting for a mentor, 422 if a mentor is unknown.'
+        Only the problem''s tags and guidance preference, and the mentors'' tags,
+        mentoring styles, headlines and experience, go to the AI model: nothing that
+        identifies the student, and no names or contact details. If the model is slow,
+        rate-limited or not configured, the rule-based notes answer instead: `source`
+        says which one did. 404 if the problem is unknown, 409 if it is no longer
+        waiting for a mentor, 422 if a mentor is unknown.'
       requestBody:
         content:
           application/json:
@@ -3137,6 +3174,55 @@ paths:
       - iic
       x-user-stories:
       - US-23
+  /api/ai/mentorships/{mentorship_id}/next-steps:
+    parameters:
+    - in: path
+      name: mentorship_id
+      required: true
+      schema:
+        minimum: 0
+        type: integer
+    post:
+      description: 'Up to 4 short steps towards the mentorship''s goal, for the shared
+        next-steps checklist (SCRUM-190). Nothing is saved: the student or mentor
+        adds the ones they want with `POST /api/mentorships/<id>/steps`. Suggestions
+        never repeat a step already on the list.
+
+
+        Only the goal, the problem''s topic tags, description and desired outcome,
+        and the steps already on the list go to the AI model, with emails, roll numbers
+        and phone numbers removed. No names, and no session content: sessions never
+        record what was said. If the model is slow, rate-limited or not configured,
+        the rule-based steps answer instead: `source` says which one did. Only the
+        mentorship''s student and mentor can ask: 403 for anyone else, 404 if the
+        mentorship is unknown, 409 if it is not active.'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NextStepsSuggestion'
+          description: OK
+        '401':
+          $ref: '#/components/responses/UNAUTHORIZED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        default:
+          $ref: '#/components/responses/DEFAULT_ERROR'
+      security:
+      - bearerAuth: []
+      summary: Suggest next steps for a mentorship
+      tags:
+      - ai
+      x-roles:
+      - student
+      - mentor
+      x-user-stories:
+      - US-06
   /api/ai/mentorships/{mentorship_id}/summary:
     parameters:
     - in: path
@@ -6268,8 +6354,9 @@ tags:
 - description: 'C12 Programme insights: Aggregate demand, supply and outcome figures
     for leadership (US-19).'
   name: insights
-- description: 'AI features: problem coach, mentor fit notes and feedback summaries,
-    through OpenRouter with a free model and rule-based fallbacks (US-22, US-23, US-24).'
+- description: 'AI features: problem coach, mentor fit notes, suggested next steps
+    and feedback summaries, through OpenRouter with a free model and rule-based fallbacks
+    (US-06, US-22, US-23, US-24).'
   name: ai
 - description: 'C13 Notifications: Email and dashboard notices for every event (Most
     stories).'
