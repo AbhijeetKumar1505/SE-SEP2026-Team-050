@@ -50,13 +50,26 @@ class MentorFitRequestSchema(Schema):
 
 
 class MentorFitSchema(Schema):
+    challenges = fields.List(
+        fields.String(),
+        required=True,
+        metadata={
+            "description": "Challenges the student is likely to meet, judged from the problem's tags and guidance "
+            "preference (SCRUM-189). Each note says which of them that mentor covers",
+            "example": ["Building practical depth in Computer vision", "Standing out in applications and interviews"],
+        },
+    )
     notes = fields.Dict(
         keys=fields.String(),
         values=fields.String(),
         required=True,
         metadata={
             "description": "One note per mentor asked about, keyed by mentor ID. The ranking is unchanged",
-            "example": {"4": "Covers Data engineering. Doesn't cover SQL and database design."},
+            "example": {
+                "4": "Covers Computer vision. Doesn't cover Finding internships. Likely challenges it covers: "
+                "building practical depth in Computer vision. Likely challenges it doesn't cover: standing out in "
+                "applications and interviews."
+            },
         },
     )
     source = fields.String(required=True, metadata={"description": SOURCE_DESCRIPTION, "example": "rules"})
@@ -74,3 +87,16 @@ class FeedbackSummarySchema(Schema):
     feedback_count = fields.Integer(
         required=True, metadata={"description": "The feedback entries it is based on", "example": 4}
     )
+
+
+class NextStepsSuggestionSchema(Schema):
+    steps = fields.List(
+        fields.String(),
+        required=True,
+        metadata={
+            "description": "Up to 4 suggested steps, none already on the list. Nothing is saved: add the ones "
+            "you want with POST /api/mentorships/<id>/steps",
+            "example": ["Pick a small project that uses Computer vision, and agree its scope with your mentor."],
+        },
+    )
+    source = fields.String(required=True, metadata={"description": SOURCE_DESCRIPTION, "example": "model"})

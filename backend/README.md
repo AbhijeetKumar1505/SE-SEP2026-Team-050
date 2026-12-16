@@ -248,7 +248,7 @@ All IIC only. The topic tags are at `/api/settings/tags`.
 | `outcomes` | Mentorships that ended in the range (by the mentor or IIC), by their latest progress feedback: `goal_met`, `some_progress`, `no_progress`, or `no_feedback` |
 | `ratio_threshold` | 3: the page flags a topic when it has this many problems per available mentor |
 
-### AI features (US-22 to US-24)
+### AI features (US-06, US-22 to US-24)
 
 The AI features call [OpenRouter](https://openrouter.ai)'s chat completions API with a free model. Its output only advises; people decide.
 
@@ -260,7 +260,8 @@ The AI features call [OpenRouter](https://openrouter.ai)'s chat completions API 
 | Endpoint | Who | What |
 |---|---|---|
 | `POST /api/ai/problem-coach` | Student | `{description}` → up to 5 suggested tags from IIC's active list, and hints about what the description is missing (US-22) |
-| `POST /api/ai/mentor-fit` | IIC | `{problem_id, mentor_ids}` → `{notes: {"<mentor_id>": "..."}}`: the tags each mentor covers and misses, and their mentoring style beside the student's guidance preference. Keyed by ID, so the US-04 ranking never changes. Only tags, the preference and styles are sent, with no names (US-23) |
+| `POST /api/ai/mentor-fit` | IIC | `{problem_id, mentor_ids}` → `{challenges: [...], notes: {"<mentor_id>": "..."}}`: the challenges the student is likely to meet (SCRUM-189), and for each mentor the tags they cover and miss, which of those challenges they cover, and their mentoring style beside the student's guidance preference. Keyed by ID, so the US-04 ranking never changes. Only the problem's tags and the preference, and the mentors' tags, styles, headlines and experience are sent: nothing that identifies the student, and no names (US-23) |
+| `POST /api/ai/mentorships/<id>/next-steps` | The mentorship's student or mentor | `{steps: [...]}`: up to 4 suggested next steps towards the goal, none already on the list (SCRUM-190). Nothing is saved: people add the ones they want with `POST /api/mentorships/<id>/steps`. Only the goal, the problem's tags, description and desired outcome, and the existing steps are sent, never session content. 409 unless the mentorship is active (US-06) |
 | `POST /api/ai/mentorships/<id>/summary` | IIC | `{summary, feedback_count}`: how each side sees progress, whether they agree, and the session pattern. Only the feedback and the session dates are sent, with no names. There is no rule-based summary: 503 when the model can't answer, and the review page still shows all the feedback (US-24) |
 
 **The feedback review and the wellbeing check (US-24).** `GET /api/monitoring/mentorships/<id>/review` (IIC) gives both sides' feedback, the session dates and durations (never what was said), the goal and next steps, the history and the wellbeing flag.
