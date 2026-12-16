@@ -47,7 +47,18 @@ services:
         sync: false
       - key: OPENROUTER_MODEL
         value: openrouter/free
-      # Emails are written to the log, not sent, until an email provider is chosen.
+      # Render's free plan blocks outgoing SMTP, so the API saves each email in the database's email
+      # outbox, and GitHub Actions sends it through Gmail (.github/workflows/send-emails.yml).
+      - key: MAIL_OUTBOX
+        value: "true"
+      # Starts that workflow as soon as an email is saved, so links arrive within minutes. Without the
+      # token the hourly "Scheduled checks" run sends the emails.
+      - key: EMAIL_DISPATCH_REPO
+        value: AbhijeetKumar1505/SE-SEP2026-Team-050
+      # A fine-grained GitHub token for this repository only, with "Actions: read and write".
+      - key: EMAIL_DISPATCH_TOKEN
+        sync: false
+      # The API itself never sends: were MAIL_OUTBOX removed, emails would only be logged.
       - key: MAIL_SUPPRESS_SEND
         value: "true"
       - key: LOG_LEVEL

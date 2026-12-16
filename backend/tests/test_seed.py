@@ -1,8 +1,9 @@
 """Tests verifying the realistic seed dataset (SCRUM-70)."""
 
+from app.auth.models import User
 from app.mentors.models import Mentor
 from app.mentorships.models import Mentorship
-from app.seed import seed_database
+from app.seed import DEMO_EMAILS, seed_database
 from app.students.models import Student
 
 
@@ -35,3 +36,9 @@ def test_seed_database_creates_full_dataset(app):
     active_m = Mentorship.query.filter_by(status="active").first()
     assert active_m is not None
     assert len(active_m.sessions) > 0
+
+
+def test_demo_emails_lists_every_seeded_account(app):
+    """The hosted email sender never emails DEMO_EMAILS (SCRUM-191), so it must name every seeded account."""
+    seed_database()
+    assert {user.email for user in User.query} == DEMO_EMAILS

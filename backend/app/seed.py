@@ -31,6 +31,24 @@ from .settings.models import EmailDomain, TimingWindow, TopicTag
 from .students.models import RosterEntry, Student
 
 DEFAULT_PASSWORD = "Password123!"
+# The seeded accounts' addresses are made up, so the hosted email sender (flask send-emails) never
+# emails them: they would bounce, or reach a stranger. tests/test_seed.py keeps this list in step.
+DEMO_EMAILS = frozenset(
+    {
+        "deepa.iic@ds.study.iitm.ac.in",
+        "leadership@ds.study.iitm.ac.in",
+        "arun.mentor@ds.study.iitm.ac.in",
+        "priya.mentor@ds.study.iitm.ac.in",
+        "rohit.mentor@ds.study.iitm.ac.in",
+        "sneha.mentor@ds.study.iitm.ac.in",
+        "vikram.mentor@ds.study.iitm.ac.in",
+        "kavya.iyer@example.com",
+        "rahul.student@ds.study.iitm.ac.in",
+        "ananya.student@ds.study.iitm.ac.in",
+        "karthik.student@ds.study.iitm.ac.in",
+        "pooja.student@ds.study.iitm.ac.in",
+    }
+)
 
 TOPIC_TAGS_DATA = [
     # Career direction

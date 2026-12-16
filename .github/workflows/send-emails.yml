@@ -1,0 +1,80 @@
+name: Send emails
+
+# Sends the emails the hosted API saved in its email outbox, through Gmail, with `flask send-emails`
+# (SCRUM-191). Render's free plan blocks outgoing SMTP, so GitHub sends them. The API starts this
+# workflow through GitHub's API as soon as it saves an email (EMAIL_DISPATCH_TOKEN on Render), and the
+# hourly "Scheduled checks" send anything left over. It needs the repository secrets DATABASE_URL,
+# MAIL_USERNAME and MAIL_PASSWORD (the Gmail address and its app password). Without them the run stops
+# with a notice, and the emails wait in the outbox. Setup: docs/deployment.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time. A run asked for while one is going waits; it sends whatever is queued by then.
+concurrency:
+  group: send-emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    name: Send the queued emails
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+        shell: bash
+
+    steps:
+      - name: Are the database and Gmail configured?
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        working-directory: .
+        run: |
+          if [ -n "$DATABASE_URL" ] && [ -n "$MAIL_USERNAME" ] && [ -n "$MAIL_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::DATABASE_URL, MAIL_USERNAME or MAIL_PASSWORD is not set, so no email was sent. See docs/deployment.md."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "backend/requirements.txt"
+
+      - name: Install dependencies
+        if: steps.check.outputs.enabled == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Send the emails
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FLASK_CONFIG: production
+          MAIL_SERVER: ${{ vars.MAIL_SERVER || 'smtp.gmail.com' }}
+          MAIL_PORT: ${{ vars.MAIL_PORT || '587' }}
+          MAIL_USE_TLS: "true"
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          # Gmail sends from the signed-in address whatever this says, so it names that address.
+          MAIL_DEFAULT_SENDER: "IITM BS Mentoring <${{ secrets.MAIL_USERNAME }}>"
+          MAIL_SUPPRESS_SEND: "false"
+          # This repository is public: the command prints only counts, and the log only warnings.
+          LOG_LEVEL: WARNING
+        run: |
+          # Sending signs nothing, so a fresh key for each run satisfies the production configuration.
+          SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" flask send-emails

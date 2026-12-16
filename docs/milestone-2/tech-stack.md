@@ -44,7 +44,7 @@ We keep the parts of that recommendation that fit:
 | Database | SQLite locally and in tests; PostgreSQL for the hosted demo | Same models, switched by `DATABASE_URL`. Evaluators can run the project without a database server |
 | Authentication | Flask-JWT-Extended; Werkzeug password hashing | The token carries the role: student, mentor, IIC or leadership |
 | Signed, expiring links | itsdangerous (ships with Flask) | Email verification, valid 24 hours (US-01); mentor activation, valid 7 days (US-14) |
-| Email | Flask-Mail over SMTP | Captured in tests and printed in development. A real provider is needed only for the hosted demo |
+| Email | Flask-Mail over SMTP | Captured in tests and printed in development. The hosted demo sends through Gmail from GitHub Actions (see Hosting) |
 | Timed checks | A `flask run-checks [--now <time>]` command, run by cron on the host | Escalations at 48 and 72 hours (US-21), session reminders 24 hours ahead (US-11), *Inactive* and *Feedback overdue* flags (US-12, US-17). `--now` lets us demo a 72-hour escalation in seconds |
 | CSV import | Python `csv` with a marshmallow schema per row | Row-level errors for the student roster (US-15) and the mentor pool (US-14) |
 | Cross-origin requests | Flask-CORS | Needed only when the frontend and the API are on different domains |
@@ -135,6 +135,7 @@ Decided 15 Dec 2026, for the Milestone 5 working prototype. Every part runs on a
 | API | **Render**, free web service in **Singapore**: gunicorn runs `create_app()` from `backend/` (`render.yaml`) | A normal Python host runs the Flask code unchanged. The build applies the migrations, and a commit on `main` deploys only after CI passes |
 | Database | **Neon** PostgreSQL 18, Free plan, **Singapore** (aws-ap-southeast-1) | The same SQLAlchemy models, switched by `DATABASE_URL`. The app uses the pooled connection; migrations use the direct one |
 | Hourly checks | **GitHub Actions** (`scheduled-checks.yml`) runs `flask run-checks` against Neon | Render's free plan has no cron jobs |
+| Emails | **Gmail**, with an app password, sent by **GitHub Actions** (`send-emails.yml`) | Render's free plan blocks outgoing SMTP. The API saves each email in an outbox table and asks GitHub to send it at once (SCRUM-191) |
 
 - **The API and the database share a region.** Pages such as Monitoring make about 20 queries each. From a laptop in India, each query to Neon took about 126 ms, so those pages took about 3 seconds. From the same region they take a few milliseconds each.
 - **The Python driver is psycopg 3** (`psycopg[binary]`), the one SQLAlchemy 2.1 uses for `postgresql://` addresses. Every migration, the seed data and every GET endpoint, for all four roles, were checked on Neon before the deployment.
@@ -143,4 +144,4 @@ Decided 15 Dec 2026, for the Milestone 5 working prototype. Every part runs on a
 
 ## Open points
 
-1. **Email provider for the hosted demo.** Until one is chosen, the hosted API writes emails to its log instead of sending them (`MAIL_SUPPRESS_SEND=true`). The seeded accounts are already verified, so the demo does not need email. Development uses Mailpit, and tests need nothing.
+1. **Email provider for the hosted demo.** Decided 16 Dec 2026: Gmail, with an app password. Render's free plan blocks outgoing SMTP (ports 25, 465 and 587), so the API cannot send email itself. It saves each email in the `email_outbox` table, in the same transaction as the change, and asks GitHub to run `send-emails.yml`, which sends it through Gmail within a couple of minutes. The hourly checks send anything left over. We rejected the alternatives: Render's paid plan ($7 a month), an email service's web API (not Gmail), and leaving hosted email off, which would have left sign-up and password reset unusable there. Development still uses Mailpit, and tests need nothing.

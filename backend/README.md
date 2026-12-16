@@ -44,6 +44,7 @@ To change a setting, copy `.env.example` to `.env` and edit it. Local developmen
 | `flask create-user EMAIL --role ROLE` | Creates a verified account, such as the first IIC coordinator |
 | `flask seed-data` | Fills the database with sample users, mentors, problems, mentorships and IIC's roster. Safe to run again |
 | `flask run-checks` | Sends the reminders that are due and raises the flags that are due (see [Scheduled checks](#scheduled-checks)). Safe to run again |
+| `flask send-emails` | Sends the emails waiting in the email outbox, when `MAIL_OUTBOX=true` (the hosted demo; see [docs/deployment.md](../docs/deployment.md#6-emails-gmail-through-github-actions)) |
 
 ## How the code is organised
 
@@ -368,6 +369,8 @@ db.session.commit()
 - **Never put conversation content** in an audit entry or a notification.
 
 In development, emails are written to the log instead of being sent. In tests, check them with `mail.record_messages()`; see `tests/test_notifications.py`.
+
+On the hosted demo the API cannot reach a mail server (Render's free plan blocks SMTP), so `MAIL_OUTBOX=true` saves each email in the `email_outbox` table with the change instead, and `flask send-emails` sends it from GitHub Actions. See `app/notifications/outbox.py` and `tests/test_email_outbox.py`.
 
 ## Scheduled checks
 

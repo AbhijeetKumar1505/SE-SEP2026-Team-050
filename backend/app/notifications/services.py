@@ -14,6 +14,9 @@ server refuses an email, the notice is marked failed and the change still stands
 
 With MAIL_SUPPRESS_SEND (the default in development) emails are written to the log instead of
 being sent, and in tests they can be checked with mail.record_messages().
+
+With MAIL_OUTBOX (the hosted demo, where the API cannot reach a mail server) each email is saved in
+the email_outbox table with the change instead, and `flask send-emails` sends it later: see outbox.py.
 """
 
 import string
@@ -27,10 +30,12 @@ from sqlalchemy.orm import Session
 from ..auth.models import User
 from ..extensions import db, mail
 from ..models import utcnow
-from .models import FAILED, QUEUED, SENT, EmailTemplate, Notification
+from .models import FAILED, QUEUED, SENT, EmailTemplate, Notification, OutboxEmail
+from .outbox import request_sending
 from .templates import TEMPLATES
 
 OUTBOX = "notifications.outbox"  # key in session.info for emails waiting for the commit
+WAKE_SENDER = "notifications.wake_sender"  # key in session.info: the commit saved emails in the email outbox
 
 
 class Email(NamedTuple):
@@ -105,7 +110,8 @@ def send_email(to: str, template_key: str, *, link: str, **context) -> None:
     """Email someone, once the current transaction commits, without a dashboard notice.
 
     For links sent before a person can log in, such as the email verification link (US-01).
-    The link is not stored anywhere; if the mail server refuses the email, it is only logged.
+    The link is stored nowhere but the email outbox (MAIL_OUTBOX), and only until the email is sent.
+    If the mail server refuses the email, it is only logged.
     """
     _check_link(link)
     subject, body = _render_template(get_template(template_key), context)
@@ -127,7 +133,16 @@ def _page_url(link: str) -> str:
 
 
 def _queue(email: Email) -> None:
-    db.session.info.setdefault(OUTBOX, []).append(email)
+    if current_app.config.get("MAIL_OUTBOX"):
+        # Saved with the change, so a rollback drops it too; `flask send-emails` sends it.
+        db.session.add(
+            OutboxEmail(
+                notification_id=email.notification_id, recipient=email.to, subject=email.subject, body=email.body
+            )
+        )
+        db.session.info[WAKE_SENDER] = True
+    else:
+        db.session.info.setdefault(OUTBOX, []).append(email)
 
 
 def notices_for(user: User, *, unread: bool = False):
@@ -168,6 +183,11 @@ def mark_all_read(user: User) -> int:
 
 @event.listens_for(Session, "after_commit")
 def _send_after_commit(session):
+    if session.info.pop(WAKE_SENDER, False):
+        try:
+            request_sending()
+        except Exception:  # the emails are saved; the hourly run sends them
+            current_app.logger.exception("Could not ask for the queued emails to be sent")
     emails = session.info.pop(OUTBOX, None)
     if not emails:
         return
@@ -185,6 +205,7 @@ def _drop_unsent(session, transaction):
     # saved, so their emails must not go out.
     if transaction.parent is None:
         session.info.pop(OUTBOX, None)
+        session.info.pop(WAKE_SENDER, None)
 
 
 def _deliver(emails: list[Email]) -> None:
