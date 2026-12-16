@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Dropdown } from 'react-bootstrap'
 import { Link, useLocation } from 'react-router-dom'
 import { getNotifications, markNotificationRead } from '../api/notifications'
@@ -10,7 +10,12 @@ import SwapIcon from './SwapIcon'
 export default function NotificationBell({ role }) {
   const { pathname } = useLocation()
   const [items, reload] = useFetch(getNotifications, role)
+  // useFetch already loads the list once on mount, so refresh only when the page actually changes.
+  // (Reloading on mount too sent every page load's request twice.)
+  const shownFor = useRef(pathname)
   useEffect(() => {
+    if (shownFor.current === pathname) return
+    shownFor.current = pathname
     reload()
   }, [pathname, reload])
   const count = items?.length ?? 0
