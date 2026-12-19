@@ -1,0 +1,176 @@
+Team 050 - Student Mentoring and Career Support Platform
+IITM BS Software Engineering project, September 2026 term (problem statement Option 2)
+Team: Abhijeet Kumar, Priyanshu Yadav, Saloni Puri, Shreya Pal, Khushi Dhankhar
+
+USER IDENTIFICATION
+===================
+Source: Milestone 1 report, Section 1, and the research sessions listed in Section 2.
+
+Section 1: Users Identified
+===========================
+
+We classify users by how they relate to mentoring itself:
+
+- Primary users are the people the product exists for. They use it most directly and frequently, and
+  it succeeds or fails on whether it serves them.
+- Secondary users use it in support of the primary users, through their own interface.
+- Tertiary users do not take part in mentoring. They oversee it: monitoring mentoring participation,
+  analysing feedback, and managing mentor and student profiles.
+
+* Primary
+    User group: Current IITM BS students seeking guidance
+    How they use the platform: Sign up if registered with IIC, complete their profile, submit the
+      problem they need help with, contact the mentor IIC assigns, track next steps, give feedback,
+      ask to change mentor
+
+* Secondary
+    User group: Alumni and recent-graduate mentors (volunteers)
+    How they use the platform: Keep availability and contact preference current, receive assigned
+      students, log meetings, send progress feedback
+
+* Tertiary
+    User group: IIC coordinators (programme administrators; TAs during the project)
+    How they use the platform: Manage the registered-student list and mentor profiles, assign a
+      mentor to each problem from the system's recommendations, monitor participation, analyse
+      feedback, resolve change and misconduct cases
+
+* Tertiary
+    User group: IITM BS programme leadership
+    How they use the platform: Read aggregate reports on participation, demand, supply and outcomes
+
+1.1 Primary users
+-----------------
+
+Students. Students are the people the platform exists for, and every mentorship starts with one of
+them. All five student interviews confirmed the need, and the alumnus described the same struggle
+from their own student years. S01, a degree-level student planning a master's or PhD abroad, needs
+advice "a lot of times" but finds it only by posting in groups and hoping someone replies. S02, a
+graduating student choosing between a job, a startup and the family business, finds seniors only
+through WhatsApp groups and friends. S03, a dual-degree student aiming for a VLSI job, "could not …
+find the right person" who knew the domain and finds approaching unknown people online
+uncomfortable. S04, a Diploma-level student considering data engineering, knows nobody in that role
+and gets conflicting advice from online sources. S05, at the end of the Diploma, has never spoken to
+a senior about their career because there is "no dedicated platform" to reach one. Students will use
+the platform directly and repeatedly: to sign up, state the problem they need help with, contact the
+mentor IIC assigns, keep track of the mentorship, and give feedback. They will not search for
+mentors themselves.
+
+1.2 Secondary users
+-------------------
+
+Alumni mentors. Mentors are IITM BS graduates who volunteer to give back. They are working or in
+higher studies, may be anywhere in the world, and must not be micromanaged (A01). They use the
+platform directly but occasionally: to keep their availability current, see the students IIC has
+assigned to them, log meetings and send progress feedback. Conversations happen over the mentor's
+own channel, such as email or a call. M01 illustrates the role well: they already guide juniors, but
+only in "five minutes … in between" other commitments. Because mentors use the platform in support
+of the students, through their own interface, they are secondary users.
+
+1.3 Tertiary users
+------------------
+
+IIC coordinators. IIC runs the programme rather than taking part in mentoring. It keeps the list of
+registered students, adds mentors each cycle, reviews every student's problem and assigns every
+mentor ("each mentorship needs to be approved, automatic won't work"), and plans to monitor
+mentorships weekly or biweekly (A01). It analyses feedback, mainly from mentors, and handles change
+and misconduct cases, but it never sees what is said in a mentoring conversation. TAs will play this
+role during the project.
+
+Programme leadership. IITM BS management decides whether the mentoring programme continues and how
+many mentors to recruit. They use the platform's aggregate reports on participation and outcomes
+(PS-7) to make those decisions.
+
+1.4 Other stakeholders
+----------------------
+
+These groups never log in, but the platform affects them:
+
+- Alumni not yet volunteering. IIC invites alumni to volunteer each cycle (A01). The demand the
+  platform records, for example many students asking for computer-vision guidance and no mentor
+  available, determines whom IIC approaches next.
+- Student wellbeing support. The client noted that students sometimes come to IIC feeling
+  overwhelmed rather than with a career question, and S03 described the stress of managing two
+  degrees. Those cases need to reach the right support service.
+
+Not users: the placement team. The client confirmed that placement is out of scope.
+
+Who we spoke to
+===============
+
+We held two meetings with the client: a problem-statement discussion on 11 Oct 2026, and a
+requirements session on 15 Oct 2026 (A01), which lasted about an hour on Google Meet with all five
+team members present. We also ran six semi-structured user interviews on Google Meet, of 11–30
+minutes each: five with students and one with an alumnus. Every interview asked about real past
+events ("Tell me about the last time…") rather than about features (guides in Appendix A). Each
+story below is written from the transcript or notes. Nothing has been added, and pain points come
+from what the participant described.
+
+* S01
+    User group: Student
+    Profile (anonymised): Degree level; plans a master's or PhD abroad in neuroscience / deep
+      learning
+    Date: 12 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~15–16 min
+    Interviewer: Khushi Dhankhar (23f3003132)
+
+* S02
+    User group: Student
+    Profile (anonymised): Graduating; choosing between a job, a startup and the family business
+    Date: 12 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~11 min
+    Interviewer: Abhijeet Kumar (24f2007359)
+
+* M01
+    User group: Alumnus / mentor
+    Profile (anonymised): IITM BS graduate; informally guides juniors
+    Date: 13 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~16 min
+    Interviewer: Abhijeet Kumar (24f2007359)
+
+* S03
+    User group: Student
+    Profile (anonymised): Dual degree (BTech in ETE plus the BS in Electronic Systems); aiming for a
+      core electronics job in VLSI
+    Date: 21 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~30 min
+    Interviewer: Shreya Pal (21f1002298)
+
+* S04
+    User group: Student
+    Profile (anonymised): Diploma level; considering data engineering, data analytics, data science
+      or software development
+    Date: 22 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~15–16 min
+    Interviewer: Saloni Puri (23f3003439)
+
+* S05
+    User group: Student
+    Profile (anonymised): End of Diploma level (data science track); choosing between data science,
+      data analysis and data engineering
+    Date: 22 Oct 2026
+    Mode: Google Meet (recorded)
+    Duration: ~15–16 min
+    Interviewer: Priyanshu Yadav (23f1000018)
+
+* A01
+    User group: Client (IIC)
+    Profile (anonymised): IIC representative, IITM BS admin team
+    Date: 15 Oct 2026
+    Mode: Google Meet
+    Duration: ~1 hour
+    Interviewer: All five team members (shared notes)
+
+Status at Milestone 5 (final product)
+=====================================
+
+The user groups did not change between Milestone 1 and the final product. The platform has one role
+for each group: student (primary), mentor (secondary), and IIC and leadership (tertiary). Each role
+signs in to its own pages, and the API checks the role on every request. The two stakeholder groups
+in Section 1.4 are served as planned: the demand recorded by topic is in the leadership insights
+report (US-19), and a student comment that may need a wellbeing check raises a flag for IIC to
+follow up (US-24).

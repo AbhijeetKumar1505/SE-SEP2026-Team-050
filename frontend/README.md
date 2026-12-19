@@ -133,4 +133,4 @@ React 19, Vite 8, React Router 7, React Bootstrap 2 (Bootstrap 5 and Bootstrap I
 - **`npm install` fails or Vite will not start:** check `node -v`. Versions older than 20.19 are not supported.
 - **Port 5173 is already in use:** Vite picks the next free port and prints it in the terminal. Open that address instead.
 - **A page sends you to a different dashboard:** the page belongs to another role. Switch role with the drop-down in the header first.
-- **You land on the login page after typing an address:** a refresh logs you out. Log in again and use the app's links.
+- **You land on the login page after typing an address:** your login has expired (after 8 hours) or you logged out. Log in again: a refresh keeps you logged in.

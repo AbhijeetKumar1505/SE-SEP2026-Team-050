@@ -1,0 +1,3250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Team 050 — milestone-5</title>
+<style>@page { size: A4; margin: 18mm 16mm; }
+
+:root {
+  --ink: #1d1d1f;
+  --muted: #5b5b66;
+  --rule: #c9ccd3;
+  --head-bg: #eef1f6;
+  --accent: #1f4e8c;
+  --todo-bg: #fff1c2;
+}
+
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fff;
+}
+
+h1, h2, h3, h4 { color: var(--accent); line-height: 1.2; break-after: avoid; }
+h1 { font-size: 24pt; margin: 0 0 6pt; }
+h2 { font-size: 16pt; margin: 18pt 0 8pt; border-bottom: 1.5px solid var(--accent); padding-bottom: 3pt; }
+h3 { font-size: 12.5pt; margin: 14pt 0 6pt; }
+p, li { orphans: 3; widows: 3; }
+strong { color: #000; }
+
+.page-break { break-after: page; }
+
+/* Wide diagrams (Milestone 2, Sections 2 and 3) get a landscape page of their own. */
+@page wide { size: A4 landscape; }
+.landscape { page: wide; }
+.diagram { margin: 6pt 0 2pt; break-inside: avoid; }
+.diagram img { display: block; max-width: 100%; max-height: 118mm; margin: 0 auto; border: 1px solid var(--rule); }
+.shot img { max-height: 150mm; width: auto !important; max-width: 100%; margin: 0 auto; }
+.fig-caption { font-size: 8.5pt; color: var(--muted); margin: 4pt 0 12pt; }
+
+/* Before and after screenshots side by side (Milestone 4 issue log). */
+.pair { display: flex; gap: 8pt; align-items: flex-start; break-inside: avoid; margin: 6pt 0 10pt; }
+.pair figure { flex: 1; margin: 0; }
+.pair img { display: block; width: 100%; border: 1px solid var(--rule); }
+.pair figcaption { font-size: 8pt; color: var(--muted); margin-top: 3pt; }
+.single { break-inside: avoid; margin: 6pt 0 10pt; }
+.single img { display: block; max-width: 100%; max-height: 95mm; margin: 0 auto; border: 1px solid var(--rule); }
+.single figcaption { font-size: 8pt; color: var(--muted); margin-top: 3pt; text-align: center; }
+
+.title-page { padding-top: 70mm; }
+.title-page h1 { font-size: 28pt; }
+.title-page h2 { border: 0; color: var(--muted); font-weight: 500; margin-bottom: 18pt; }
+.title-page p { font-size: 11.5pt; }
+
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9.5pt; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid var(--rule); padding: 4pt 6pt; vertical-align: top; text-align: left; }
+th { background: var(--head-bg); font-weight: 600; }
+.id { white-space: nowrap; }
+
+blockquote {
+  margin: 8pt 0;
+  padding: 6pt 10pt;
+  border-left: 3px solid var(--accent);
+  background: #f6f8fb;
+  color: #2b2b33;
+}
+blockquote p { margin: 3pt 0; }
+
+/* Inline code marks placeholders that still need filling in. */
+code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9pt;
+  background: var(--todo-bg);
+  padding: 0 2pt;
+  border-radius: 2pt;
+}
+pre {
+  background: #f4f5f7;
+  border: 1px solid var(--rule);
+  padding: 8pt;
+  font-size: 8.5pt;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+pre code { background: none; padding: 0; }
+
+/* Key-value tables written with an empty header row (| | |) render without it. */
+thead tr:has(> th:empty + th:empty:last-child) { display: none; }
+
+/* Requirements clarification table (report Section 4). */
+.clarify table { font-size: 8.6pt; }
+.clarify td:nth-child(1) { width: 4mm; }
+.clarify td:nth-child(2) { width: 13%; font-weight: 600; }
+.clarify td:nth-child(3) { width: 25%; }
+.clarify td:nth-child(4) { width: 36%; }
+.clarify td:nth-child(5) { width: 15%; }
+.clarify td:nth-child(6) { width: 9%; }
+</style></head>
+<body><div class="title-page">
+
+<h1>Student Mentoring and Career Support Platform</h1>
+<h2>Milestone 5: Final Report</h2>
+<p><strong>Course:</strong> IITM BS Software Engineering, September 2026 term<br><strong>Team:</strong> 050<br><strong>Problem statement:</strong> Option 2, Student Mentoring and Career Support Platform<br><strong>Client:</strong> IIC, IITM BS programme administration<br><strong>Deadline:</strong> 20 December 2026</p>
+<table>
+<thead>
+<tr>
+<th>Team member</th>
+<th>Roll number</th>
+<th>Project roles</th>
+<th>Main responsibilities across the project</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Abhijeet Kumar</td>
+<td>24f2007359</td>
+<td>Backend Developer, Code Reviewer</td>
+<td>Tech stack; accounts and AI modules; reviews and merges every pull request; CI; hosting and email (Milestone 5)</td>
+</tr>
+<tr>
+<td>Priyanshu Yadav</td>
+<td>23f1000018</td>
+<td>Tester, Backend Developer</td>
+<td>Class diagram and database design; the first models, seed data and CI tests; Sprint 2 backend stories and tests; fixes for the known issues (Milestone 5)</td>
+</tr>
+<tr>
+<td>Saloni Puri</td>
+<td>23f3003439</td>
+<td>Product Manager, Scrum Master</td>
+<td>Sprint schedule, scrum meetings and minutes, the Jira board; the Milestone 3 test-case document and feedback kit; report compilation</td>
+</tr>
+<tr>
+<td>Shreya Pal</td>
+<td>21f1002298</td>
+<td>Tester, Frontend Developer</td>
+<td>Student and mentorship pages; the frontend restructure; end-to-end testing (Milestone 5)</td>
+</tr>
+<tr>
+<td>Khushi Dhankhar</td>
+<td>23f3003132</td>
+<td>Frontend Developer, Scrum Master</td>
+<td>Frontend set-up and navigation; mentor, IIC and insights pages; connecting sign-up, the AI fit notes and the feedback review to the API</td>
+</tr>
+</tbody></table>
+</div>
+
+<div class="page-break"></div>
+
+<h2>Links</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Live web app</td>
+<td><a href="https://se-sep-2026-team-050.vercel.app">https://se-sep-2026-team-050.vercel.app</a></td>
+</tr>
+<tr>
+<td>Live API, with Swagger UI</td>
+<td><a href="https://se050-mentoring-api.onrender.com">https://se050-mentoring-api.onrender.com</a> (Swagger UI at /api/docs/swagger)</td>
+</tr>
+<tr>
+<td>Source code</td>
+<td><a href="https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050">https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050</a></td>
+</tr>
+<tr>
+<td>Project board (GitHub Projects, public)</td>
+<td><a href="https://github.com/users/AbhijeetKumar1505/projects/2">https://github.com/users/AbhijeetKumar1505/projects/2</a></td>
+</tr>
+<tr>
+<td>Jira archive (Milestones 1 to 4)</td>
+<td>GitHub Discussions #69 to #79 in the repository</td>
+</tr>
+<tr>
+<td>API document</td>
+<td>backend/openapi.yaml in the repository, and api-doc.yaml in team-050-milestone-3-5.zip</td>
+</tr>
+</tbody></table>
+<p><strong>Demo logins.</strong> All four use the password Password123!, which is public, so the hosted app holds demo data only.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Email</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Student</td>
+<td><a href="mailto:rahul.student@ds.study.iitm.ac.in">rahul.student@ds.study.iitm.ac.in</a></td>
+</tr>
+<tr>
+<td>Mentor</td>
+<td><a href="mailto:arun.mentor@ds.study.iitm.ac.in">arun.mentor@ds.study.iitm.ac.in</a></td>
+</tr>
+<tr>
+<td>IIC coordinator</td>
+<td><a href="mailto:deepa.iic@ds.study.iitm.ac.in">deepa.iic@ds.study.iitm.ac.in</a></td>
+</tr>
+<tr>
+<td>Leadership</td>
+<td><a href="mailto:leadership@ds.study.iitm.ac.in">leadership@ds.study.iitm.ac.in</a></td>
+</tr>
+</tbody></table>
+<p>The API runs on a free plan that sleeps after 15 minutes without requests. The first request after that takes up to a minute while it wakes; after that, pages load in a few seconds. Open the web app a minute before a demo.</p>
+<h2>Milestones</h2>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Focus</th>
+<th>Deadline</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Identify user requirements: users, research, SMART user stories</td>
+<td>25 Oct 2026</td>
+<td>Submitted</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Scheduling and design: components, class and ER diagrams, wireframes, schedule</td>
+<td>07 Nov 2026</td>
+<td>Submitted</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Sprint 1: API, test cases, pytest, user feedback</td>
+<td>25 Nov 2026 (extended from 22 Nov)</td>
+<td>Submitted</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sprint 2: API, test cases, pytest, user feedback</td>
+<td>08 Dec 2026 (extended from 06 Dec)</td>
+<td>Submitted</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Final report, working prototype, presentation and demo video</td>
+<td>20 Dec 2026</td>
+<td>This report</td>
+</tr>
+</tbody></table>
+<h2>Contents</h2>
+<ol>
+<li>Title, links and milestones (this chapter)</li>
+<li>Users and user stories: who the platform is for, the research behind it, and all 24 user stories</li>
+<li>Design: components, class diagram, database design, and what changed between the design and the final system</li>
+<li>Sprint 1 (Milestone 3)</li>
+<li>Sprint 2 (Milestone 4)</li>
+<li>The final sprint (Milestone 5): end-to-end testing, fixes, hosting, email and the new look</li>
+<li>Implementation: architecture, tools and technologies, and instructions to run the application</li>
+<li>Code review, issue reporting and tracking, with screenshots</li>
+<li>Testing: the final test results and coverage</li>
+<li>Limitations and future work</li>
+</ol>
+<p><strong>How this report relates to the earlier ones.</strong> Each chapter condenses the documents already submitted for its milestone and says where something changed later. The full earlier documents are in the repository under docs/milestone-1 to docs/milestone-4. The slides, the demo video, the code ZIP and team-050-milestone-3-5.zip are submitted separately on the portal.</p>
+<div class="page-break"></div>
+
+<h2>2. Users and user stories</h2>
+<p>This chapter condenses the Milestone 1 report (user identification, user research and SMART user stories), adds the three AI stories written at Sprint 2 planning, and shows that all 24 stories are built. The full text of every story, with its SMART check, acceptance criteria and interview evidence, is in user-stories.txt in team-050-milestone-3-5.zip.</p>
+<h3>2.1 The problem</h3>
+<p>Students nearing graduation from the IITM BS programme must decide between jobs, higher studies, entrepreneurship and other paths, and many cannot easily reach people who recently made the same decisions. The client, IIC (the IITM BS team that runs mentoring), wants a platform that connects current students with alumni mentors, with verified sign-up, IIC-led matching, ongoing mentoring and programme-level insight.</p>
+<p>The project statement lists seven expected outcomes. Every user story maps to at least one of them.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Expected outcome</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">PS-1</span></td>
+<td>Students can create and communicate their mentoring needs and interests</td>
+</tr>
+<tr>
+<td><span class="id">PS-2</span></td>
+<td>Alumni have mentoring profiles showing the areas they can guide in</td>
+</tr>
+<tr>
+<td><span class="id">PS-3</span></td>
+<td>Students can discover, or be matched with, suitable mentors</td>
+</tr>
+<tr>
+<td><span class="id">PS-4</span></td>
+<td>Requests, acceptance or rejection, and management of mentoring relationships are supported</td>
+</tr>
+<tr>
+<td><span class="id">PS-5</span></td>
+<td>Interactions and mentoring activities can be tracked</td>
+</tr>
+<tr>
+<td><span class="id">PS-6</span></td>
+<td>Students, mentors and administrators each get role-appropriate functionality</td>
+</tr>
+<tr>
+<td><span class="id">PS-7</span></td>
+<td>The programme gets insight into participation and effectiveness</td>
+</tr>
+</tbody></table>
+<h3>2.2 Users identified</h3>
+<p>Users are classified by how they relate to mentoring itself. Primary users are the people the product exists for; secondary users use it in support of them, through their own interface; tertiary users oversee mentoring without taking part in it.</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>User group</th>
+<th>How they use the platform</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Primary</td>
+<td>Current IITM BS students seeking guidance</td>
+<td>Sign up if registered with IIC, complete a profile, submit the problem they need help with, contact the mentor IIC assigns, track next steps, give feedback, ask to change mentor</td>
+</tr>
+<tr>
+<td>Secondary</td>
+<td>Alumni and recent-graduate mentors (volunteers)</td>
+<td>Keep availability and contact preference current, receive assigned students, log meetings, send progress feedback</td>
+</tr>
+<tr>
+<td>Tertiary</td>
+<td>IIC coordinators (programme administrators; TAs during the project)</td>
+<td>Manage the registered-student list and mentor profiles, assign a mentor to each problem from the system&#39;s recommendations, monitor participation, analyse feedback, resolve change and misconduct cases</td>
+</tr>
+<tr>
+<td>Tertiary</td>
+<td>IITM BS programme leadership</td>
+<td>Read aggregate reports on participation, demand, supply and outcomes</td>
+</tr>
+</tbody></table>
+<p>Two groups never log in but are affected: alumni not yet volunteering (the demand recorded by topic tells IIC whom to invite next), and student wellbeing support (some students come to IIC feeling overwhelmed rather than with a career question). The placement team is not a user: the client put placement out of scope.</p>
+<p>These groups did not change between Milestone 1 and the final product. The platform has one role for each: student, mentor, IIC and leadership. Each role has its own pages, and the API checks the role on every request.</p>
+<h3>2.3 User research</h3>
+<p>The team held two meetings with the client (11 Oct and 15 Oct 2026, the second recorded as A01) and six semi-structured interviews on Google Meet: five students (S01 to S05) and one alumnus (M01), from 12 to 22 Oct 2026, each 11 to 30 minutes. Every interview asked about real past events rather than features. Participants are identified only by these IDs.</p>
+<p>The interviews gave 16 pain points. The most frequent ones:</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Pain point</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">P-01</span></td>
+<td>Asking for help means broadcasting in groups or messaging people one by one, with no guarantee of a reply</td>
+<td>4 of 6 interviews</td>
+</tr>
+<tr>
+<td><span class="id">P-02</span></td>
+<td>People with experience of a niche course, role or problem are very hard to find</td>
+<td>5 of 6, and the client</td>
+</tr>
+<tr>
+<td><span class="id">P-03</span></td>
+<td>Access to guidance depends on personal networks</td>
+<td>6 of 6</td>
+</tr>
+<tr>
+<td><span class="id">P-04</span></td>
+<td>Advice conflicts, is general, or reflects the adviser&#39;s own situation</td>
+<td>5 of 6</td>
+</tr>
+<tr>
+<td><span class="id">P-05</span></td>
+<td>Guidance stops after one conversation, and follow-up is hard to keep going online</td>
+<td>3 of 6, and the client</td>
+</tr>
+<tr>
+<td><span class="id">P-08</span></td>
+<td>Volunteers must not be flooded with requests or micromanaged</td>
+<td>The client&#39;s top priority, and M01</td>
+</tr>
+<tr>
+<td><span class="id">P-10</span></td>
+<td>IIC cannot see whether mentorships are active or helping, and conversations must stay confidential</td>
+<td>The client&#39;s top priority, and S01</td>
+</tr>
+<tr>
+<td><span class="id">P-14</span></td>
+<td>Students cannot tell what a role involves, or which skills to learn in which order</td>
+<td>3 of 6</td>
+</tr>
+</tbody></table>
+<p>The other eight cover mentors&#39; short and irregular time (<span class="id">P-06</span>), students arriving without a specific problem (<span class="id">P-07</span>), matching done by hand (<span class="id">P-09</span>), no fair way to change or end a mentorship (<span class="id">P-11</span>), periodic mentor supply (<span class="id">P-12</span>), a mentor who does not suit the student (<span class="id">P-13</span>), the fear of approaching strangers (<span class="id">P-15</span>) and doubts about how employers view the online degree (<span class="id">P-16</span>). The client also set firm limits that shaped every story: IIC approves every match (&quot;automatic won&#39;t work&quot;), one mentor per student, no rating system, no record of what is said in a conversation, and an AI agent is optional.</p>
+<h3>2.4 The 24 user stories</h3>
+<p>Each story is written as &quot;As a [type of user], I want [an action], so that [a benefit]&quot;, with a SMART check and Given/When/Then acceptance criteria. Priority uses MoSCoW. Sprint 1 was Milestone 3 and Sprint 2 was Milestone 4.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Role</th>
+<th>Title</th>
+<th>Priority</th>
+<th>Sprint</th>
+<th>API operations</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">US-01</span></td>
+<td>Student</td>
+<td>Sign up with my institute email, checked against IIC&#39;s roster</td>
+<td>Must</td>
+<td>1</td>
+<td>11</td>
+</tr>
+<tr>
+<td><span class="id">US-02</span></td>
+<td>Student</td>
+<td>Complete my basic profile</td>
+<td>Must</td>
+<td>1</td>
+<td>3</td>
+</tr>
+<tr>
+<td><span class="id">US-03</span></td>
+<td>Student</td>
+<td>Submit the problem I need help with</td>
+<td>Must</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr>
+<td><span class="id">US-05</span></td>
+<td>Student</td>
+<td>Track my request and reach out to my assigned mentor</td>
+<td>Must</td>
+<td>1</td>
+<td>9</td>
+</tr>
+<tr>
+<td><span class="id">US-06</span></td>
+<td>Student</td>
+<td>Keep track of our goal and next steps</td>
+<td>Should</td>
+<td>2</td>
+<td>8</td>
+</tr>
+<tr>
+<td><span class="id">US-07</span></td>
+<td>Student</td>
+<td>Ask to change or end my mentorship</td>
+<td>Should</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td><span class="id">US-08</span></td>
+<td>Student</td>
+<td>Give feedback on my mentorship</td>
+<td>Should</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td><span class="id">US-20</span></td>
+<td>Student</td>
+<td>Say how I like to be guided</td>
+<td>Could</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td><span class="id">US-22</span></td>
+<td>Student</td>
+<td>Get help making my problem clear (AI problem coach)</td>
+<td>Could</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span class="id">US-09</span></td>
+<td>Mentor</td>
+<td>Accept or decline students assigned to me, with context</td>
+<td>Must</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr>
+<td><span class="id">US-10</span></td>
+<td>Mentor</td>
+<td>Set my availability, contact preference and capacity</td>
+<td>Must</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<td><span class="id">US-11</span></td>
+<td>Mentor</td>
+<td>Schedule and log sessions without recording what was said</td>
+<td>Must</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr>
+<td><span class="id">US-12</span></td>
+<td>Mentor</td>
+<td>Send progress feedback on my mentee</td>
+<td>Must</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td><span class="id">US-13</span></td>
+<td>Mentor</td>
+<td>End a mentorship from my side</td>
+<td>Should</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span class="id">US-14</span></td>
+<td>IIC</td>
+<td>Add and verify mentors before they can be assigned</td>
+<td>Must</td>
+<td>1</td>
+<td>11</td>
+</tr>
+<tr>
+<td><span class="id">US-15</span></td>
+<td>IIC</td>
+<td>Keep the list of IIC-registered students up to date</td>
+<td>Must</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<td><span class="id">US-04</span></td>
+<td>IIC</td>
+<td>See 3 to 4 recommended mentors for each problem</td>
+<td>Must</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td><span class="id">US-16</span></td>
+<td>IIC</td>
+<td>Assign a mentor to each student&#39;s problem</td>
+<td>Must</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<td><span class="id">US-17</span></td>
+<td>IIC</td>
+<td>Monitor active mentorships</td>
+<td>Must</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span class="id">US-21</span></td>
+<td>IIC</td>
+<td>Stop assignments and mentorships from stalling</td>
+<td>Must</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr>
+<td><span class="id">US-18</span></td>
+<td>IIC</td>
+<td>Resolve change, termination and misconduct cases fairly</td>
+<td>Should</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr>
+<td><span class="id">US-23</span></td>
+<td>IIC</td>
+<td>See why each recommended mentor fits (AI mentor fit notes)</td>
+<td>Could</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span class="id">US-24</span></td>
+<td>IIC</td>
+<td>Review a mentorship&#39;s feedback with an AI summary and a wellbeing flag</td>
+<td>Could</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr>
+<td><span class="id">US-19</span></td>
+<td>Leadership</td>
+<td>See demand, supply and outcomes across the programme</td>
+<td>Should</td>
+<td>2</td>
+<td>2</td>
+</tr>
+</tbody></table>
+<p>The last column counts the operations in backend/openapi.yaml that name the story in their x-user-stories field. The API has 83 operations, and every one except the health check names at least one story, so no story is without an implementation and no endpoint is without a story. An operation can serve more than one story.</p>
+<p>By role: 9 student, 5 mentor, 9 IIC and 1 leadership. By priority: 14 Must, 6 Should, 4 Could. Ten stories were built in Sprint 1 and fourteen in Sprint 2. All 24 are built and run on the hosted app.</p>
+<h3>2.5 The stories in full</h3>
+<p><strong>Student</strong></p>
+<ul>
+<li><strong><span class="id">US-01</span>.</strong> As an IITM BS student who wants a mentor, I want to sign up with my institute email and roll number, confirm the email, and be checked against IIC&#39;s roster of programme participants, so that I can start as soon as IIC has registered me, while people outside the programme cannot use the platform.</li>
+<li><strong><span class="id">US-02</span>.</strong> As a student who has just signed up, I want to complete a short profile with my level (BSc or BS), CGPA, completed courses and career interest, so that IIC and my future mentor know my academic background without asking me for it each time.</li>
+<li><strong><span class="id">US-03</span>.</strong> As a student with a complete profile, I want to describe the specific problem I need help with, tag its topics and say what I hope to achieve, so that IIC can find me a mentor who has dealt with exactly that problem, instead of my posting in groups and hoping for a reply.</li>
+<li><strong><span class="id">US-05</span>.</strong> As a student who has submitted a problem, I want to see its status and, once a mentor has accepted, get their verified contact details, availability and a first message I can edit, so that I can make the first contact the way my mentor prefers.</li>
+<li><strong><span class="id">US-06</span>.</strong> As a student in an active mentorship, I want to record the mentorship&#39;s goal and the next steps agreed at each meeting, and mark them done, so that the guidance turns into action instead of ending after one conversation.</li>
+<li><strong><span class="id">US-07</span>.</strong> As a student whose mentorship is not working, I want to ask IIC to change my mentor or end the mentorship, with feedback, so that I can get suitable help without having to confront the mentor myself.</li>
+<li><strong><span class="id">US-08</span>.</strong> As a student at a checkpoint or at the end of my mentorship, I want to tell IIC whether the mentorship is helping me, so that IIC can see whether mentoring is working without anyone being given a star rating.</li>
+<li><strong><span class="id">US-20</span>.</strong> As a student who worries about being matched with someone who does not suit me, I want to say, when I share my problem, how I prefer to be guided, so that IIC can consider fit as well as expertise when assigning a mentor.</li>
+<li><strong><span class="id">US-22</span>.</strong> As a student describing the problem I need help with, I want suggested topic tags from IIC&#39;s list and hints about what my description is missing, such as the role I am aiming for, a timeframe or what I have already tried, so that IIC and my future mentor understand my problem the first time.</li>
+</ul>
+<p><strong>Mentor</strong></p>
+<ul>
+<li><strong><span class="id">US-09</span>.</strong> As a volunteer mentor, I want to be told only about students IIC has assigned to me, with their profile and problem, and to accept or decline each assignment within 3 days, so that my limited time goes to students I can actually help, and no student is left waiting on me.</li>
+<li><strong><span class="id">US-10</span>.</strong> As a volunteer mentor with irregular free time, I want to mark myself available or unavailable, set my preferred contact mode and time zone, and agree to take an extra student when IIC asks, so that I am matched only when I can actually help.</li>
+<li><strong><span class="id">US-11</span>.</strong> As a mentor, I want my mentee and me to record each planned session&#39;s date, time and external channel, and afterwards mark it held or cancelled with its duration and topic category, so that we both know when we are meeting and IIC can count sessions while our conversations stay confidential.</li>
+<li><strong><span class="id">US-12</span>.</strong> As a mentor, I want to send IIC short progress feedback on my mentee at regular checkpoints, so that IIC knows whether the mentorship is helping without supervising our sessions.</li>
+<li><strong><span class="id">US-13</span>.</strong> As a volunteer mentor who can no longer continue, I want to end a mentorship and give a reason, so that the student can be reassigned quickly instead of waiting on me.</li>
+</ul>
+<p><strong>IIC coordinator</strong></p>
+<ul>
+<li><strong><span class="id">US-14</span>.</strong> As an IIC coordinator, I want to add volunteer mentors one at a time or from a CSV file, verify each one&#39;s credentials, and then invite them to activate their account, so that mentors do not have to register themselves and no unverified mentor is ever recommended or seen by a student.</li>
+<li><strong><span class="id">US-15</span>.</strong> As an IIC coordinator, I want to import and update the list of students registered with IIC (name, roll number and institute email), so that only those students can sign up, without my approving each account by hand.</li>
+<li><strong><span class="id">US-04</span>.</strong> As an IIC coordinator reviewing a student&#39;s problem, I want the system to recommend 3 to 4 available mentors ranked by how well their expertise matches the problem, with the reasons shown, so that I can assign a suitable mentor quickly.</li>
+<li><strong><span class="id">US-16</span>.</strong> As an IIC coordinator, I want to review each submitted problem with the student&#39;s profile, choose one of the recommended mentors (or another available mentor) and assign them, so that every mentorship is a deliberate pairing and mentors only hear about students assigned to them.</li>
+<li><strong><span class="id">US-17</span>.</strong> As an IIC coordinator doing a weekly or biweekly check, I want to see every active mentorship with its meeting count, last meeting date and latest progress feedback, with inactive ones flagged, so that I can step in on stalled mentorships without reading any conversation.</li>
+<li><strong><span class="id">US-21</span>.</strong> As an IIC coordinator, I want assignments and mentorships that stall to trigger automatic reminders and then a Reassignment needed alert on my dashboard, so that no student is left waiting indefinitely on a mentor who has not responded or has gone quiet.</li>
+<li><strong><span class="id">US-18</span>.</strong> As an IIC coordinator, I want to handle change requests, terminations and misconduct concerns as cases where I record both sides before deciding, so that no mentor is removed over a single complaint, and students are protected when there is real misconduct.</li>
+<li><strong><span class="id">US-23</span>.</strong> As an IIC coordinator choosing from the recommended mentors, I want a short note for each one on the problem&#39;s tags they cover and miss, and on how their mentoring style fits the student&#39;s guidance preference, so that I can assign quickly and with confidence.</li>
+<li><strong><span class="id">US-24</span>.</strong> As an IIC coordinator monitoring mentorships, I want to read both sides&#39; feedback on a mentorship in one place, with a short AI summary, and to be told when a student&#39;s comment may need a wellbeing check, so that I can see quickly whether a mentorship is helping and reach a student who is struggling, without reading any conversation.</li>
+</ul>
+<p><strong>Programme leadership</strong></p>
+<ul>
+<li><strong><span class="id">US-19</span>.</strong> As an IITM BS programme manager, I want a report, for a chosen period, of student demand by topic against mentor supply, time to assign a mentor, active mentorships and progress outcomes, so that I can decide which expertise to recruit next cycle and judge whether the programme is working.</li>
+</ul>
+<h3>2.6 How the stories changed after Milestone 1</h3>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Change</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Milestone 1</td>
+<td><span class="id">US-04</span> (recommended mentors) moved from the student to IIC</td>
+<td>The client confirmed that students do not choose mentors: IIC assigns every one</td>
+</tr>
+<tr>
+<td>Sprint 2 planning, 29 Nov 2026</td>
+<td><span class="id">US-22</span>, <span class="id">US-23</span> and <span class="id">US-24</span> added, the three AI stories</td>
+<td>The client allowed an AI agent as optional. Each story serves pain points already found (<span class="id">P-02</span> and <span class="id">P-07</span>; <span class="id">P-09</span> and <span class="id">P-13</span>; <span class="id">P-10</span> and the wellbeing stakeholder). The AI only advises: it never picks a mentor, contacts anyone or changes a mentorship, and people decide</td>
+</tr>
+<tr>
+<td>Milestone 5</td>
+<td>The fit notes of <span class="id">US-23</span> also name the challenges the student is likely to meet, and which mentor covers them (SCRUM-189)</td>
+<td>User feedback F-23 at the Milestone 4 review</td>
+</tr>
+<tr>
+<td>Milestone 5</td>
+<td>A &quot;Suggest next steps&quot; action on the goal and next steps card of <span class="id">US-06</span> (SCRUM-190)</td>
+<td>User feedback F-25 at the Milestone 4 review</td>
+</tr>
+</tbody></table>
+<p>The three AI stories have the same structure as the others. For example, <span class="id">US-22</span>&#39;s acceptance criteria are: given a description of at least 30 characters, the student gets 1 to 5 suggested tags, all from IIC&#39;s active list, and hints on missing detail; the problem changes only by what the student chooses; only the description is sent to the model, never the student&#39;s name, roll number, email or CGPA; and when the model fails or is not configured, rule-based suggestions are shown and the problem can still be submitted. <span class="id">US-23</span> and <span class="id">US-24</span> send no names or contact details either, and <span class="id">US-24</span>&#39;s wellbeing check always runs its own rules, so a comment about self-harm is flagged even when the model is unavailable.</p>
+<p>They are Could stories and are recorded as partially validated: the pain points behind them have several sources, but no user asked for AI, and the client only allowed it.</p>
+<div class="page-break"></div>
+
+<h2>3. Design</h2>
+<p>Milestone 2, Scheduling and Design, was due on 7 Nov 2026. It turned the 21 user stories of Milestone 1 into a design for two development sprints. It produced 14 components (C1 to C14) traced to the stories, a UML class diagram, an ER diagram of 22 tables, a sprint schedule with a Gantt chart, and React pages built from Figma wireframes, with sample data and no backend. The tech stack was a React web client and one Flask REST API, using SQLite for development and tests and PostgreSQL for the hosted demo. Before submitting, the team checked both diagrams against the component design and listed where they disagreed. That list guided the data models in Sprint 1.</p>
+<p>This chapter summarises that design, then says where the built system differs from it and why. Sections 3.1 to 3.3 cover the components, the class diagram and the database. Section 3.4 lists the changes, and Sections 3.5 and 3.6 cover the pages and the schedule.</p>
+<h3>3.1 Components</h3>
+<p>The web client is a React single-page app with pages for the four roles: student, mentor, IIC coordinator and programme leadership. The API is one Flask application with one module per component. The final code follows the five design rules from Milestone 2, with one limit on the first:</p>
+<ol>
+<li>One application, split into modules, with each table defined in one module. The design also asked modules to change each other&#39;s data only by calling each other&#39;s functions, and the final code does not always do this (see below).</li>
+<li>The API enforces every rule, so pytest can test it. The web client only shows data and collects input.</li>
+<li>No table has a field for what was said in a mentoring conversation.</li>
+<li>Recommendations follow a fixed ranking rule, and the timed checks take the current time as an input, so results are predictable.</li>
+<li>IIC can change topic tags, approved email domains and timing windows without a code change.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Component</th>
+<th>What it does</th>
+<th>User stories</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C1</td>
+<td>Identity and access</td>
+<td>Sign-up checked against IIC&#39;s roster, email verification, mentor activation, login and role checks</td>
+<td><span class="id">US-01</span>, <span class="id">US-14</span></td>
+<td>auth</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Students and roster</td>
+<td>IIC&#39;s roster of registered students, with CSV import, and each student&#39;s profile</td>
+<td><span class="id">US-02</span>, <span class="id">US-15</span></td>
+<td>students</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>Mentor pool</td>
+<td>Verified mentors, their expertise, availability and capacity</td>
+<td><span class="id">US-10</span>, <span class="id">US-14</span>, <span class="id">US-18</span></td>
+<td>mentors</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>Settings and tags</td>
+<td>Topic tags, approved email domains, timing windows and the default capacity</td>
+<td><span class="id">US-01</span>, <span class="id">US-03</span>, <span class="id">US-21</span></td>
+<td>settings</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>Problem intake</td>
+<td>Students&#39; problems, their status and IIC&#39;s queue</td>
+<td><span class="id">US-03</span>, <span class="id">US-05</span>, <span class="id">US-16</span>, <span class="id">US-20</span></td>
+<td>problems</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>Recommendations</td>
+<td>Up to four eligible mentors, ranked by shared topic tags, then fewest active mentees, then mentor ID</td>
+<td><span class="id">US-04</span></td>
+<td>matching</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>Mentorships</td>
+<td>Assignment, accept or decline, goal, next steps and ending</td>
+<td><span class="id">US-05</span>, <span class="id">US-06</span>, <span class="id">US-09</span>, <span class="id">US-13</span>, <span class="id">US-16</span></td>
+<td>mentorships</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>Cases</td>
+<td>Change, end and misconduct cases, decided by IIC with a reason</td>
+<td><span class="id">US-07</span>, <span class="id">US-18</span></td>
+<td>cases</td>
+</tr>
+<tr>
+<td>C9</td>
+<td>Sessions</td>
+<td>Planned and held sessions, with no record of what was said</td>
+<td><span class="id">US-11</span></td>
+<td>sessions</td>
+</tr>
+<tr>
+<td>C10</td>
+<td>Progress feedback</td>
+<td>A progress status and comment from each side, seen only by IIC</td>
+<td><span class="id">US-08</span>, <span class="id">US-12</span></td>
+<td>feedback</td>
+</tr>
+<tr>
+<td>C11</td>
+<td>Monitoring and alerts</td>
+<td>IIC&#39;s monitoring view, and the timed reminders and escalations</td>
+<td><span class="id">US-17</span>, <span class="id">US-21</span></td>
+<td>monitoring</td>
+</tr>
+<tr>
+<td>C12</td>
+<td>Programme insights</td>
+<td>Aggregate demand, supply and outcomes for leadership, with CSV export</td>
+<td><span class="id">US-19</span></td>
+<td>insights</td>
+</tr>
+<tr>
+<td>C13</td>
+<td>Notifications</td>
+<td>An email and a dashboard notice for each event</td>
+<td>Most stories</td>
+<td>notifications</td>
+</tr>
+<tr>
+<td>C14</td>
+<td>Audit log</td>
+<td>An append-only record of decisions and status changes</td>
+<td><span class="id">US-14</span>, <span class="id">US-18</span></td>
+<td>audit</td>
+</tr>
+<tr>
+<td>New</td>
+<td>AI features</td>
+<td>Problem coach, mentor fit notes, feedback summary with a wellbeing check, and suggested next steps</td>
+<td><span class="id">US-22</span>, <span class="id">US-23</span>, <span class="id">US-24</span>, and <span class="id">US-06</span></td>
+<td>ai</td>
+</tr>
+</tbody></table>
+<p><strong>From components to code.</strong></p>
+<ul>
+<li>Each of C1 to C14 is a module under backend/app with the name planned in Milestone 2. The file backend/app/modules.py registers each one as a blueprint.</li>
+<li>The ai module is new. The team chose the three AI features on 6 Nov 2026 and built them as prototype screens in Milestone 2. They became user stories <span class="id">US-22</span> to <span class="id">US-24</span> in Sprint 2. As the tech stack had planned for any AI feature, they got their own module. AI output only advises: a person always decides.</li>
+<li>A small system blueprint holds the health check for the host and CI, and the list of guidance options for <span class="id">US-20</span>.</li>
+<li>Two boundaries moved. IIC&#39;s assign action lives with the problem queue in the problems module, and the mentor&#39;s accept, decline and end actions are in the mentors module. The rules are the ones C7 describes. Some writes also cross modules: when a mentor accepts, for example, the mentors module sets the problem&#39;s status itself instead of calling the problems module.</li>
+<li>In the web client, the API calls are grouped by role and area, not one file per backend module as Milestone 2 planned.</li>
+</ul>
+<h3>3.2 Class diagram</h3>
+<div class="diagram"><img src="../../milestone-2/images/class-diagram.png" alt="UML class diagram of the mentoring platform"></div>
+<p class="fig-caption">Figure 3.1. Class diagram from Milestone 2. Hollow triangles are inheritance, filled diamonds are composition, solid lines are associations and dotted arrows are dependencies. Yellow notes are rules the lines cannot show.</p>
+
+<p>The diagram follows the main workflow. An abstract User has four subclasses: Student, Mentor, IICCoordinator and ProgrammeManager. Students and mentors each own a profile, and a MentorProfile contains Experience entries. A Student submits Problems, which TopicTags categorise. A MatchRequest asks one Mentor to take a Problem, and accepting it creates a Mentorship. A Mentorship contains Meetings and NextSteps, receives ProgressFeedback, and can be the subject of a Case: change, end or misconduct. Notification and AuditLog link to User.</p>
+<p>In the code, the User hierarchy became one USER table with roles in USER_ROLE, plus STUDENT and MENTOR profile tables. IIC coordinators and leadership have only a role. The diagram review found six conflicts with the component design: who starts a match, the feedback rating, who sets the timing windows, missing classes, session fields, and profile and problem fields. Section 3.4 shows how each was settled.</p>
+<h3>3.3 Database design</h3>
+<div class="diagram"><img src="../../milestone-2/images/er-diagram.png" alt="ER diagram of the mentoring platform database"></div>
+<p class="fig-caption">Figure 3.2. ER diagram from Milestone 2, in crow's-foot notation, with 22 tables. PK is a primary key, FK a foreign key and UK a unique key.</p>
+
+<p>In the design, each table belongs to one module. The final code defines each table in that module&#39;s models.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Tables</th>
+<th>Modules</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Accounts and access</td>
+<td>USER, ROLE, USER_ROLE, EMAIL_VERIFICATION, EMAIL_DOMAIN</td>
+<td>auth, settings</td>
+</tr>
+<tr>
+<td>Students and mentors</td>
+<td>STUDENT, MENTOR, AVAILABILITY, MENTOR_TAG</td>
+<td>students, mentors</td>
+</tr>
+<tr>
+<td>Problems and matching</td>
+<td>TOPIC_TAG, PROBLEM, PROBLEM_TAG, RECOMMENDATION</td>
+<td>settings, problems, matching</td>
+</tr>
+<tr>
+<td>Mentorships</td>
+<td>MENTORSHIP, SESSION, FEEDBACK, CASE_RECORD</td>
+<td>mentorships, sessions, feedback, cases</td>
+</tr>
+<tr>
+<td>Monitoring, notifications and audit</td>
+<td>TIMING_WINDOW, MONITORING_FLAG, EMAIL_TEMPLATE, NOTIFICATION, AUDIT_LOG</td>
+<td>settings, monitoring, notifications, audit</td>
+</tr>
+</tbody></table>
+<p>The Milestone 2 design notes hold in the final database. MENTORSHIP has no student_id, because the student is found through the problem. Problems and mentor expertise share one TOPIC_TAG list. IIC&#39;s queue is a set of problem statuses, not a table. AUDIT_LOG names any record by entity_type and entity_id, and the code refuses to edit or delete its rows. Rules that tables cannot express, such as one active mentorship per student, are enforced by the API.</p>
+<p>The final database has 30 tables: the 22 from the diagram and 8 added during the sprints. Seventeen Flask-Migrate migrations build it, from 13 Nov to 16 Dec 2026.</p>
+<h3>3.4 What changed between the design and the final system</h3>
+<p>The table lists each difference between the Milestone 2 design and the final code that can be checked in the models, the migrations or the project documents. Dates are those of the migrations.</p>
+<table>
+<thead>
+<tr>
+<th>Design (Milestone 2)</th>
+<th>Final system</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Who starts a match.</strong> Student.requestMatch() creates a MatchRequest, which becomes a Mentorship on acceptance</td>
+<td>IIC assigns. The assignment is a MENTORSHIP row with status pending. It becomes active when the mentor accepts, or expired after 72 hours. A declined one is deleted, and its reason is kept on the problem</td>
+<td>C7 and <span class="id">US-16</span> have IIC assign every mentor, and the diagram review flagged the conflict (problems/queue.py, mentors/services.py)</td>
+</tr>
+<tr>
+<td><strong>Missing columns.</strong> Both diagrams lacked fields that C2, C3, C5, C7, C8 and C9 need</td>
+<td>Added when the models were first coded: the student&#39;s level, CGPA, courses and career interest; the problem&#39;s desired outcome and guidance preferences; the mentor&#39;s capacity, channel, time zone, style and verifier; when the student reached out and why a mentorship ended; the session&#39;s channel, link, duration, topic, and who logged and confirmed it; the case&#39;s other side, decision and decider</td>
+<td>Migration a1b2c3d4e5f6, 15 Nov (SCRUM-70)</td>
+</tr>
+<tr>
+<td><strong>Feedback rating.</strong> FEEDBACK has a rating</td>
+<td>Dropped. Feedback is a progress status (no progress, some progress, goal met) and a comment</td>
+<td>C10 and Milestone 1 rule out ratings, and no endpoint used the column. Migration ebdd4dffd264, 8 Dec</td>
+</tr>
+<tr>
+<td><strong>Roster.</strong> No roster table, and STUDENT.user_id is required</td>
+<td>ROSTER_ENTRY holds the students IIC registers, and sign-up checks it. ROSTER_IMPORT keeps the result of each CSV import</td>
+<td>IIC registers students before they have accounts (C2, <span class="id">US-15</span>). Migrations d63fea69d425 and 71e883e202e0, 21 Nov</td>
+</tr>
+<tr>
+<td><strong>Mentor details.</strong> MENTOR has a name, status and biography; the class diagram has an Experience class</td>
+<td>MENTOR adds contact details, a headline, a list of experience entries and an availability note. There is no EXPERIENCE table</td>
+<td>IIC enters experience as short entries (<span class="id">US-14</span>). The availability note had been saved over the mentoring style. Migrations 724ae9bc361f, d62fdff65472, 629e40344136</td>
+</tr>
+<tr>
+<td><strong>Extra capacity.</strong> C3 lets a mentor accept an extra student, with no table for it</td>
+<td>CAPACITY_REQUEST: IIC asks, the mentor answers, and accepting adds one to their capacity</td>
+<td>A request must wait for the mentor&#39;s answer (<span class="id">US-10</span>, <span class="id">US-18</span>). Migration 3948697c70b7, 18 Nov</td>
+</tr>
+<tr>
+<td><strong>Next steps.</strong> A NextStep class, and a text column on MENTORSHIP</td>
+<td>A JSON list in MENTORSHIP.next_steps, each step open or done, with a completion date</td>
+<td>Uses the ER diagram&#39;s column (mentorships/services.py)</td>
+</tr>
+<tr>
+<td><strong>Private session note.</strong> C9 allows a note that only its writer sees</td>
+<td>SESSION has a private_note column, but no endpoint uses it</td>
+<td>Not built. Sessions still record no conversation content (<span class="id">US-11</span>)</td>
+</tr>
+<tr>
+<td><strong>Notices.</strong> NOTIFICATION records emails only</td>
+<td>Each NOTIFICATION row is also the dashboard notice, with a link and a read status</td>
+<td>C13 keeps dashboard notices, which the review flagged (notifications/models.py)</td>
+</tr>
+<tr>
+<td><strong>Accounts.</strong> C1 says email links are signed and not stored, while the ER diagram stores token hashes. Logout is not designed</td>
+<td>EMAIL_VERIFICATION stores hashes, each with a purpose: sign-up, mentor activation or password reset (added in Sprint 2, SCRUM-172). REVOKED_TOKEN holds logged-out tokens until they expire</td>
+<td>One kind of link cannot be used as another, and a token stops working at logout. Migrations d62fdff65472 (22 Nov) and e0a7711126b9 (13 Nov)</td>
+</tr>
+<tr>
+<td><strong>Recommendations.</strong> RECOMMENDATION stores scores, while C6 owns no data</td>
+<td>The table is kept, but the API works out recommendations on each request. Only the demo seed data fills it</td>
+<td>A fixed rule gives each test one correct answer (matching/services.py)</td>
+</tr>
+<tr>
+<td><strong>Settings.</strong> Only TIMING_WINDOW, and ProgrammeManager configures the timing windows</td>
+<td>SETTING holds other values, such as the default capacity of 1. Only IIC changes settings</td>
+<td>C4 gives IIC every setting. Migration 94fe5b6c25ab, 1 Dec</td>
+</tr>
+<tr>
+<td><strong>Timed checks.</strong> Cron runs the checks once a day; C11 keeps a record of reminders, with no table</td>
+<td>The checks run every hour. SENT_REMINDER stops a reminder going out twice, and CHECK_RUN shows IIC when the checks last ran</td>
+<td>Each check is safe to repeat (monitoring/cli.py). Migrations 5243b0d97aef and 497c331a39e1, 29 Nov</td>
+</tr>
+<tr>
+<td><strong>AI features.</strong> Prototype screens on S2, I2 and a new page I8, with no component or table</td>
+<td>The ai module (<span class="id">US-22</span> to <span class="id">US-24</span>) calls a free model through OpenRouter. A wellbeing flag is a MONITORING_FLAG row with the comment, the reason and IIC&#39;s answer. After the Milestone 4 feedback (F-23, F-25), the fit notes also name likely challenges, and next steps can be suggested</td>
+<td>Chosen on 6 Nov instead of a chatbot; the AI only advises. Migration c4e457a351e5, 4 Dec (SCRUM-183); SCRUM-189, SCRUM-190</td>
+</tr>
+<tr>
+<td><strong>Email and hosting.</strong> Email over SMTP, with the provider chosen with hosting by 6 Dec. At the Milestone 4 review the team named Cloudflare (F-22)</td>
+<td>Web app on Vercel; API on Render and PostgreSQL on Neon, both in Singapore. GitHub Actions runs the hourly checks and sends emails from EMAIL_OUTBOX through Gmail. Hosting was decided on 15 Dec, and email on 16 Dec</td>
+<td>Render&#39;s free plan blocks outgoing SMTP and has no cron jobs. Cloudflare would need the API rewritten for Python Workers, or a paid plan for Containers (tech-stack.md). Migration 6a6a76d0b68c, 16 Dec</td>
+</tr>
+</tbody></table>
+<p>The rest of the design held. All 22 tables from the ER diagram are in the final database, and the 14 components kept their names and stories. The statuses of problems, mentors and cases are the designed ones. So are the seeded timing windows, such as the 72-hour response window and the 14 days without a held session before <em>Inactive</em>. IIC still assigns every mentor from a deterministic ranking.</p>
+<h3>3.5 From wireframes to the final pages</h3>
+<p>The Figma wireframes have 25 screens: account (A1 to A4), student (S1 to S7), mentor (M1 to M6), IIC (I1 to I7) and leadership (L1). Milestone 2 built each one as a React page with sample data. It also built the three AI features: on the problem form (S2), on the assign page (I2) and on a new feedback review page (I8). Milestones 3 and 4 replaced the sample data with API calls, as planned.</p>
+<p>In Milestone 5, the TA&#39;s feedback on the interface (F-21) led to a redesign (SCRUM-188, PR #182). It kept the same pages and flows but gave them a new look: a new palette with WCAG AA text contrast, the Lexend and Atkinson Hyperlegible Next typefaces, and motion that responds to what the user does. It also turned the welcome page into a public homepage that explains how the programme works. The design system is recorded in frontend/DESIGN.md. Screenshots of the final pages appear later in this report.</p>
+<h3>3.6 Schedule</h3>
+<p>Milestone 2 planned one sprint per milestone, with Milestones 3 and 4 as the development sprints.</p>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Planned dates (2026)</th>
+<th>Planned scope</th>
+<th>Deadline</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>M1: User requirements</td>
+<td>11 to 25 Oct</td>
+<td>Users, user research and SMART user stories</td>
+<td>25 Oct</td>
+</tr>
+<tr>
+<td>M2: Scheduling and design</td>
+<td>28 Oct to 7 Nov</td>
+<td>Schedule; design of components, classes and database; UI pages without a backend</td>
+<td>7 Nov</td>
+</tr>
+<tr>
+<td>M3: Sprint 1, matching</td>
+<td>8 to 22 Nov</td>
+<td>Ten stories (<span class="id">US-01</span> to <span class="id">US-05</span>, <span class="id">US-09</span>, <span class="id">US-10</span>, <span class="id">US-14</span> to <span class="id">US-16</span>) as tested APIs with the UI connected; user feedback</td>
+<td>25 Nov (extended from 22 Nov)</td>
+</tr>
+<tr>
+<td>M4: Sprint 2, tracking</td>
+<td>23 Nov to 6 Dec</td>
+<td>The scheduled job runner, then eleven stories (<span class="id">US-06</span> to <span class="id">US-08</span>, <span class="id">US-11</span> to <span class="id">US-13</span>, <span class="id">US-17</span> to <span class="id">US-21</span>); user feedback</td>
+<td>8 Dec (extended from 6 Dec)</td>
+</tr>
+<tr>
+<td>M5: Final submission</td>
+<td>7 to 20 Dec</td>
+<td>End-to-end testing, deployment, final report, slides, demo video and code</td>
+<td>20 Dec</td>
+</tr>
+</tbody></table>
+<p>Two things moved from the plan. Sprint 2 grew from eleven stories to fourteen when the three AI features became <span class="id">US-22</span> to <span class="id">US-24</span>. Hosting, planned to be decided by 6 Dec, was decided on 15 Dec. The actual dates are in Chapter 1, and the sprint chapters that follow describe how each sprint went.</p>
+<div class="page-break"></div>
+
+<h2>4. Sprint 1 (Milestone 3)</h2>
+<p>Sprint 1 built the first half of the mentoring journey: everything a student needs to go from IIC&#39;s roster to an assigned mentor. This chapter condenses the Milestone 3 submission.</p>
+<h3>4.1 Sprint goal, dates and stories</h3>
+<p><strong>Goal.</strong> IIC-verified sign-up, student profiles, problem submission, the mentor pool, mentor recommendations and IIC assignment, each delivered as a tested API with its pages connected, and then shown to users for feedback.</p>
+<p><strong>Dates.</strong> The sprint was planned for 8 to 22 November 2026 and opened with sprint planning on 8 November. The Milestone 3 deadline was extended from 22 to 25 November 2026, and the milestone was submitted. Work was tracked in Jira, with one key per story. The later move to GitHub Projects is covered in the chapter on code review and issue tracking.</p>
+<p><strong>Stories.</strong> The Milestone 1 report and the Milestone 2 schedule planned ten stories for Sprint 1. All ten were delivered.</p>
+<table>
+<thead>
+<tr>
+<th>Story</th>
+<th>Jira</th>
+<th>Role</th>
+<th>Title</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">US-01</span></td>
+<td>SCRUM-15</td>
+<td>Student</td>
+<td>Sign up with my institute email, checked against IIC&#39;s roster</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-02</span></td>
+<td>SCRUM-16</td>
+<td>Student</td>
+<td>Complete my basic profile</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-03</span></td>
+<td>SCRUM-17</td>
+<td>Student</td>
+<td>Submit the problem I need help with</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-05</span></td>
+<td>SCRUM-18</td>
+<td>Student</td>
+<td>Track my request and reach out to my assigned mentor</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-09</span></td>
+<td>SCRUM-19</td>
+<td>Mentor</td>
+<td>Accept or decline students assigned to me, with context</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-10</span></td>
+<td>SCRUM-20</td>
+<td>Mentor</td>
+<td>Set my availability, contact preference and capacity</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-14</span></td>
+<td>SCRUM-21</td>
+<td>IIC</td>
+<td>Add and verify mentors before they can be assigned</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-15</span></td>
+<td>SCRUM-22</td>
+<td>IIC</td>
+<td>Keep the list of IIC-registered students up to date</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-04</span></td>
+<td>SCRUM-24</td>
+<td>IIC</td>
+<td>See 3 to 4 recommended mentors for each problem</td>
+<td>Delivered</td>
+</tr>
+<tr>
+<td><span class="id">US-16</span></td>
+<td>SCRUM-23</td>
+<td>IIC</td>
+<td>Assign a mentor to each student&#39;s problem</td>
+<td>Delivered</td>
+</tr>
+</tbody></table>
+<p>&quot;Delivered&quot; means that the story&#39;s endpoints are in the OpenAPI document with passing test cases, and that its pages call the API. One related item was not finished: password reset had no endpoint yet. It was carried over to Sprint 2 as SCRUM-172 and finished there.</p>
+<h3>4.2 What was built</h3>
+<p>The sprint also built the shared foundation: the Flask application skeleton, the data models and migrations, login with role checks, the audit log, notifications, the OpenAPI document, pytest with continuous integration, and the web app&#39;s API client.</p>
+<p>At the end of the sprint the API had <strong>58 operations</strong>. The counts below come from the endpoint list in the Milestone 3 test-case document.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Stories</th>
+<th>Operations</th>
+<th>Web pages</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sign-up, email verification, login and logout</td>
+<td><span class="id">US-01</span></td>
+<td>6</td>
+<td>Sign-up, verification and login pages</td>
+</tr>
+<tr>
+<td>Student profile, home and mentorship</td>
+<td><span class="id">US-02</span>, <span class="id">US-05</span></td>
+<td>5</td>
+<td>Student profile; student home with the status tracker; the mentor&#39;s page with a drafted first message</td>
+</tr>
+<tr>
+<td>IIC&#39;s student roster: add, import a CSV file, remove</td>
+<td><span class="id">US-15</span></td>
+<td>4</td>
+<td>IIC students page</td>
+</tr>
+<tr>
+<td>Problems and IIC&#39;s problem queue</td>
+<td><span class="id">US-03</span>, <span class="id">US-16</span></td>
+<td>8</td>
+<td>Problem form; IIC problem queue and review page</td>
+</tr>
+<tr>
+<td>Mentor recommendations: up to four, ranked by a deterministic rule</td>
+<td><span class="id">US-04</span></td>
+<td>2</td>
+<td>IIC review page, where the mentor is assigned</td>
+</tr>
+<tr>
+<td>Mentor pool: add, import, verify, activate</td>
+<td><span class="id">US-14</span></td>
+<td>7</td>
+<td>IIC mentor pool page; account activation page</td>
+</tr>
+<tr>
+<td>Mentor dashboard, accept or decline, availability, capacity requests</td>
+<td><span class="id">US-09</span>, <span class="id">US-10</span></td>
+<td>8</td>
+<td>Mentor dashboard; mentor profile</td>
+</tr>
+<tr>
+<td>Notifications, topic tags, audit log, health check</td>
+<td>Shared</td>
+<td>8</td>
+<td>Notification bell</td>
+</tr>
+<tr>
+<td>Built early for Sprint 2: goal and next steps, sessions, progress feedback, change requests</td>
+<td><span class="id">US-06</span>, <span class="id">US-07</span>, <span class="id">US-11</span>, <span class="id">US-12</span></td>
+<td>10</td>
+<td>Planned for Sprint 2</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>58</strong></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>The API is documented in <code>backend/openapi.yaml</code>, which is generated from the code and checked by a test (SCRUM-76). Every operation except the health check lists the user stories it implements in <code>x-user-stories</code>.</p>
+<h3>4.3 API test cases</h3>
+<p><strong>How they were produced.</strong> Each API test case is one pytest test. While the suite ran against the real Flask application with an in-memory SQLite database, a small pytest plugin recorded every request and the response the API actually returned. A script then generated the test-case tables from that record, so the actual outputs are real responses, not values written by hand. Only the section on differences was written by hand.</p>
+<p><strong>Totals.</strong> On the main branch of 24 November 2026 the suite had 373 tests. Of these, 305 are API test cases, which made 509 HTTP requests. The rest are 58 service, model and migration tests and 10 platform tests. <strong>All 305 API test cases succeeded</strong>, and each of the 58 operations had at least one.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Test cases</th>
+<th>Succeeded</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">US-01</span> Sign-up and email verification</td>
+<td>25</td>
+<td>25</td>
+</tr>
+<tr>
+<td><span class="id">US-02</span> Student profile</td>
+<td>14</td>
+<td>14</td>
+</tr>
+<tr>
+<td><span class="id">US-03</span> Submitting a problem</td>
+<td>16</td>
+<td>16</td>
+</tr>
+<tr>
+<td><span class="id">US-04</span> Mentor recommendations</td>
+<td>21</td>
+<td>21</td>
+</tr>
+<tr>
+<td><span class="id">US-05</span> Tracking the mentorship and reaching out</td>
+<td>15</td>
+<td>15</td>
+</tr>
+<tr>
+<td><span class="id">US-09</span> Accepting and declining, <span class="id">US-10</span> availability</td>
+<td>17</td>
+<td>17</td>
+</tr>
+<tr>
+<td><span class="id">US-14</span> IIC&#39;s mentor pool</td>
+<td>33</td>
+<td>33</td>
+</tr>
+<tr>
+<td><span class="id">US-15</span> IIC&#39;s student roster</td>
+<td>29</td>
+<td>29</td>
+</tr>
+<tr>
+<td><span class="id">US-16</span> IIC&#39;s problem queue and assignment</td>
+<td>26</td>
+<td>26</td>
+</tr>
+<tr>
+<td><span class="id">US-10</span> and <span class="id">US-18</span> Mentor capacity requests</td>
+<td>11</td>
+<td>11</td>
+</tr>
+<tr>
+<td>The Sprint 1 journey across roles</td>
+<td>12</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Login, logout and role checks</td>
+<td>26</td>
+<td>26</td>
+</tr>
+<tr>
+<td>Notifications, audit log and topic tags</td>
+<td>26</td>
+<td>26</td>
+</tr>
+<tr>
+<td>Built early for Sprint 2: sessions, feedback, change requests</td>
+<td>27</td>
+<td>27</td>
+</tr>
+<tr>
+<td>Platform: health check and error format</td>
+<td>7</td>
+<td>7</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>305</strong></td>
+<td><strong>305</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Where the actual output differed from the expected.</strong> Not every case passed the first time. The team recorded nine cases from the sprint. Each fix is now held in place by a test case, so the suite would fail if the problem came back.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>API</th>
+<th>What happened</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D-1</td>
+<td>PUT /api/students/me</td>
+<td>A test expected 200 when the name and roll number were sent. The API rightly answered 422, as both come from IIC&#39;s roster</td>
+<td>Test corrected (PR #28)</td>
+</tr>
+<tr>
+<td>D-2</td>
+<td>GET /api/mentors/me/dashboard</td>
+<td>A 500 error with an open capacity request: the code read a name that the user account does not have</td>
+<td>Uses the requester&#39;s display name (PR #32)</td>
+</tr>
+<tr>
+<td>D-3</td>
+<td>POST /api/mentors/{mentor_id}/verify</td>
+<td>Crashed when one tag was given in two capitalisations</td>
+<td>Tags de-duplicated regardless of case (PR #30)</td>
+</tr>
+<tr>
+<td>D-4</td>
+<td>POST /api/auth/verify-email</td>
+<td>A whole link pasted from the email returned 404</td>
+<td>Accepts the link or the token (PR #24)</td>
+</tr>
+<tr>
+<td>D-5</td>
+<td>POST /api/auth/signup</td>
+<td>In development, the whole email, verification link included, was printed to the API log</td>
+<td>Mail debug output off by default (PR #29)</td>
+</tr>
+<tr>
+<td>D-6</td>
+<td>POST /api/auth/verify-email</td>
+<td>A link opened twice (React StrictMode in development) showed &quot;invalid link&quot;</td>
+<td>A used link answers 409 &quot;already verified&quot;, and the page verifies once (issue #10)</td>
+</tr>
+<tr>
+<td>D-7</td>
+<td>GET /api/auth/me</td>
+<td>9 tests failed: a wrong import, and calls to a path that does not exist</td>
+<td>Import and paths fixed (issue #16, PR #4)</td>
+</tr>
+<tr>
+<td>D-8</td>
+<td>Endpoints with a URL parameter</td>
+<td>The OpenAPI tests crashed: a helper read the path parameters as an HTTP method</td>
+<td>The helper reads only HTTP methods (issue #21, PR #6)</td>
+</tr>
+<tr>
+<td>D-9</td>
+<td>GET /api/mentors/mentorships/{mentorship_id}</td>
+<td>Writing the document showed this operation had no test</td>
+<td>Three test cases added (200, 403, 404)</td>
+</tr>
+</tbody></table>
+<h3>4.4 pytest results</h3>
+<p>The full suite was run on 24 November 2026 (SCRUM-78) on Linux (WSL2), with Python 3.12.16, pytest 9.2.0 and pytest-cov 7.1.0, and a fresh in-memory SQLite database for each test.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tests</td>
+<td>373</td>
+</tr>
+<tr>
+<td>Passed</td>
+<td>373</td>
+</tr>
+<tr>
+<td>Failed, errors, skipped</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>3 min 21 s</td>
+</tr>
+<tr>
+<td>Line coverage of <code>backend/app/</code></td>
+<td>98% (2,903 statements, 51 not run)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>24 Nov 2026</td>
+</tr>
+</tbody></table>
+<p>Coverage by module ranged from 95% to 100%. The suite grew during the sprint, from 72 passing tests on 16 November (issue #16) to 207 on 21 November (issue #7) and 373 on 24 November. It runs in GitHub Actions on every pull request and every push to main, and a pull request cannot be merged unless it passes.</p>
+<h3>4.5 User feedback</h3>
+<p>The team showed the Sprint 1 work to three people (SCRUM-79), identified by their Milestone 1 IDs. S01 and M01 had been interviewed in Milestone 1, so the new work could be checked against the problems they described then.</p>
+<table>
+<thead>
+<tr>
+<th>Interview</th>
+<th>Participant</th>
+<th>Perspective</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>I-1</td>
+<td>Teaching assistant (TA)</td>
+<td>Project reviewer, and IIC&#39;s point of view</td>
+<td>Minutes shared on 21 Nov 2026</td>
+</tr>
+<tr>
+<td>I-2</td>
+<td>S01</td>
+<td>Student planning a master&#39;s or PhD abroad</td>
+<td>22 Nov 2026</td>
+</tr>
+<tr>
+<td>I-3</td>
+<td>M01</td>
+<td>Mentor: an IITM BS graduate who guides juniors informally</td>
+<td>23 Nov 2026</td>
+</tr>
+</tbody></table>
+<p>The TA saw the backend (data models, OpenAPI, authentication and roles, pytest and CI) and how the pages were being connected to the API. S01 and M01 saw one student go from IIC&#39;s roster to an accepted mentorship, with seeded demo accounts and Mailpit for the emails. Both found the flow intuitive and asked for no change to it. Their expectations all concern the time after matching, which is Sprint 2&#39;s work.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>From</th>
+<th>Finding</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F-01 to F-03</td>
+<td>S01</td>
+<td>Liked narrow topic tags, the four-step tracker with a notice at each change, and the mentor page with a drafted first message</td>
+<td>Keep as it is</td>
+</tr>
+<tr>
+<td>F-04</td>
+<td>S01</td>
+<td>Expects a shared goal and next steps, and planned sessions with a reminder</td>
+<td>Sprint 2, week 1 (<span class="id">US-06</span>, <span class="id">US-11</span>)</td>
+</tr>
+<tr>
+<td>F-05</td>
+<td>S01</td>
+<td>Expects IIC to consider their guidance preferences</td>
+<td>Sprint 2 (<span class="id">US-20</span>)</td>
+</tr>
+<tr>
+<td>F-06</td>
+<td>S01</td>
+<td>Expects to ask IIC for a different mentor, and to say whether the mentorship helps</td>
+<td>Sprint 2 (<span class="id">US-07</span>, <span class="id">US-08</span>)</td>
+</tr>
+<tr>
+<td>F-07 to F-09</td>
+<td>M01</td>
+<td>Liked seeing the student&#39;s context before accepting, control over availability and capacity, and declining with a reason from a short list</td>
+<td>Keep as it is</td>
+</tr>
+<tr>
+<td>F-10</td>
+<td>M01</td>
+<td>Expects to log a short call without writing down what was said</td>
+<td>Sprint 2, week 1 (<span class="id">US-11</span>)</td>
+</tr>
+<tr>
+<td>F-11</td>
+<td>M01</td>
+<td>Expects to see the next steps done and to send IIC progress feedback</td>
+<td>Sprint 2, week 1 (<span class="id">US-06</span>, <span class="id">US-12</span>)</td>
+</tr>
+<tr>
+<td>F-12</td>
+<td>M01</td>
+<td>Expects to end a mentorship from their side, with a reason</td>
+<td>Sprint 2 (<span class="id">US-13</span>)</td>
+</tr>
+<tr>
+<td>F-13</td>
+<td>TA</td>
+<td>Keep a separate branch for each member</td>
+<td>Kept</td>
+</tr>
+<tr>
+<td>F-14</td>
+<td>TA</td>
+<td>Review pull requests before merging into main</td>
+<td>Enforced: main protected since 16 Nov</td>
+</tr>
+<tr>
+<td>F-15</td>
+<td>TA</td>
+<td>Track problems with GitHub Issues</td>
+<td>Adopted</td>
+</tr>
+<tr>
+<td>F-16</td>
+<td>TA</td>
+<td>Document each issue with its fix</td>
+<td>Adopted: the issue log and the differences table</td>
+</tr>
+<tr>
+<td>F-17</td>
+<td>TA</td>
+<td>Keep the API documentation up to date, and compile documents systematically</td>
+<td>Adopted: a generated, tested OpenAPI file and one PDF per milestone</td>
+</tr>
+</tbody></table>
+<p>Every expectation maps to a story already in the Milestone 1 report, so no new story was needed. The client&#39;s limits held: no chat or video, no record of what was said, and IIC assigns every mentor. S02 was planned for this round but was not interviewed, so the Milestone 4 session (SCRUM-84) included a second student.</p>
+<h3>4.6 Problems found and fixed during the sprint</h3>
+<p>On the TA&#39;s advice, development problems became GitHub Issues, each with its cause, fix, check and pull request. Issues #15 to #23 were written up afterwards from their pull requests. On 21 November the log held 15 issues, 10 closed and 5 open. All 15 were closed by 24 November, before the Milestone 3 submission (F-15).</p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>#15</td>
+<td>CI passed even when tests failed: piped output without pipefail</td>
+<td>The job runs bash with pipefail (PR #4)</td>
+</tr>
+<tr>
+<td>#16</td>
+<td>9 tests and the seed command broke after the models were merged</td>
+<td>Imports and test paths fixed (PR #4)</td>
+</tr>
+<tr>
+<td>#17</td>
+<td>main was not protected</td>
+<td>A ruleset: pull request with 1 approval, the CI check, a Copilot review, no force-push or deletion</td>
+</tr>
+<tr>
+<td>#18</td>
+<td>The frontend restructure (PR #3) dropped some screens</td>
+<td>Screens rebuilt (PR #5)</td>
+</tr>
+<tr>
+<td>#19, #20</td>
+<td>A page refresh logged the user out; the web app expected one role, not a list</td>
+<td>Session restored from a stored token; the role list kept (PR #13)</td>
+</tr>
+<tr>
+<td>#21, #22</td>
+<td>OpenAPI tests crashed on URL parameters; loading a user loaded all their notifications</td>
+<td>Helper fixed; notices paged and indexed (PR #6)</td>
+</tr>
+<tr>
+<td>#23</td>
+<td>Coverage of a single module crashed inside SQLAlchemy, not our code</td>
+<td>Closed as not planned; the whole package is measured</td>
+</tr>
+<tr>
+<td>#7</td>
+<td>CI failed on a member&#39;s branch: lint errors and an out-of-date OpenAPI file</td>
+<td>Fixed and regenerated (PR #13)</td>
+</tr>
+</tbody></table>
+<p>The five issues still open on 21 November (#8 to #12) covered a pull request waiting for its endpoints, out-of-date READMEs, email verification failing in development (fixed as D-6), stale data shown by a data-loading hook, and a personal file committed by mistake.</p>
+<p>The sprint also changed how the team works. A failing test now fails CI, and main accepts changes only through a reviewed pull request that passes it (#15, #17). Members run the checks before pushing (#7). A page is connected to the API only once its endpoint is merged, so main always has working pages (#8). Every problem becomes an issue linked to its fix.</p>
+<h3>4.7 How Sprint 1 shaped Sprint 2</h3>
+<p>Sprint 2 (Milestone 4, 23 November to 6 December 2026) took up tracking: once a student has a mentor, the platform helps both sides keep the mentorship moving. The feedback set the order. <span class="id">US-06</span>, <span class="id">US-11</span> and <span class="id">US-12</span>, which S01 and M01 expected first (F-04, F-10, F-11), stayed in week 1, and their endpoints had already been started and tested in Sprint 1, as had one for <span class="id">US-07</span>. The other expectations stayed in the backlog, each story now noting the user&#39;s expectation to check in the Milestone 4 demo. No new story was added. The scheduled job runner (SCRUM-170) went first, because reminders and escalations depend on it, and password reset became its own task (SCRUM-172). The Milestone 4 session would include S02 and show S01 and M01 the Sprint 2 features. These changes were made in Jira on 24 November 2026.</p>
+<div class="page-break"></div>
+
+<h2>5. Sprint 2 (Milestone 4)</h2>
+<p>Sprint 2 built what keeps a mentorship going once a student has a mentor, gave IIC and leadership a view of it, and added the platform&#39;s three AI features. This chapter condenses the Milestone 4 submission.</p>
+<h3>5.1 Sprint goal, dates and stories</h3>
+<p>The sprint&#39;s theme was <strong>tracking</strong>. Sprint 1 ended when a mentor accepted a student. Sprint 2 helps both sides keep the mentorship moving, lets IIC monitor it and decide cases, and gives leadership programme insights.</p>
+<ul>
+<li><strong>Dates.</strong> Planned for 23 November to 6 December 2026. Milestone 3 was extended to 25 November, so the sprint started late. The Milestone 4 deadline moved from 6 to 8 December 2026, and the last fixes and test run are from 7 and 8 December. Milestone 4 was submitted on the portal.</li>
+<li><strong>Tracking</strong> moved from Jira to GitHub Projects on 3 December 2026, during this sprint (see the chapter on code review and issue tracking).</li>
+<li><strong>Scope.</strong> Fourteen stories: eleven from Milestone 1, and <span class="id">US-22</span> to <span class="id">US-24</span>, added at Sprint 2 planning to turn the three AI features of the Milestone 2 design into user stories.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Story</th>
+<th>Role</th>
+<th>Title</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">US-06</span></td>
+<td>Student</td>
+<td>Keep track of our goal and next steps</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-07</span></td>
+<td>Student</td>
+<td>Ask to change or end my mentorship</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-08</span></td>
+<td>Student</td>
+<td>Give feedback on my mentorship</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-20</span></td>
+<td>Student</td>
+<td>Say how I like to be guided</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-22</span></td>
+<td>Student</td>
+<td>Get help making my problem clear (AI problem coach)</td>
+<td>Done (new in Sprint 2)</td>
+</tr>
+<tr>
+<td><span class="id">US-11</span></td>
+<td>Mentor</td>
+<td>Schedule and log sessions without recording what was said</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-12</span></td>
+<td>Mentor</td>
+<td>Send progress feedback on my mentee</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-13</span></td>
+<td>Mentor</td>
+<td>End a mentorship from my side</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-17</span></td>
+<td>IIC</td>
+<td>Monitor active mentorships</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-18</span></td>
+<td>IIC</td>
+<td>Resolve change, termination and misconduct cases</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-21</span></td>
+<td>IIC</td>
+<td>Stop assignments and mentorships from stalling</td>
+<td>Done</td>
+</tr>
+<tr>
+<td><span class="id">US-23</span></td>
+<td>IIC</td>
+<td>See why each recommended mentor fits (AI mentor fit notes)</td>
+<td>Done (new in Sprint 2)</td>
+</tr>
+<tr>
+<td><span class="id">US-24</span></td>
+<td>IIC</td>
+<td>Review a mentorship&#39;s feedback with an AI summary and a wellbeing flag</td>
+<td>Done (new in Sprint 2)</td>
+</tr>
+<tr>
+<td><span class="id">US-19</span></td>
+<td>Leadership</td>
+<td>See demand, supply and outcomes</td>
+<td>Done</td>
+</tr>
+</tbody></table>
+<p>Password reset (SCRUM-172, carried over from Sprint 1) and IIC&#39;s approved email domains for sign-up (<span class="id">US-01</span>) were also finished. With Sprint 1&#39;s ten stories, all 24 user stories were built, each with its backend, pages and tests merged.</p>
+<h3>5.2 What was built</h3>
+<p>The API reached 82 operations in <code>backend/openapi.yaml</code>. 42 serve a Sprint 2 story: 24 were added in Sprint 2, and 18 already existed. Each operation names its user stories.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Stories</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Goal and next steps</td>
+<td><span class="id">US-06</span></td>
+<td>A shared goal and next steps, each open or done</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td><span class="id">US-11</span></td>
+<td>One side plans or logs a session, the other confirms it. 5 to 240 minutes, nothing recorded about what was said, a reminder 24 hours before</td>
+</tr>
+<tr>
+<td>Progress feedback</td>
+<td><span class="id">US-08</span>, <span class="id">US-12</span></td>
+<td>A progress status and a comment, no rating, read only by IIC. Checkpoint reminders every two weeks; <em>Feedback overdue</em> 7 days after a missed checkpoint</td>
+</tr>
+<tr>
+<td>Guidance preferences</td>
+<td><span class="id">US-20</span></td>
+<td>Shown to IIC beside each mentor&#39;s style</td>
+</tr>
+<tr>
+<td>Cases</td>
+<td><span class="id">US-07</span>, <span class="id">US-18</span></td>
+<td>Requests to change or end a mentorship, and concerns. IIC records the other side and decides: no change, reassign, end, or remove the mentor</td>
+</tr>
+<tr>
+<td>Ending a mentorship</td>
+<td><span class="id">US-13</span></td>
+<td>The mentor ends it with a reason; the problem returns to IIC</td>
+</tr>
+<tr>
+<td>Capacity requests</td>
+<td><span class="id">US-10</span>, <span class="id">US-18</span></td>
+<td>A mentor&#39;s capacity rises only if they accept IIC&#39;s request</td>
+</tr>
+<tr>
+<td>Monitoring</td>
+<td><span class="id">US-17</span>, <span class="id">US-21</span></td>
+<td>Active mentorships and their flags, including the wellbeing flag</td>
+</tr>
+<tr>
+<td>Insights</td>
+<td><span class="id">US-19</span></td>
+<td>Aggregate demand, supply and outcomes, compared with the previous period, with a CSV export</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><span class="id">US-21</span>, <span class="id">US-01</span></td>
+<td>Timing windows, default capacity, topic tags, approved email domains</td>
+</tr>
+<tr>
+<td>AI features</td>
+<td><span class="id">US-22</span> to <span class="id">US-24</span></td>
+<td>Section 5.3</td>
+</tr>
+</tbody></table>
+<p>Each area has its pages: the student&#39;s mentorship page, the mentor&#39;s dashboard and workspace, IIC&#39;s monitoring, case, feedback review and Settings pages, and leadership&#39;s Insights. Reminders and flags arrive as a dashboard notice and an email.</p>
+<p><strong>Escalations.</strong> The <code>flask run-checks</code> command sends the reminders and raises the flags that are due. It is safe to repeat, so a scheduler can run it every hour, and it can run as if at a given time, which lets a demo move time forward. IIC can change every window; the defaults come from the Milestone 1 report:</p>
+<ul>
+<li><strong>Assignment unanswered:</strong> a reminder to the mentor at 48 hours. At 72 hours the assignment expires, the mentor&#39;s capacity is freed, and the problem returns to the top of IIC&#39;s queue as <em>Reassignment needed</em>.</li>
+<li><strong>No first session:</strong> reminders to both sides at 7 days, and <em>First session overdue</em> at 10 days.</li>
+<li><strong>No recent session:</strong> <em>Inactive</em> after 14 days, and <em>Reassignment needed</em> 7 days later.</li>
+</ul>
+<p>A held session clears <em>First session overdue</em> and <em>Inactive</em>. In the hosted app, GitHub Actions runs the checks every hour (see the final-sprint chapter).</p>
+<h3>5.3 The AI features</h3>
+<p>The three features share one design: the model only advises and a person decides, personal details never reach the model, and the platform keeps working when the model cannot answer.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Where</th>
+<th>What it does</th>
+<th>Who decides</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Problem coach (<span class="id">US-22</span>)</td>
+<td>Problem form</td>
+<td>Suggests up to 5 topic tags from IIC&#39;s active list, and up to 4 hints on what the description lacks, such as a target role or a timeframe</td>
+<td>The student. The coach never changes the problem</td>
+</tr>
+<tr>
+<td>Mentor fit notes (<span class="id">US-23</span>)</td>
+<td>Review and assign page</td>
+<td>A note on each recommended mentor: tags covered and missed, and how their style fits the student&#39;s guidance preference</td>
+<td>IIC. Notes are keyed by mentor ID, so the ranking (<span class="id">US-04</span>) never changes</td>
+</tr>
+<tr>
+<td>Feedback summary (<span class="id">US-24</span>)</td>
+<td>Feedback review page</td>
+<td>A short, neutral summary of how each side sees progress and the session pattern</td>
+<td>IIC. It never recommends an action</td>
+</tr>
+<tr>
+<td>Wellbeing flag (<span class="id">US-24</span>)</td>
+<td>Monitoring and feedback review</td>
+<td>Checks each student&#39;s feedback comment when saved, and flags one that may need a wellbeing check, quoting the words</td>
+<td>IIC records &quot;I&#39;ll follow up&quot; or &quot;Not a concern&quot;. The AI never contacts anyone or changes the mentorship</td>
+</tr>
+</tbody></table>
+<p><strong>Model.</strong> OpenRouter&#39;s chat completions API with a free model, chosen at Sprint 2 planning. The key is set only in the server&#39;s environment, never in git or the web app.</p>
+<p><strong>Privacy.</strong> Emails, roll numbers and phone numbers are replaced with placeholders before any text is sent. Each feature sends only what it needs: the coach, the description and tag list; the fit notes, the tags, the guidance preference and the mentoring styles, with mentors called &quot;Mentor 1&quot;, &quot;Mentor 2&quot; and so on; the summary, the feedback and session dates, without names; the wellbeing check, only the comment.</p>
+<p><strong>Fallback.</strong> Free models can be slow or rate-limited. When the model times out, fails, gives an unusable reply, or no key is set:</p>
+<ul>
+<li>The coach and the fit notes answer with rule-based versions, and each answer says whether the model or the rules produced it.</li>
+<li>The wellbeing check always runs its keyword rules too. They decide when the model cannot, and they still raise the flag for a mention of self-harm or hopelessness even if the model sees no concern.</li>
+<li>The summary has no rule-based version. IIC is told it is unavailable (HTTP 503), and the page still shows all the feedback.</li>
+</ul>
+<p>No test calls the network: a fake provider gives scripted replies, so tests check what would be sent and how each failure falls back.</p>
+<h3>5.4 API test cases</h3>
+<p>The test-case document was generated from a real pytest run. A small plugin recorded each request the tests sent and the response the API returned, and a script wrote them into the tables, so every actual output is real. The run used the Flask application with an in-memory SQLite database and a fake AI provider.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tests in the suite</td>
+<td>793</td>
+</tr>
+<tr>
+<td>Sprint 2 API test cases (tests that call a Sprint 2 operation)</td>
+<td>395</td>
+</tr>
+<tr>
+<td>HTTP requests made by those test cases</td>
+<td>882</td>
+</tr>
+<tr>
+<td>Other Sprint 2 tests, with no HTTP request (scheduled checks, rules, models)</td>
+<td>76</td>
+</tr>
+<tr>
+<td>Sprint 1 and platform tests run again</td>
+<td>322</td>
+</tr>
+<tr>
+<td>Sprint 2 operations with at least one test case</td>
+<td>42 of 42</td>
+</tr>
+<tr>
+<td>Result</td>
+<td><strong>395 of 395 test cases succeed; 793 of 793 tests pass</strong></td>
+</tr>
+<tr>
+<td>Run</td>
+<td>The main branch of 8 Dec 2026, commit 8197dc9</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Stories</th>
+<th>Test cases</th>
+<th>Succeeded</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Goal and next steps</td>
+<td><span class="id">US-06</span></td>
+<td>37</td>
+<td>37</td>
+</tr>
+<tr>
+<td>Change, end or concern requests</td>
+<td><span class="id">US-07</span></td>
+<td>30</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Progress feedback and checkpoint reminders</td>
+<td><span class="id">US-08</span>, <span class="id">US-12</span></td>
+<td>47</td>
+<td>47</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td><span class="id">US-11</span></td>
+<td>47</td>
+<td>47</td>
+</tr>
+<tr>
+<td>Ending a mentorship, mentor dashboard and profile</td>
+<td><span class="id">US-13</span></td>
+<td>35</td>
+<td>35</td>
+</tr>
+<tr>
+<td>Monitoring view</td>
+<td><span class="id">US-17</span></td>
+<td>15</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Case decisions and capacity requests</td>
+<td><span class="id">US-18</span>, <span class="id">US-10</span></td>
+<td>39</td>
+<td>39</td>
+</tr>
+<tr>
+<td>Insights</td>
+<td><span class="id">US-19</span></td>
+<td>14</td>
+<td>14</td>
+</tr>
+<tr>
+<td>Guidance preferences</td>
+<td><span class="id">US-20</span></td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Escalation rules and IIC settings</td>
+<td><span class="id">US-21</span>, <span class="id">US-01</span></td>
+<td>40</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Problem coach and fit notes</td>
+<td><span class="id">US-22</span>, <span class="id">US-23</span></td>
+<td>32</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Feedback review, summary, wellbeing</td>
+<td><span class="id">US-24</span></td>
+<td>30</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Password reset</td>
+<td><span class="id">US-01</span></td>
+<td>14</td>
+<td>14</td>
+</tr>
+<tr>
+<td>Across roles, and the audit log</td>
+<td></td>
+<td>10</td>
+<td>10</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>395</strong></td>
+<td><strong>395</strong></td>
+</tr>
+</tbody></table>
+<p>Most escalation tests (22 of 24) run the checks directly, without an HTTP request, so they are among the 76 other tests.</p>
+<p><strong>Where the actual output differed from the expected.</strong> Sixteen times during Sprint 2, a request&#39;s actual output differed from the expected one. Each fix is now held in place by a test. D-11 to D-16 were found on 8 December by testing every role in the web app.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Request</th>
+<th>Expected</th>
+<th>Actual before the fix</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">D-1</span></td>
+<td>Accept an assignment on a withdrawn problem</td>
+<td>409</td>
+<td>200: the mentorship became active</td>
+<td>Check the problem&#39;s status (PR #85)</td>
+</tr>
+<tr>
+<td><span class="id">D-2</span></td>
+<td>A planned session in the past, a held one in the future</td>
+<td>422</td>
+<td>201</td>
+<td>Date rules (PR #85)</td>
+</tr>
+<tr>
+<td><span class="id">D-3</span></td>
+<td>A 300-minute session</td>
+<td>422</td>
+<td>201</td>
+<td>Limit of 5 to 240 minutes (PR #85)</td>
+</tr>
+<tr>
+<td><span class="id">D-4</span></td>
+<td>A session planned for 18:00 in India</td>
+<td>Stored as 12:30 UTC</td>
+<td>Stored as 18:00 UTC; the 24-hour reminder came about 18½ hours before</td>
+<td>Times sent and read with their offset (PR #165)</td>
+</tr>
+<tr>
+<td><span class="id">D-5</span></td>
+<td>Mentor dashboard</td>
+<td>200</td>
+<td>500: times with and without a zone compared</td>
+<td>Compare in UTC (PR #166)</td>
+</tr>
+<tr>
+<td><span class="id">D-6</span></td>
+<td>Feedback table</td>
+<td>No rating</td>
+<td>A leftover rating column</td>
+<td>Migration drops it (PR #166)</td>
+</tr>
+<tr>
+<td><span class="id">D-7</span></td>
+<td>OpenAPI document</td>
+<td>Valid</td>
+<td>Invalid after documenting the CSV export</td>
+<td>Response key fixed (PR #162)</td>
+</tr>
+<tr>
+<td><span class="id">D-8</span></td>
+<td>Case response and decision</td>
+<td>200</td>
+<td>404 and 422: the page used the planned contract</td>
+<td>Real endpoint and the API&#39;s four decisions (PR #164)</td>
+</tr>
+<tr>
+<td><span class="id">D-9</span></td>
+<td>Approved email domains</td>
+<td>The list</td>
+<td>Settings page crashed</td>
+<td>Each domain with its account count (PR #165)</td>
+</tr>
+<tr>
+<td><span class="id">D-10</span></td>
+<td>Swagger &quot;Try it out&quot;</td>
+<td>Reaches the API</td>
+<td>Blocked by CORS</td>
+<td>First server is the page&#39;s own origin (PR #163)</td>
+</tr>
+<tr>
+<td><span class="id">D-11</span></td>
+<td>Mentor dashboard</td>
+<td>Next session still to come</td>
+<td>A past session, in UTC</td>
+<td>Soonest future session, in local time (PR #169)</td>
+</tr>
+<tr>
+<td><span class="id">D-12</span></td>
+<td>Mentor&#39;s checkpoint</td>
+<td>Two weeks after their latest feedback</td>
+<td>Wrong date; 500 with two mentees</td>
+<td>The reminder&#39;s rule (PR #169)</td>
+</tr>
+<tr>
+<td><span class="id">D-13</span></td>
+<td>Mentor&#39;s session list</td>
+<td>ISO dates</td>
+<td>Text dates, sorted by weekday</td>
+<td>Shared session format (PR #169)</td>
+</tr>
+<tr>
+<td><span class="id">D-14</span></td>
+<td>Mentor&#39;s availability</td>
+<td>Saved on its own</td>
+<td>Replaced the mentoring style</td>
+<td>Separate column (PR #169)</td>
+</tr>
+<tr>
+<td><span class="id">D-15</span></td>
+<td>Recommendations after a mentor ended</td>
+<td>Previous mentor left out</td>
+<td>Ranked first</td>
+<td>Left out; IIC can still choose them (PR #169)</td>
+</tr>
+<tr>
+<td><span class="id">D-16</span></td>
+<td>AI fit notes from the page</td>
+<td>200</td>
+<td>422 every time</td>
+<td>IDs sent as numbers (PR #169)</td>
+</tr>
+</tbody></table>
+<h3>5.5 pytest results</h3>
+<p>The full suite, Sprint 1 and Sprint 2 together (SCRUM-83):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tests</td>
+<td><strong>793</strong></td>
+</tr>
+<tr>
+<td>Passed</td>
+<td><strong>793</strong></td>
+</tr>
+<tr>
+<td>Failed, errors, skipped</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>17 min 54 s</td>
+</tr>
+<tr>
+<td>Line coverage of <code>backend/app/</code></td>
+<td><strong>99%</strong> (4,504 statements, 56 not run)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>8 Dec 2026, on the main branch (commit 8197dc9)</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>Linux (WSL2), Python 3.12.16, pytest 9.2.0, pytest-cov 7.1.0; a fresh in-memory SQLite database for each test; a fake AI provider</td>
+</tr>
+</tbody></table>
+<p>Every module has 98% coverage or more; the AI module has 99%. The suite runs in GitHub Actions on every pull request and push to main, and a pull request cannot merge unless it passes.</p>
+<p>A run of the branch with the SCRUM-126 to SCRUM-153 tests, pushed on 6 December, had three failures before the fixes: the rating column (D-6) and two tests that hit the dashboard&#39;s 500 error (D-5). PR #166 fixed both.</p>
+<h3>5.6 Problems found by testing the web app</h3>
+<p>The issue log records 15 problems, found by the tests, by reviewing each pull request against the API, and by testing the web app. On 7 and 8 December the team walked a student, two mentors, IIC and leadership through every Sprint 2 feature in Chrome, with the real AI model. Ten problems match a difference in section 5.4.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Problem</th>
+<th>Found by</th>
+<th>Fix</th>
+<th>Also</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">I-1</span></td>
+<td>IIC&#39;s Settings page crashed</td>
+<td>Review</td>
+<td>PR #165</td>
+<td>D-9</td>
+</tr>
+<tr>
+<td><span class="id">I-2</span></td>
+<td>IIC&#39;s case page was blank; saving and deciding failed</td>
+<td>Review</td>
+<td>PR #164</td>
+<td>D-8</td>
+</tr>
+<tr>
+<td><span class="id">I-3</span></td>
+<td>The mentor dashboard returned 500</td>
+<td>Tests</td>
+<td>PR #166</td>
+<td>D-5</td>
+</tr>
+<tr>
+<td><span class="id">I-4</span></td>
+<td>Progress feedback still had a rating column</td>
+<td>Tests</td>
+<td>PR #166</td>
+<td>D-6</td>
+</tr>
+<tr>
+<td><span class="id">I-5</span></td>
+<td>Planned session times stored 5½ hours off</td>
+<td>Review</td>
+<td>PR #165</td>
+<td>D-4</td>
+</tr>
+<tr>
+<td><span class="id">I-6</span></td>
+<td>Swagger&#39;s &quot;Try it out&quot; blocked by CORS</td>
+<td>The team</td>
+<td>PR #163</td>
+<td>D-10</td>
+</tr>
+<tr>
+<td><span class="id">I-7</span></td>
+<td>Dialogs said nothing when the API refused</td>
+<td>Review</td>
+<td>PRs #164, #165</td>
+<td></td>
+</tr>
+<tr>
+<td><span class="id">I-8</span></td>
+<td>Mentor dashboard: past &quot;next session&quot;, wrong checkpoint</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td>D-11, D-12</td>
+</tr>
+<tr>
+<td><span class="id">I-9</span></td>
+<td>The mentor&#39;s sessions out of order</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td>D-13</td>
+</tr>
+<tr>
+<td><span class="id">I-10</span></td>
+<td>Saving availability overwrote the mentoring style</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td>D-14</td>
+</tr>
+<tr>
+<td><span class="id">I-11</span></td>
+<td>Reassignment recommended the previous mentor; &quot;Explain fit with AI&quot; failed</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td>D-15, D-16</td>
+</tr>
+<tr>
+<td><span class="id">I-12</span></td>
+<td>Insights showed &quot;+0%&quot; and lost a mentorship from the outcomes</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td></td>
+</tr>
+<tr>
+<td><span class="id">I-13</span></td>
+<td>Small text slips, such as &quot;Welcome back, Dr.&quot;</td>
+<td>Web app</td>
+<td>PR #169</td>
+<td></td>
+</tr>
+<tr>
+<td><span class="id">I-14</span></td>
+<td>Development database behind the migrations</td>
+<td>Web app</td>
+<td><code>flask db upgrade</code></td>
+<td></td>
+</tr>
+<tr>
+<td><span class="id">I-15</span></td>
+<td>WSL lost its connection to the Windows drive</td>
+<td>Developing</td>
+<td>Remount the drive</td>
+<td></td>
+</tr>
+</tbody></table>
+<p>Each &quot;before&quot; screenshot comes from running the code from before the fix beside the fixed version, on a copy of the development data with seeded sample accounts.</p>
+<p><strong>I-2.</strong> The case page was written against the planned contract before the case endpoints existed.</p>
+<div class="pair"><figure><img src="../../milestone-4/images/case-page-before.jpg" alt="Case page with an empty request and Invalid Date history"><figcaption>Before: an empty request and an "Invalid Date" history.</figcaption></figure><figure><img src="../../milestone-4/images/case-page-after.jpg" alt="Decided case page with the request, both sides and the decision"><figcaption>After: the request, both sides, the decision and the history.</figcaption></figure></div>
+
+<p><strong>I-11.</strong> After a mentor ended a mentorship, the same mentor was recommended first, and the AI fit notes were refused.</p>
+<div class="pair"><figure><img src="../../milestone-4/images/reassignment-before.jpg" alt="Assignment page recommending the previous mentor first, with an error"><figcaption>Before: the previous mentor first, and the AI request refused.</figcaption></figure><figure><img src="../../milestone-4/images/reassignment-after.jpg" alt="Assignment page recommending another mentor, with an AI note"><figcaption>After: another mentor, with the AI's note.</figcaption></figure></div>
+
+<h3>5.7 User feedback</h3>
+<p>The team showed the Sprint 2 work to a teaching assistant at the Milestone 4 review (F-18 to F-22), and asked a student and mentor users about the AI features (F-23 to F-25). The numbering continues from Milestone 3.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feedback</th>
+<th>Decision</th>
+<th>Milestone 5</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="id">F-18</span></td>
+<td>A concise presentation: about 2 minutes of overview, 7 to 8 of demo, the rest for questions</td>
+<td>Adopt</td>
+<td>Slides and a timed demo script (SCRUM-90)</td>
+</tr>
+<tr>
+<td><span class="id">F-19</span></td>
+<td>Practise within the time</td>
+<td>Adopt</td>
+<td>SCRUM-90, SCRUM-91</td>
+</tr>
+<tr>
+<td><span class="id">F-20</span></td>
+<td>A smooth demo of the important features</td>
+<td>Adopt: demo the deployed app</td>
+<td>SCRUM-86, SCRUM-87</td>
+</tr>
+<tr>
+<td><span class="id">F-21</span></td>
+<td>Improve the overall user interface</td>
+<td>Build</td>
+<td>SCRUM-188, the redesign, merged in PR #182</td>
+</tr>
+<tr>
+<td><span class="id">F-22</span></td>
+<td>How will it be deployed? The team said Cloudflare</td>
+<td>Deploy on Cloudflare</td>
+<td>SCRUM-171; finally hosted on Vercel, Render and Neon</td>
+</tr>
+<tr>
+<td><span class="id">F-23</span></td>
+<td>Instead of a chatbot, an AI mentor recommendation that anticipates likely challenges (the mentors agreed)</td>
+<td>Extend the fit notes if time allows; the ranking and IIC&#39;s choice stay</td>
+<td>SCRUM-189, built and merged in PR #179</td>
+</tr>
+<tr>
+<td><span class="id">F-24</span></td>
+<td>An AI summary of each session</td>
+<td>Not built: sessions never record what was said (<span class="id">US-11</span>)</td>
+<td>Out of scope</td>
+</tr>
+<tr>
+<td><span class="id">F-25</span></td>
+<td>AI-suggested next steps, optional by default</td>
+<td>Build if time allows; added only when chosen</td>
+<td>SCRUM-190, built and merged in PR #179</td>
+</tr>
+</tbody></table>
+<p>The lessons: Sprint 2 met its plan, so the TA&#39;s advice was about the final round. Users want AI that advises, not another chat window, which is the rule the features already follow. The session summarizer would break the client&#39;s confidentiality rule, so the team kept the rule.</p>
+<h3>5.8 How Sprint 2 shaped the final sprint</h3>
+<p>Sprint 2 finished the features, so the final sprint planned no new user story: test end to end, fix, deploy and deliver. Six known issues went into SCRUM-86, including a held session read as midnight UTC, feedback taking about 8 seconds while the wellbeing check ran, and no automated web-app tests or linting in CI. The feedback added SCRUM-188 to SCRUM-190, ordered after testing, deployment and the presentation. The final-sprint chapter reports the outcome.</p>
+<div class="page-break"></div>
+
+<h2>6. The final sprint (Milestone 5)</h2>
+<p>The final sprint ran from 7 to 20 December 2026. Its backlog came from the Milestone 4 review and feedback (F-18 to F-25, Chapter 5): test the whole journey as every role and fix what is found, deploy the prototype, improve the interface, write the README, and prepare the report, slides, video and ZIPs. The plan was re-made on 15 December, with five days left, and code was frozen on 18 December at 18:00 IST. The last code change was merged on 16 December, so the hosted app, the code ZIP and this report all describe the same version of main.</p>
+<h3>6.1 What was delivered</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What was done</th>
+<th>Pull request, merged</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SCRUM-86, known issues</td>
+<td>Four of the six known issues from Sprint 2 fixed (6.2)</td>
+<td>#175, 16 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-171, SCRUM-87</td>
+<td>Hosting chosen and the prototype deployed: web app on Vercel, API on Render, database on Neon, hourly checks on GitHub Actions (6.3)</td>
+<td>#176, 15 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-191</td>
+<td>The hosted demo&#39;s emails sent through Gmail from GitHub Actions (6.4)</td>
+<td>#178, 16 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-189, SCRUM-190</td>
+<td>The AI fit notes name the challenges a student is likely to meet; suggested next steps on the goal card (6.5)</td>
+<td>#179, 16 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-88</td>
+<td>The READMEs brought up to date: live addresses, demo logins, run instructions</td>
+<td>#180 and #181, 16 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-188</td>
+<td>A new look for every page and a public homepage (6.6)</td>
+<td>#182, 16 Dec</td>
+</tr>
+<tr>
+<td>SCRUM-89, SCRUM-90, SCRUM-92</td>
+<td>This report, the slides, the code ZIP and team-050-milestone-3-5.zip</td>
+<td>This milestone&#39;s documents</td>
+</tr>
+</tbody></table>
+<p>Two items planned as &quot;only if time allows&quot;, SCRUM-189 and SCRUM-190, were also built.</p>
+<h3>6.2 End-to-end testing and the defects found (SCRUM-86)</h3>
+<p><strong>The known issues from Sprint 2.</strong> The Milestone 4 plan listed six. Their state at the end of the sprint:</p>
+<table>
+<thead>
+<tr>
+<th>Known issue</th>
+<th>Effect</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A held session was sent as a date only and read as midnight UTC</td>
+<td>In India, a session logged as &quot;today&quot; before 05:30 was refused as being in the future</td>
+<td>Fixed: the web app sends the local date with its time zone, and shows it back as a local date (#175)</td>
+</tr>
+<tr>
+<td>The student&#39;s feedback request waited for the AI wellbeing check</td>
+<td>Sending feedback took about 8 seconds with the real model</td>
+<td>Fixed: the check runs in the background after the response (#175)</td>
+</tr>
+<tr>
+<td>The Inactive flag stayed until the next scheduled check, even after a session was logged</td>
+<td>IIC could see &quot;Inactive&quot; beside a session held the day before</td>
+<td>Fixed: logging a held session clears the Inactive and First session overdue flags at once (#175)</td>
+</tr>
+<tr>
+<td>A planned session whose date had passed stayed &quot;Planned&quot;</td>
+<td>Nobody was asked to mark it held or cancelled</td>
+<td>Fixed: a banner and Mark as held and Cancel buttons on past planned sessions (#175)</td>
+</tr>
+<tr>
+<td>Existing databases needed three new migrations</td>
+<td>Older databases would fail on the new columns</td>
+<td>Done: every deploy of the API runs flask db upgrade before it starts, so the hosted database has all 17 migrations. It was seeded on 15 Dec</td>
+</tr>
+<tr>
+<td>The web app has no automated tests, and ESLint and Prettier do not run in CI</td>
+<td>Frontend mistakes are caught by hand</td>
+<td>Partly open. ESLint, Prettier and a production build were run by hand on the final sprint&#39;s frontend changes (#175, #182). Automated frontend tests remain future work (Chapter 10)</td>
+</tr>
+</tbody></table>
+<p><strong>Testing the whole journey.</strong> The journey runs: IIC imports students, a student signs up and completes the profile, submits a problem, IIC assigns a recommended mentor, the mentor accepts, sessions and feedback follow, then change or end, and the insights. It was tested in three ways. The automated suite covers every step through the API (Chapter 9). Before the new look was merged, all 24 routes of the web app, for every role and the public pages, were opened in a browser against a freshly seeded API, with no console errors (#182). And the team tested the hosted app by hand: Shreya tested the IIC role on 16 December. Two defects came out of this testing:</p>
+<table>
+<thead>
+<tr>
+<th>Defect</th>
+<th>Found by</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The notification bell asked the API for notifications twice on every page load, which made pages feel slower on the free host</td>
+<td>Checking why data took long to appear, 16 Dec</td>
+<td>Fixed: one request on load and one per navigation (#182)</td>
+</tr>
+<tr>
+<td>A student removed from IIC&#39;s roster can still log in until their token expires (up to 8 hours), and a removed mentor likewise</td>
+<td>Shreya, as IIC, 16 Dec (issue #183)</td>
+<td>Open. <span class="id">US-15</span> asks that a removed student cannot sign up or submit a new problem, and both are enforced; refusing their login is a further rule that also decides what happens to an active mentorship. It came after the code freeze, so it is recorded as a limitation (Chapter 10)</td>
+</tr>
+</tbody></table>
+<p>The slow loading on the hosted app had a second cause that is not a defect: the API runs on Render&#39;s free plan, which sleeps after 15 minutes without requests. The first request after that waited 50 seconds on 19 Dec; once awake, the API answered in 0.3 to 0.5 seconds on 16 Dec. The README and the demo plan tell the presenter to open the site a minute early.</p>
+<p><strong>A final check of the hosted app.</strong> On 19 December, after the freeze, the four demo accounts were signed in to on the live web app in a scripted browser. Each reached its dashboard within 3 seconds of pressing Log in, and the student&#39;s mentorship, the mentor&#39;s availability, IIC&#39;s monitoring and the leadership insights pages loaded with no error. The screenshots in this chapter are from that run.</p>
+<div class="single"><img src="../images/app-iic-monitoring.png" alt="IIC's monitoring page on the hosted app, listing three active mentorships with filters for flags"><figcaption>Figure 6.1. IIC's monitoring page on the hosted app (<span class="id">US-17</span>, <span class="id">US-21</span>, <span class="id">US-24</span>), 19 Dec 2026.</figcaption></div>
+
+<h3>6.3 Hosting (SCRUM-171, SCRUM-87)</h3>
+<p>At the Milestone 4 review the team had told the TA the platform would be deployed on Cloudflare (F-22). On 15 December the options were compared again:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Why it was or was not chosen</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Web app on Cloudflare Pages, API and database elsewhere</td>
+<td>Possible, but no better than Vercel for a static Vite build</td>
+</tr>
+<tr>
+<td>Everything on Cloudflare: a Worker with a Cloudflare Container running the Flask app</td>
+<td>Needs the Workers Paid plan ($5 a month), Docker, and a product still in beta</td>
+</tr>
+<tr>
+<td>Port the API to Python Workers</td>
+<td>Would need a new database driver, email and AI calls: several days of rewriting</td>
+</tr>
+<tr>
+<td>Chosen: web app on Vercel, API on Render, PostgreSQL on Neon, scheduled checks on GitHub Actions</td>
+<td>Free plans; the Flask code runs unchanged under gunicorn; the database and the API are both in Singapore, so each query is a short trip</td>
+</tr>
+</tbody></table>
+<p>Render&#39;s free plan has no cron jobs, so GitHub Actions runs flask run-checks against the database every hour, at minute 17. GitHub starts scheduled workflows on a best-effort basis: between 16 and 19 December the 12 scheduled runs all succeeded, but they came every 3 to 11 hours rather than every hour. This does not affect the escalations, whose windows are 48 and 72 hours, and a reminder due 24 hours before a session can arrive a few hours late. docs/deployment.md has every step of the set-up.</p>
+<h3>6.4 Emails on the hosted app (SCRUM-191)</h3>
+<p>Render&#39;s free plan blocks the ports email servers use (25, 465 and 587), so the hosted API cannot send email itself. It saves each email in an outbox table in the database and asks GitHub to run the &quot;Send emails&quot; workflow, which sends it through Gmail. Sign-up verification, password reset and mentor activation links arrive within a few minutes. Locally, emails are written to the log, or caught by Mailpit in the WSL set-up.</p>
+<h3>6.5 The AI extensions (SCRUM-189, SCRUM-190)</h3>
+<p>Both come from the Milestone 4 feedback and keep the AI advisory:</p>
+<ul>
+<li><strong>Likely challenges (F-23).</strong> IIC&#39;s fit notes now begin with the challenges the student is likely to meet, judged from the problem&#39;s tags and guidance preference, and say which of them each recommended mentor covers. The ranking from <span class="id">US-04</span> does not change, and IIC still assigns.</li>
+<li><strong>Suggested next steps (F-25).</strong> The goal and next steps card (<span class="id">US-06</span>) has a &quot;Suggest next steps&quot; action that proposes up to 4 steps from the goal, the problem and the steps already on the list. Nothing is saved until the student or mentor adds a step. No session content is used, because none is recorded.</li>
+</ul>
+<p>The API gained one operation for this (83 in total), and 21 tests in tests/test_ai.py were added or extended, bringing the suite to 841 (#179).</p>
+<h3>6.6 A new look and a homepage (SCRUM-188)</h3>
+<p>The TA&#39;s Milestone 4 advice was to improve the interface&#39;s appearance and usability (F-21). Every page kept its behaviour and its API calls, and got a new design system: a palette of sky blue (#8db9f0), mist (#e9e8f8) and apricot (#f5b69e), with deeper tones of the same hues for text so that every text colour meets WCAG AA contrast; Lexend for headings and Atkinson Hyperlegible Next for reading; and 44-pixel touch targets. Motion is used only in answer to a user&#39;s action (a button that turns into a progress bar, a pulse to confirm, skeletons while data loads), and it stops for users who ask their system to reduce motion. Pages now load on demand, and the charts library loads only for leadership.</p>
+<p>A public homepage explains the service to a first-time visitor: how it works in three steps, a section for mentors and IIC, and the way in for students on IIC&#39;s roster. Its photos are public domain. The design is documented in frontend/DESIGN.md.</p>
+<div class="single"><img src="../images/app-home.png" alt="The public homepage: a headline, two buttons, and a photo framed by a student's problem and a mentor's next step"><figcaption>Figure 6.2. The public homepage of the hosted app, 19 Dec 2026.</figcaption></div>
+
+<h3>6.7 What the sprint changed in the plan</h3>
+<p>The Milestone 5 plan of 15 December had moved SCRUM-189 and SCRUM-190 to future work; both were built. It also proposed a frontend CI job, which was not added before the freeze. Everything else on the plan was done, except the demo video, which is recorded last on the final app (SCRUM-91), and the portal submission (SCRUM-93).</p>
+<div class="page-break"></div>
+
+<h2>7. Implementation</h2>
+<p>This chapter describes how the platform is built and run: the architecture, every tool and technology the team used with what it does for us and why it was chosen, and the instructions to run the application. The stack was chosen in Milestone 2 (docs/milestone-2/tech-stack.md) and did not change, apart from the hosting, which was decided in the final sprint (Chapter 6).</p>
+<h3>7.1 Architecture</h3>
+<p>The platform is one web app and one REST API with one database. The web app never talks to the database: every action is an API call, and the API checks the caller&#39;s role and ownership on every request.</p>
+<pre><code class="language-text"> Browser ──► React web app (Vite build, hosted on Vercel)
+                 │  HTTPS, JSON, a login token in the Authorization header
+                 ▼
+             Flask REST API under /api (gunicorn, hosted on Render, Singapore)
+                 │                         │                      │
+                 ▼                         ▼                      ▼
+             PostgreSQL (Neon,        OpenRouter (a free      Email outbox table
+             Singapore); SQLite       AI model), advisory     ──► &quot;Send emails&quot; workflow
+             in development           only, with rules           (GitHub Actions) ──► Gmail
+                 ▲
+                 │  hourly: flask run-checks (reminders, flags, escalations)
+             &quot;Scheduled checks&quot; workflow (GitHub Actions)
+</code></pre>
+<p>The API is one Flask application with one blueprint per component from the Milestone 2 design: auth, students (roster and profiles), mentors, problems, matching, mentorships, sessions, feedback, cases, monitoring, insights, notifications, settings, audit and ai, plus a small system blueprint for the health check. Each module keeps its models, schemas, services and routes together, and the routes stay thin: they validate the request, check the role, call a service and return its result. The web app has one page per screen of the Figma wireframes, grouped by role, and one file of API calls per area.</p>
+<h3>7.2 Tools and technologies</h3>
+<p><strong>Backend</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version</th>
+<th>What it does for us</th>
+<th>Why we chose it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Python</td>
+<td>3.12</td>
+<td>The language of the API and its tests</td>
+<td>The language the whole team knows from the IITM BS programme</td>
+</tr>
+<tr>
+<td>Flask</td>
+<td>3.1</td>
+<td>The web framework</td>
+<td>Small and explicit; every module is a blueprint, so team members could work on different modules without conflicts</td>
+</tr>
+<tr>
+<td>flask-smorest with marshmallow</td>
+<td>0.47, 4.4</td>
+<td>Validates every request and response against a schema, and generates the OpenAPI document from the code</td>
+<td>One definition serves validation, error messages and the API document, so the YAML cannot drift from the code</td>
+</tr>
+<tr>
+<td>SQLAlchemy with Flask-SQLAlchemy</td>
+<td>2.1, 3.1</td>
+<td>The ORM: models, queries and transactions</td>
+<td>Works the same on SQLite and PostgreSQL, so graders need no database server</td>
+</tr>
+<tr>
+<td>Flask-Migrate (Alembic)</td>
+<td>4.1</td>
+<td>17 versioned migrations create and update the schema</td>
+<td>Every database, local or hosted, is built the same way with flask db upgrade</td>
+</tr>
+<tr>
+<td>Flask-JWT-Extended</td>
+<td>4.7</td>
+<td>Login tokens that carry the user&#39;s roles; logout revokes a token</td>
+<td>Stateless tokens suit a separate web app and API</td>
+</tr>
+<tr>
+<td>Werkzeug and itsdangerous</td>
+<td>with Flask</td>
+<td>Password hashing, and signed, expiring links for email verification, mentor activation and password reset</td>
+<td>Ship with Flask; no extra service</td>
+</tr>
+<tr>
+<td>Flask-Mail</td>
+<td>0.10</td>
+<td>Sends email over SMTP</td>
+<td>Any provider works: Mailpit locally, Gmail on the hosted demo</td>
+</tr>
+<tr>
+<td>Flask-CORS</td>
+<td>6.0</td>
+<td>Allows the web app&#39;s address to call the API</td>
+<td>Needed because the hosted web app and API are on different domains</td>
+</tr>
+<tr>
+<td>python-dotenv</td>
+<td>1.2</td>
+<td>Reads settings from backend/.env</td>
+<td>Keeps secrets out of the code</td>
+</tr>
+<tr>
+<td>psycopg 3 and gunicorn</td>
+<td>3.3, 27.0</td>
+<td>The PostgreSQL driver and the production web server</td>
+<td>The standard pair for running Flask on a Python host</td>
+</tr>
+</tbody></table>
+<p><strong>Database</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+<th>Why we chose it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQLite</td>
+<td>The database in development and in every test (a fresh in-memory one per test)</td>
+<td>Nothing to install; tests are fast and isolated</td>
+</tr>
+<tr>
+<td>PostgreSQL on Neon (free plan, Singapore)</td>
+<td>The hosted demo&#39;s database</td>
+<td>Managed PostgreSQL with a free plan, in the same region as the API</td>
+</tr>
+</tbody></table>
+<p><strong>Frontend</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version</th>
+<th>What it does for us</th>
+<th>Why we chose it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>React</td>
+<td>19</td>
+<td>The web app&#39;s pages and components</td>
+<td>Agreed by the team in Milestone 2; the most familiar UI library</td>
+</tr>
+<tr>
+<td>Vite</td>
+<td>8</td>
+<td>Development server and production build</td>
+<td>Fast reloads; passes /api to the local API, so no CORS set-up locally</td>
+</tr>
+<tr>
+<td>React Router</td>
+<td>7</td>
+<td>Routes and role-based pages</td>
+<td>Each role&#39;s pages are protected and reached from its own navigation</td>
+</tr>
+<tr>
+<td>React-Bootstrap, Bootstrap 5 and Bootstrap Icons</td>
+<td>2.10, 5.3, 1.13</td>
+<td>Forms, tables, dialogs, alerts and icons</td>
+<td>Accessible components out of the box; one token file restyles all of them</td>
+</tr>
+<tr>
+<td>React Hook Form</td>
+<td>7</td>
+<td>Form state and field-level validation messages</td>
+<td>Instant feedback in the browser, while the API still checks everything</td>
+</tr>
+<tr>
+<td>Recharts</td>
+<td>3</td>
+<td>The charts on the leadership insights page (<span class="id">US-19</span>)</td>
+<td>Simple React charts; loaded only for leadership</td>
+</tr>
+<tr>
+<td>Lexend and Atkinson Hyperlegible Next (Fontsource)</td>
+<td>5.3</td>
+<td>Typefaces for headings and reading</td>
+<td>Designed for legibility; bundled from npm, so no request goes to Google</td>
+</tr>
+</tbody></table>
+<p><strong>AI</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+<th>Why we chose it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>OpenRouter, with a free model</td>
+<td>The problem coach, mentor fit notes, likely challenges, suggested next steps, feedback summary and wellbeing check (<span class="id">US-22</span> to <span class="id">US-24</span>)</td>
+<td>Free, and reachable with a plain HTTPS call (Python&#39;s urllib), so no SDK is needed. Emails, roll numbers and phone numbers are removed before sending. Every feature except the summary falls back to rules when the model is slow or unavailable</td>
+</tr>
+<tr>
+<td>A fake AI provider</td>
+<td>Stands in for the model in every test</td>
+<td>Tests never call the network and always give the same result</td>
+</tr>
+</tbody></table>
+<p><strong>Testing and code quality</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>pytest 9.2 and pytest-cov 7.1</td>
+<td>841 automated tests with line coverage (Chapter 9)</td>
+</tr>
+<tr>
+<td>The Flask test client</td>
+<td>Calls every endpoint as each role, including the 401, 403 and 422 cases</td>
+</tr>
+<tr>
+<td>openapi-spec-validator</td>
+<td>A test checks that backend/openapi.yaml is valid OpenAPI and matches the code</td>
+</tr>
+<tr>
+<td>A pytest recording plugin (docs/milestone-3/tools and docs/milestone-4/tools)</td>
+<td>Records each request and the API&#39;s real response while the tests run, to write the API test-case documents</td>
+</tr>
+<tr>
+<td>Ruff</td>
+<td>Lints and formats the Python code; CI fails on any error</td>
+</tr>
+<tr>
+<td>ESLint and Prettier</td>
+<td>Lint and format the web app&#39;s code</td>
+</tr>
+</tbody></table>
+<p><strong>Collaboration, review and tracking</strong> (details and screenshots in Chapter 8)</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Git and GitHub</td>
+<td>Version control; every change reaches main through a pull request</td>
+</tr>
+<tr>
+<td>GitHub branch ruleset on main</td>
+<td>Requires a pull request with one approval and the passing CI check; no force-push or deletion. The repository admin can bypass the approval, which Chapter 8 explains</td>
+</tr>
+<tr>
+<td>GitHub Actions</td>
+<td>CI on every pull request and push to main (&quot;Backend Tests &amp; Linting&quot;: Ruff, then pytest, keeping the output and coverage as artifacts); the hourly scheduled checks; the email workflow</td>
+</tr>
+<tr>
+<td>GitHub Copilot and CodeRabbit (tried, did not review)</td>
+<td>Both were set up to review pull requests automatically, but neither posted a review: CodeRabbit skips repositories with fewer than 10 stars, and no Copilot review was ever recorded. Chapter 8 says what the reviews actually were</td>
+</tr>
+<tr>
+<td>Jira (Scrum board, timeline, sprints)</td>
+<td>Project tracking for Milestones 1 to 3 and the start of Sprint 2, until the Jira site was suspended on 1 December 2026</td>
+</tr>
+<tr>
+<td>GitHub Projects</td>
+<td>The project board since 3 December 2026: every item with its status, sprint, type and epic</td>
+</tr>
+<tr>
+<td>GitHub Discussions and Issues</td>
+<td>A thread per story for progress and questions; the Jira archive; one issue per defect, closed by the pull request that fixes it</td>
+</tr>
+<tr>
+<td>Google Meet</td>
+<td>Client meetings, user interviews, scrum meetings and feedback sessions</td>
+</tr>
+</tbody></table>
+<p><strong>Design and documentation</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Figma</td>
+<td>The 25 wireframe screens and the clickable prototype (Milestone 2)</td>
+</tr>
+<tr>
+<td>DBML</td>
+<td>The ER diagram&#39;s source (er-dbml.txt in the Milestone 1 and 2 ZIP)</td>
+</tr>
+<tr>
+<td>OpenAPI 3.0.3 and Swagger UI</td>
+<td>The API document (83 operations, each naming its user stories) and an interactive page to try the API, at /api/docs/swagger</td>
+</tr>
+<tr>
+<td>Markdown, marked and headless Chrome</td>
+<td>Every report is written in Markdown in docs/ and printed to PDF by docs/build-pdf.mjs</td>
+</tr>
+<tr>
+<td>Canva</td>
+<td>The presentation slides</td>
+</tr>
+</tbody></table>
+<p><strong>Development environment</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does for us</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Visual Studio Code</td>
+<td>The editor, with shared project settings</td>
+</tr>
+<tr>
+<td>WSL 2 with scripts/wsl</td>
+<td>Runs the project on Linux on Windows, as CI does; setup.sh installs everything, start.sh starts the API, the web app, Mailpit and an hourly checks timer</td>
+</tr>
+<tr>
+<td>Mailpit</td>
+<td>Catches the emails the API sends in development, so links can be clicked without a real mailbox</td>
+</tr>
+<tr>
+<td>Claude Code (an AI coding assistant)</td>
+<td>Helped write code, tests and documents; commits it helped with carry a Co-Authored-By line. Its changes went through the same pull requests, CI and review as everyone else&#39;s</td>
+</tr>
+</tbody></table>
+<p><strong>Hosting</strong> (Chapter 6 explains the choice)</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Plan</th>
+<th>What runs there</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Vercel</td>
+<td>Hobby (free)</td>
+<td>The web app, built from main</td>
+</tr>
+<tr>
+<td>Render</td>
+<td>Free web service, Singapore</td>
+<td>The API under gunicorn; each deploy runs the migrations first, and deploys only after CI passes</td>
+</tr>
+<tr>
+<td>Neon</td>
+<td>Free</td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td>GitHub Actions</td>
+<td>Free for public repositories</td>
+<td>The scheduled checks and the email sender</td>
+</tr>
+<tr>
+<td>Gmail</td>
+<td>An account with an app password, stored as a GitHub secret</td>
+<td>Sends the hosted demo&#39;s emails</td>
+</tr>
+</tbody></table>
+<h3>7.3 Instructions to run the application</h3>
+<p><strong>Use the hosted app.</strong> Open <a href="https://se-sep-2026-team-050.vercel.app">https://se-sep-2026-team-050.vercel.app</a> and log in with a demo account from Chapter 1 (password Password123!), or press its shortcut on the login page. The first request after 15 idle minutes takes up to a minute while the API wakes.</p>
+<p><strong>Run it locally.</strong> You need Python 3.12 or later, Node.js 20.19 or later with npm, and Git. Nothing else: locally the database is a SQLite file and emails are written to the API&#39;s log.</p>
+<ol>
+<li>Get the code: unzip the code ZIP, or clone <a href="https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050">https://github.com/AbhijeetKumar1505/SE-SEP2026-Team-050</a>.</li>
+<li>Start the API. From backend/, in a terminal:</li>
+</ol>
+<pre><code class="language-bash">python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+flask db upgrade                   # creates instance/mentoring.db from the 17 migrations
+flask seed-data                    # demo users, mentors, roster, problems and mentorships; safe to repeat
+flask run                          # http://127.0.0.1:5000, Swagger UI at /api/docs/swagger
+</code></pre>
+<ol start="3">
+<li>Start the web app. From frontend/, in a second terminal:</li>
+</ol>
+<pre><code class="language-bash">npm install
+npm run dev                        # http://localhost:5173; /api is passed on to port 5000
+</code></pre>
+<ol start="4">
+<li>Open <a href="http://localhost:5173">http://localhost:5173</a> and log in with any demo account from Chapter 1. They have the same emails and password as on the hosted app. To make your own verified login: flask create-user EMAIL --role ROLE (it asks for the password), where ROLE is one of the four roles; repeat --role to give more than one.</li>
+</ol>
+<p><strong>Settings.</strong> Local development needs none: every setting has a working default. To change one, copy backend/.env.example to backend/.env; the file explains each variable. The main ones are DATABASE_URL (SQLite unless set), SECRET_KEY (production refuses to start without its own), CORS_ORIGINS and FRONTEND_URL, the MAIL_ settings, and OPENROUTER_API_KEY and OPENROUTER_MODEL (without them every AI feature answers from its rules; the feedback summary then says it is unavailable). The web app needs frontend/.env only to call an API at another address, through VITE_API_URL.</p>
+<p><strong>Show the reminders and escalations without waiting days.</strong> The checks take a time to act as &quot;now&quot;:</p>
+<pre><code class="language-bash">flask run-checks                         # as of now: sends due reminders, raises due flags
+flask run-checks --now &quot;2026-12-23 09:00&quot;   # as if it were that time, e.g. to show a 72-hour escalation
+</code></pre>
+<p><strong>Run the tests and checks.</strong></p>
+<pre><code class="language-bash">cd backend &amp;&amp; pytest                     # 841 tests; add --cov=app for coverage
+cd backend &amp;&amp; ruff check .               # lint
+cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
+</code></pre>
+<p><strong>Optional on Windows: WSL.</strong> From the repository folder inside WSL, bash scripts/wsl/setup.sh installs everything once (a Python virtual environment, the frontend packages, Mailpit and a backend/.env that sends email to Mailpit, then upgrades and seeds the database). bash scripts/wsl/start.sh starts the API, the web app, Mailpit (<a href="http://localhost:8025">http://localhost:8025</a>, to read the emails and click their links) and an hourly checks timer; bash scripts/wsl/stop.sh stops them.</p>
+<p><strong>Common problems</strong></p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>An error such as &quot;no such table&quot; after updating the code</td>
+<td>Run flask db upgrade again: a newer migration has not been applied</td>
+</tr>
+<tr>
+<td>npm install fails or Vite will not start</td>
+<td>Check node -v: versions older than 20.19 are not supported</td>
+</tr>
+<tr>
+<td>Port 5173 is in use</td>
+<td>Vite picks the next free port and prints it; open that address instead</td>
+</tr>
+<tr>
+<td>Port 5000 is in use</td>
+<td>Stop the other program. The web app&#39;s development server sends /api to port 5000 (frontend/vite.config.js)</td>
+</tr>
+<tr>
+<td>A page sends you to another dashboard</td>
+<td>The page belongs to another role: use the role menu in the header, or log in as that role</td>
+</tr>
+<tr>
+<td>Sign-up says the student is not registered</td>
+<td>Sign-up only works for roll numbers on IIC&#39;s roster: log in as IIC and add the student under Registered students first</td>
+</tr>
+<tr>
+<td>A sign-up or reset link never arrives locally</td>
+<td>Locally, emails are printed in the API&#39;s terminal; copy the link from there (or use Mailpit in WSL)</td>
+</tr>
+<tr>
+<td>The hosted app takes a minute on the first click</td>
+<td>The free API host was asleep; it answers normally once awake</td>
+</tr>
+</tbody></table>
+<p>The root README.md, backend/README.md and frontend/README.md have the same instructions with more detail, and docs/deployment.md explains how to set up the hosted version from scratch.</p>
+<div class="page-break"></div>
+
+<h2>8. Code review, issue reporting and tracking</h2>
+<p>This chapter shows how work was planned, tracked, reviewed and merged through the project, with the numbers taken from GitHub on 19 December 2026 and screenshots of each tool.</p>
+<h3>8.1 How a piece of work moves</h3>
+<ol>
+<li><strong>Plan.</strong> Each story or task is an item on the board, with an owner, a sprint and a status. Stories are split into backend, frontend and test sub-tasks, each with its own owner.</li>
+<li><strong>Discuss.</strong> From Sprint 2, each story and task has a thread in GitHub Discussions with its owners, sub-tasks, acceptance criteria and progress, and the team posts questions and status there (&quot;SCRUM-128 In Review: #70&quot;).</li>
+<li><strong>Branch.</strong> Work happens on a branch updated from main: a feature branch named after its key, such as feature/scrum-188-redesign or feature/scrum-191-email-outbox, or a member&#39;s own branch, such as priyanshu. Commit messages and pull request titles carry the SCRUM key.</li>
+<li><strong>Pull request.</strong> The pull request says &quot;Closes #N&quot; for the board item it finishes, and describes what changed and how it was checked.</li>
+<li><strong>Checks.</strong> GitHub Actions runs the &quot;Backend Tests &amp; Linting&quot; job: Ruff, then the full pytest suite. A pull request cannot be merged while it fails.</li>
+<li><strong>Review and merge.</strong> The code reviewer reads the change and merges it. Merging closes the issue, and the board item moves to Done.</li>
+<li><strong>Defects.</strong> A problem found during development or testing becomes a GitHub issue with its steps, cause and fix, linked to the pull request that fixes it.</li>
+</ol>
+<h3>8.2 Protected main branch</h3>
+<p>Since 16 November 2026 (issue #17), a ruleset protects main:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Changes only through a pull request</td>
+<td>Required, with one approving review</td>
+</tr>
+<tr>
+<td>Required status check</td>
+<td>&quot;Backend Tests &amp; Linting&quot; must pass</td>
+</tr>
+<tr>
+<td>Force-push and deletion of main</td>
+<td>Blocked</td>
+</tr>
+<tr>
+<td>Bypass</td>
+<td>The repository admin, through a pull request only</td>
+</tr>
+</tbody></table>
+<h3>8.3 Code review: what actually happened</h3>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pull requests</td>
+<td>53, all merged, from 15 Nov to 16 Dec 2026</td>
+</tr>
+<tr>
+<td>Opened from team members&#39; own accounts</td>
+<td>7 (#2, #3, #36, #84, #85, #160, #175)</td>
+</tr>
+<tr>
+<td>Opened from the code reviewer&#39;s account</td>
+<td>46</td>
+</tr>
+<tr>
+<td>Pull requests with a recorded GitHub review</td>
+<td>7: 4 approvals and 3 reviews with comments, all by the code reviewer</td>
+</tr>
+<tr>
+<td>Pull requests that passed CI before merging</td>
+<td>All 53: the check is required</td>
+</tr>
+<tr>
+<td>CI workflow runs in total (CI, scheduled checks, emails)</td>
+<td>143</td>
+</tr>
+</tbody></table>
+<p>The numbers show an honest limitation. GitHub does not let an account approve its own pull request, and most pull requests came from the code reviewer&#39;s account, so they were merged through the admin bypass once CI passed, without a recorded second review. Of the seven pull requests from teammates&#39; accounts, four have a recorded approval. Two automated reviewers were set up and did not help: CodeRabbit posted a note on 52 pull requests that it does not review repositories with fewer than 10 stars, and the Copilot review in the ruleset never produced a review. What did hold on every change was the required CI check, which ran Ruff and the whole test suite. In a team with more time, the fix is simple: each pull request gets a recorded approval from a second member.</p>
+<div class="single"><img src="../images/pull-requests.png" alt="GitHub list of merged pull requests, each with its SCRUM key, author, required review and passed checks"><figcaption>Figure 8.1. Merged pull requests: each title carries its SCRUM key, and every one passed the required checks.</figcaption></div>
+
+<div class="single"><img src="../images/pr-160-review.png" alt="Pull request 160 by a team member, approved by the code reviewer and merged after its checks passed"><figcaption>Figure 8.2. Pull request #160 (tests for the AI features, by Priyanshu): the author's own checks, CodeRabbit's note that it does not review this repository, the code reviewer's approval, and the merge with 2 checks passed.</figcaption></div>
+
+<h3>8.4 Continuous integration</h3>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>When it runs</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CI (&quot;Backend Tests &amp; Linting&quot;)</td>
+<td>Every pull request and every push to main</td>
+<td>Installs the backend, runs Ruff, runs pytest with coverage, and keeps the output and coverage report as artifacts. Render deploys main only after it passes</td>
+</tr>
+<tr>
+<td>Scheduled checks</td>
+<td>Every hour (GitHub starts it every 3 to 11 hours in practice)</td>
+<td>Runs flask run-checks on the hosted database: reminders, Inactive and overdue flags, escalations</td>
+</tr>
+<tr>
+<td>Send emails</td>
+<td>When the API queues an email</td>
+<td>Sends the hosted demo&#39;s queued emails through Gmail</td>
+</tr>
+</tbody></table>
+<div class="single"><img src="../images/actions.png" alt="GitHub Actions page listing 143 workflow runs, all succeeded"><figcaption>Figure 8.3. GitHub Actions: 143 workflow runs; the latest are the scheduled checks on the hosted database.</figcaption></div>
+
+<h3>8.5 Issue reporting</h3>
+<p>Development problems are GitHub issues, each with what happened, the cause, the fix and the pull request. The repository has 93 issues: 77 are board items (stories, sub-tasks, tasks and deliverables) and 16 are defects. In Sprint 2 the problems found by testing the web app were also written up in docs/milestone-4/05-issue-log.md with before and after screenshots (Chapter 5).</p>
+<table>
+<thead>
+<tr>
+<th>Defect issues</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sprint 1: #7 to #23 (15 issues), all closed</td>
+<td>CI passed when tests failed (#15); main was not protected (#17); a page refresh logged the user out (#19)</td>
+</tr>
+<tr>
+<td>Final sprint: #183, open</td>
+<td>A removed student can still log in (Chapter 6 and Chapter 10)</td>
+</tr>
+</tbody></table>
+<h3>8.6 Tracking: Jira, then GitHub Projects</h3>
+<p><strong>Jira, Milestones 1 to 4.</strong> The team planned in Jira from Milestone 1: a Scrum board, a timeline of the epics against the sprints, and the SCRUM keys still used today. The Jira site was suspended on 1 December 2026, when its subscription ended. Everything in it, with its status and comments, was copied into GitHub Discussions #69 to #79 (one per epic), and the board moved to GitHub Projects on 3 December, keeping the same keys.</p>
+<div class="single"><img src="../../milestone-2/images/jira-board.jpg" alt="Jira Scrum board with To Do, In Progress, In Review and Done columns"><figcaption>Figure 8.4. The Jira Scrum board during Milestone 2.</figcaption></div>
+
+<div class="single"><img src="../../milestone-2/images/jira-timeline.jpg" alt="Jira timeline showing the epics against the five milestones"><figcaption>Figure 8.5. The Jira timeline: the epics against the milestones.</figcaption></div>
+
+<div class="single"><img src="../images/jira-archive.png" alt="GitHub Discussion 79, the Jira archive, listing tasks with owner and status"><figcaption>Figure 8.6. The Jira archive in GitHub Discussions (#79), copied on 1 Dec 2026.</figcaption></div>
+
+<p><strong>GitHub Projects, since 3 December 2026.</strong> The public board has four views: the current sprint as a board (To Do, In Progress, In Review, Done), the items assigned to me, the backlog and all items. Each item has an assignee, a status, a sprint, a work type (story, sub-task, task, deliverable or bug) and an epic.</p>
+<table>
+<thead>
+<tr>
+<th>Board on 19 Dec 2026</th>
+<th>Items</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All items</td>
+<td>178</td>
+</tr>
+<tr>
+<td>Done</td>
+<td>171</td>
+</tr>
+<tr>
+<td>In Review: SCRUM-86, 89, 90 and 92</td>
+<td>4</td>
+</tr>
+<tr>
+<td>To Do: SCRUM-91 (demo video), SCRUM-93 (portal submission) and the bug #183</td>
+<td>3</td>
+</tr>
+<tr>
+<td>By sprint</td>
+<td>Sprint 1: 52; Sprint 2: 66; final sprint: 14; no sprint set: 46</td>
+</tr>
+</tbody></table>
+<div class="single"><img src="../images/board.png" alt="The GitHub Projects board for the final sprint, with columns To Do, In Progress, In Review and Done"><figcaption>Figure 8.7. The project board's current sprint on 19 Dec 2026.</figcaption></div>
+
+<div class="single"><img src="../images/board-all-items.png" alt="The All items table view of the project board, with title, assignee, status, sprint and work type"><figcaption>Figure 8.8. All items: every story and sub-task with its assignee, status, sprint and work type.</figcaption></div>
+
+<h3>8.7 What the team learned</h3>
+<ul>
+<li><strong>A required check is worth more than a rule nobody can follow.</strong> The CI check stopped every failing change. The approval rule could not work with one reviewer opening most pull requests.</li>
+<li><strong>Write the defect down when it happens.</strong> Issues written afterwards from their pull requests (#15 to #23) took longer and lost detail.</li>
+<li><strong>Keep the tracker where the code is.</strong> Moving from Jira to GitHub Projects put the board, the issues, the pull requests and the discussions in one place, linked by the same keys.</li>
+</ul>
+<div class="page-break"></div>
+
+<h2>9. Testing</h2>
+<p>The backend is tested by an automated pytest suite that runs on every pull request; the web app and the hosted deployment were tested by hand and with a scripted browser. This chapter gives the final results. The complete output of the final run, one line per test with the coverage of every file, is in docs/milestone-5/build/pytest-output.txt.</p>
+<h3>9.1 Final result</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tests</td>
+<td><strong>841</strong></td>
+</tr>
+<tr>
+<td>Passed</td>
+<td><strong>841</strong></td>
+</tr>
+<tr>
+<td>Failed, errors, skipped</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>8 min 3 s</td>
+</tr>
+<tr>
+<td>Line coverage of backend/app</td>
+<td><strong>99%</strong> (4,804 statements, 60 not run)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>19 Dec 2026, on main at commit f24dc25, the code that is submitted and hosted</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">platform: Linux (WSL 2), Python 3.12.16, pytest 9.2.0, pytest-cov 7.1.0
+database: SQLite in memory, a fresh one for each test (FLASK_CONFIG=testing)
+AI:       a fake provider; no test calls the network or sends email
+command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --cov-report=term-missing
+</code></pre>
+<p>The same suite runs in GitHub Actions on every pull request and every push to main, and a pull request cannot be merged unless it passes (Chapter 8).</p>
+<h3>9.2 How the suite grew</h3>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Tests</th>
+<th>Coverage</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Milestone 3, 24 Nov 2026</td>
+<td>373</td>
+<td>98%</td>
+<td>docs/milestone-3/04-pytest-report.md</td>
+</tr>
+<tr>
+<td>Milestone 4, 8 Dec 2026</td>
+<td>793</td>
+<td>99%</td>
+<td>docs/milestone-4/04-pytest-report.md</td>
+</tr>
+<tr>
+<td>Known-issue fixes, #175</td>
+<td>797</td>
+<td></td>
+<td>The pull request&#39;s checks</td>
+</tr>
+<tr>
+<td>AI extensions, #179, 16 Dec 2026</td>
+<td>841</td>
+<td></td>
+<td>The pull request&#39;s checks</td>
+</tr>
+<tr>
+<td>Final run, 19 Dec 2026</td>
+<td>841</td>
+<td>99%</td>
+<td>This chapter</td>
+</tr>
+</tbody></table>
+<p>The Milestone 3 and 4 reports also hold the API test cases in the course&#39;s format (the API, the inputs, the expected and actual output, and the result): 305 cases in Sprint 1 and 395 in Sprint 2, all successful. They were produced by recording the real requests and responses while the suite ran, so the actual outputs are the API&#39;s own. Chapters 4 and 5 summarise them, including every case where the actual output first differed from the expected one, and the fix.</p>
+<h3>9.3 What the tests cover</h3>
+<table>
+<thead>
+<tr>
+<th>Kind of test</th>
+<th>What it checks</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API tests, per role</td>
+<td>Every endpoint as the right role and as the wrong ones: 401 without a login, 403 for another role or someone else&#39;s record, 422 for invalid input, 404 and 409 where they apply</td>
+<td>test_mentors (54), test_sessions (50), test_problems (33)</td>
+</tr>
+<tr>
+<td>Business rules</td>
+<td>Matching order, capacity, status changes, escalation timing at 48 and 72 hours, checkpoints, the wellbeing rules</td>
+<td>test_recommendations, test_escalations, test_settings_timing, test_feedback_checkpoints</td>
+</tr>
+<tr>
+<td>Workflows across roles</td>
+<td>A problem from submission to an accepted mentor, who sees what at each step, and what the student is told</td>
+<td>test_student_journey, test_case_decisions</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Only IIC sees feedback; no session content is stored; nothing that identifies a student is sent to the AI model; a private note never leaks</td>
+<td>test_ai (70), test_feedback_review, test_sessions</td>
+</tr>
+<tr>
+<td>AI fallbacks</td>
+<td>The model answering, rate-limited (429), timing out, unreachable, not configured, or replying with something unusable, and the rule-based answer that takes over</td>
+<td>test_ai</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Emails queued in the outbox and sent once, with retries and expiry</td>
+<td>test_email_outbox</td>
+</tr>
+<tr>
+<td>Schema and documents</td>
+<td>The 17 migrations build exactly the tables the models describe; backend/openapi.yaml is valid, up to date, and every endpoint names its user stories</td>
+<td>test_migrations, test_openapi</td>
+</tr>
+</tbody></table>
+<p><strong>Results by test file (841 tests, all passed).</strong> test_ai 70; test_app 16; test_audit 21; test_auth 36; test_capacity_requests 11; test_case_decisions 28; test_cases 30; test_checks 23; test_email_outbox 20; test_escalations 24; test_feedback 36; test_feedback_checkpoints 24; test_feedback_review 32; test_fixtures 4; test_insights 14; test_mentor_pool 33; test_mentors 54; test_mentorships 38; test_migrations 1; test_models 5; test_monitoring 15; test_notifications 21; test_openapi 17; test_password_reset 14; test_problem_queue 26; test_problems 33; test_recommendations 24; test_roster 29; test_seed 2; test_sessions 50; test_settings 11; test_settings_timing 28; test_signup 25; test_student_journey 12; test_students 14.</p>
+<p><strong>Coverage.</strong> Every module is at 89% or more, and most are at 100%. Of the 60 lines not run, most are the debugging text of model classes (their <strong>repr</strong> methods); the rest are six lines in mentorships/services.py and a few defensive lines elsewhere.</p>
+<h3>9.4 Testing beyond the automated suite</h3>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>What was done</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Every page in a browser (#182, 16 Dec)</td>
+<td>All 24 routes of the web app, for every role and the public pages, opened against a freshly seeded local API</td>
+<td>Every page rendered its title, with no console errors</td>
+</tr>
+<tr>
+<td>Frontend checks (#175, #182)</td>
+<td>ESLint, Prettier and a production build</td>
+<td>All passed</td>
+</tr>
+<tr>
+<td>Manual testing on the hosted app (16 Dec)</td>
+<td>The IIC role tested by Shreya</td>
+<td>One defect, #183 (Chapter 6)</td>
+</tr>
+<tr>
+<td>Final check of the hosted app (19 Dec)</td>
+<td>The four demo accounts signed in to the live web app in a scripted browser, and their main pages opened</td>
+<td>All four reached their dashboards within 3 seconds once the API was awake; no errors</td>
+</tr>
+<tr>
+<td>User feedback sessions</td>
+<td>The TA, students and mentors used the platform at the Milestone 3 and 4 reviews</td>
+<td>Findings F-01 to F-25 and the changes they led to (Chapters 4 and 5)</td>
+</tr>
+</tbody></table>
+<p>The web app has no automated tests. This is the main gap in the testing, and Chapter 10 lists it first.</p>
+<div class="page-break"></div>
+
+<h2>10. Limitations and future work</h2>
+<p>The platform does what the 24 user stories ask, and it runs. This chapter lists, as plainly as the rest of the report, what is missing or weaker than it should be, and what the team would do next.</p>
+<h3>10.1 Known limitations</h3>
+<table>
+<thead>
+<tr>
+<th>Limitation</th>
+<th>Effect</th>
+<th>What would fix it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The web app has no automated tests, and ESLint, Prettier and the production build do not run in CI</td>
+<td>Frontend mistakes are caught only by hand: the browser checks of every page, and the people testing</td>
+<td>Component tests (for example Vitest with React Testing Library), a few end-to-end browser tests of each role&#39;s main journey, and a frontend CI job that runs them with ESLint and the build</td>
+</tr>
+<tr>
+<td>A student removed from IIC&#39;s roster, or a mentor removed after a misconduct case, can still log in until their token expires, up to 8 hours (issue #183)</td>
+<td><span class="id">US-15</span> is met (a removed student cannot sign up or submit a new problem), but a removed person can still see their own records</td>
+<td>Refuse the login, and the token on its next use, for a removed student or mentor. First the team must decide what happens to an active mentorship when either side is removed</td>
+</tr>
+<tr>
+<td><span class="id">US-11</span>&#39;s optional private note is not built. The session table has the column, and a test checks that a note would never be shown to anyone else, but no page or endpoint lets a user write one</td>
+<td>One acceptance criterion of <span class="id">US-11</span> is not met; the rest of the story is</td>
+<td>An optional field on the session form, saved and shown only to its author</td>
+</tr>
+<tr>
+<td>Formal code review was thin</td>
+<td>53 pull requests, but recorded approvals on only 4; most were merged through the admin bypass after CI passed (Chapter 8)</td>
+<td>Every pull request approved by a second member before it merges, with the admin bypass kept for emergencies</td>
+</tr>
+<tr>
+<td>Free hosting</td>
+<td>The API sleeps after 15 idle minutes and takes up to a minute to wake; scheduled checks run every 3 to 11 hours, not hourly; emails take a few minutes</td>
+<td>A host that does not sleep and runs its own cron job, and a transactional email service with the programme&#39;s own domain</td>
+</tr>
+<tr>
+<td>The free AI model</td>
+<td>It can be slow or rate-limited, and its answers vary. The coach, fit notes and next steps then fall back to rules; the feedback summary has no rule-based version and simply does not appear</td>
+<td>A paid model with a service level, and a rule-based summary of the feedback counts and session dates</td>
+</tr>
+<tr>
+<td>Demo data with a public password</td>
+<td>The hosted app must never hold real student data</td>
+<td>Reseed before the showcase; in a real deployment, IIC accounts created by an administrator and no demo logins</td>
+</tr>
+<tr>
+<td>The research sample</td>
+<td>Five students and one alumnus, recruited through the team&#39;s own network; programme leadership was never interviewed, so <span class="id">US-19</span> is only partially validated</td>
+<td>More interviews, including leadership, before a real roll-out</td>
+</tr>
+</tbody></table>
+<h3>10.2 Decided against, on purpose</h3>
+<table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Why it was not built</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A session summariser (F-24, Milestone 4 feedback)</td>
+<td>The client asked that conversations stay confidential and that the platform store no record of what was said (<span class="id">US-11</span>). A summary needs that content. IIC&#39;s AI summary of the feedback comments and session dates (<span class="id">US-24</span>) is the closest safe alternative</td>
+</tr>
+<tr>
+<td>Students choosing their own mentor, or an automatic match</td>
+<td>The client requires IIC to approve every match (&quot;automatic won&#39;t work&quot;). The AI fit notes explain the ranking but never change it</td>
+</tr>
+<tr>
+<td>Mentor ratings</td>
+<td>The client ruled out a rating system; feedback is a progress status and a comment instead</td>
+</tr>
+</tbody></table>
+<h3>10.3 Future work</h3>
+<ol>
+<li><strong>Frontend testing and CI</strong>, as in the first row above, because it is the largest gap.</li>
+<li><strong>Close issue #183</strong> once the team has agreed what removal means for an active mentorship.</li>
+<li><strong>The private session note</strong> for <span class="id">US-11</span>.</li>
+<li><strong>A second reviewer on every pull request.</strong></li>
+<li><strong>Production hosting</strong> for a real roll-out: an always-on API, its own scheduled job, a proper email domain, and backups of the database.</li>
+<li><strong>Further AI help, still advisory:</strong> suggestions for IIC on which expertise to recruit next, from the demand that the insights report already records (<span class="id">US-19</span>).</li>
+<li><strong>A pilot with IIC:</strong> one mentoring cycle with real students and mentors, measured with the insights report, to check whether mentorships last longer and help more than the WhatsApp groups they replace.</li>
+</ol>
+<div class="page-break"></div>
+</body></html>
