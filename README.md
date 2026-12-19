@@ -67,7 +67,7 @@ Milestones 1 to 4 are submitted. Milestone 5, the final report and the working p
 | 2 | Scheduling and design (submitted with `team-050-milestone-1-2.zip`) | 07 Nov 2026 | Submitted | [docs/milestone-2](docs/milestone-2/README.md) |
 | 3 | Sprint 1: API endpoints, test cases, user testing | 25 Nov 2026 (extended from 22 Nov) | Submitted | [docs/milestone-3](docs/milestone-3/README.md) |
 | 4 | Sprint 2: API endpoints, test cases, user testing | 08 Dec 2026 (extended from 06 Dec) | Submitted | [docs/milestone-4](docs/milestone-4/README.md) |
-| 5 | Final report and working prototype (submitted with `team-050-milestone-3-5.zip`) | 20 Dec 2026 | In progress | |
+| 5 | Final report and working prototype (submitted with `team-050-milestone-3-5.zip`) | 20 Dec 2026 | In progress | [docs/milestone-5](docs/milestone-5/README.md) |
 
 ## Quick start
 
@@ -171,7 +171,7 @@ Backlog, sprints and tasks are tracked on the team's [GitHub project board](http
   - the **Backend Tests & Linting** check passes;
   - it has one approving review.
 
-  Abhijeet reviews and merges. Copilot also reviews each pull request automatically. Put the SCRUM keys (for example `SCRUM-97`) in the pull request's title or description.
+  Abhijeet reviews and merges. Automated reviewers (Copilot and CodeRabbit) are set up but have not reviewed any pull request: CodeRabbit skips repositories with fewer than 10 stars. Put the SCRUM keys (for example `SCRUM-97`) in the pull request's title or description.
 - **Continuous integration.** [`ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and on every pull request into `main`:
   - It runs Ruff and the pytest suite with coverage.
   - The pytest output and the coverage report are saved as artifacts, for the sprint submissions.
