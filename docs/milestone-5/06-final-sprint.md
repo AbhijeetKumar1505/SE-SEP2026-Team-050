@@ -74,7 +74,7 @@ The TA's Milestone 4 advice was to improve the interface's appearance and usabil
 
 A public homepage explains the service to a first-time visitor: how it works in three steps, a section for mentors and IIC, and the way in for students on IIC's roster. Its photos are public domain. The design is documented in frontend/DESIGN.md.
 
-<div class="single"><img src="../images/app-home.png" alt="The public homepage: a headline, two buttons, and a photo framed by a student's problem and a mentor's next step"><figcaption>Figure 6.2. The public homepage of the hosted app, 19 Dec 2026.</figcaption></div>
+<div class="single"><img src="../images/app-home.jpg" alt="The public homepage: a headline, two buttons, and a photo framed by a student's problem and a mentor's next step"><figcaption>Figure 6.2. The public homepage of the hosted app, 19 Dec 2026.</figcaption></div>
 
 ### 6.7 What the sprint changed in the plan
 

@@ -21,7 +21,12 @@ The report PDF is built from the numbered files with `npm run pdf:m5` in `docs/`
 | [zip/](zip/) | user-identification.txt and user-stories.txt (now with US-22 to US-24) for team-050-milestone-3-5.zip | SCRUM-92 |
 | [images/](images/) | Screenshots of the hosted app and of GitHub, taken on 19 Dec 2026 | |
 
-**Slides (SCRUM-90):** the 5-slide Canva deck "IITM BS Mentoring: Team 050 Project Showcase" (intent and SMART objective, problem and users, solution, approach, results), with speaker notes of about 2 minutes in total. Exported as team-050-slides.pdf and .pptx.
+**Slides (SCRUM-90).** There are two Canva decks:
+
+| Deck | For | File |
+|---|---|---|
+| "Student Mentoring and Career Support Platform: final submission", 19 slides | The portal. It must stand on its own, so it covers the project, users and stories, design, architecture, tools, the key features of each role with screenshots, process, testing, outcomes, limitations and how to run it | team-050-slides.pdf and .pptx |
+| "IITM BS Mentoring: Team 050 Project Showcase", 5 slides | The presentation round: intent and SMART objective, problem and users, solution, approach, results, with about 2 minutes of speaker notes before the live demo | team-050-presentation-round.pdf and .pptx (to revisit before the showcase) |
 
 ## Building the submission (SCRUM-92)
 

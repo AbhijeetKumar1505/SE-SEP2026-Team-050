@@ -42,7 +42,7 @@ The web client is a React single-page app with pages for the four roles: student
 
 ### 3.2 Class diagram
 
-<div class="diagram"><img src="../../milestone-2/images/class-diagram.png" alt="UML class diagram of the mentoring platform"></div>
+<div class="diagram"><img src="../images/class-diagram.png" alt="UML class diagram of the mentoring platform"></div>
 <p class="fig-caption">Figure 3.1. Class diagram from Milestone 2. Hollow triangles are inheritance, filled diamonds are composition, solid lines are associations and dotted arrows are dependencies. Yellow notes are rules the lines cannot show.</p>
 
 The diagram follows the main workflow. An abstract User has four subclasses: Student, Mentor, IICCoordinator and ProgrammeManager. Students and mentors each own a profile, and a MentorProfile contains Experience entries. A Student submits Problems, which TopicTags categorise. A MatchRequest asks one Mentor to take a Problem, and accepting it creates a Mentorship. A Mentorship contains Meetings and NextSteps, receives ProgressFeedback, and can be the subject of a Case: change, end or misconduct. Notification and AuditLog link to User.
@@ -51,7 +51,7 @@ In the code, the User hierarchy became one USER table with roles in USER_ROLE, p
 
 ### 3.3 Database design
 
-<div class="diagram"><img src="../../milestone-2/images/er-diagram.png" alt="ER diagram of the mentoring platform database"></div>
+<div class="diagram"><img src="../images/er-diagram.png" alt="ER diagram of the mentoring platform database"></div>
 <p class="fig-caption">Figure 3.2. ER diagram from Milestone 2, in crow's-foot notation, with 22 tables. PK is a primary key, FK a foreign key and UK a unique key.</p>
 
 In the design, each table belongs to one module. The final code defines each table in that module's models.
@@ -96,7 +96,13 @@ The rest of the design held. All 22 tables from the ER diagram are in the final 
 
 The Figma wireframes have 25 screens: account (A1 to A4), student (S1 to S7), mentor (M1 to M6), IIC (I1 to I7) and leadership (L1). Milestone 2 built each one as a React page with sample data. It also built the three AI features: on the problem form (S2), on the assign page (I2) and on a new feedback review page (I8). Milestones 3 and 4 replaced the sample data with API calls, as planned.
 
-In Milestone 5, the TA's feedback on the interface (F-21) led to a redesign (SCRUM-188, PR #182). It kept the same pages and flows but gave them a new look: a new palette with WCAG AA text contrast, the Lexend and Atkinson Hyperlegible Next typefaces, and motion that responds to what the user does. It also turned the welcome page into a public homepage that explains how the programme works. The design system is recorded in frontend/DESIGN.md. Screenshots of the final pages appear later in this report.
+In Milestone 5, the TA's feedback on the interface (F-21) led to a redesign (SCRUM-188, PR #182). It kept the same pages and flows but gave them a new look: a new palette with WCAG AA text contrast, the Lexend and Atkinson Hyperlegible Next typefaces, and motion that responds to what the user does. It also turned the welcome page into a public homepage that explains how the programme works. The design system is recorded in frontend/DESIGN.md. Three pages show how the design carried through, each as built in Milestone 2 with sample data and as it runs on the hosted app on 19 December 2026:
+
+<div class="pair"><figure><img src="../../milestone-2/images/ui/workspace.png" alt="Milestone 2 student mentorship workspace with sample data"><figcaption>Milestone 2: the student's mentorship workspace (S5), with sample data.</figcaption></figure><figure><img src="../images/app-student-mentorship.png" alt="Final student mentorship page with goal, next steps and the mentor's details"><figcaption>Final: the same page with the goal, next steps, Suggest next steps (US-06) and the mentor's contact details (US-05).</figcaption></figure></div>
+
+<div class="pair"><figure><img src="../../milestone-2/images/ui/mentor-dashboard.png" alt="Milestone 2 mentor dashboard with sample data"><figcaption>Milestone 2: the mentor dashboard (M1).</figcaption></figure><figure><img src="../images/app-mentor.png" alt="Final mentor dashboard with active mentees, sessions this month and the next feedback date"><figcaption>Final: active mentees against capacity, sessions this month and the next progress feedback (US-09, US-11, US-12).</figcaption></figure></div>
+
+<div class="pair"><figure><img src="../../milestone-2/images/ui/insights.png" alt="Milestone 2 programme insights page with sample data"><figcaption>Milestone 2: programme insights (L1).</figcaption></figure><figure><img src="../images/app-leadership.png" alt="Final programme insights page with summary figures and the demand against supply chart"><figcaption>Final: demand against supply by topic, time to assignment and the CSV export, aggregates only (US-19).</figcaption></figure></div>
 
 ### 3.6 Schedule
 
