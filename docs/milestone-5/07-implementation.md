@@ -71,7 +71,7 @@ The API is one Flask application with one blueprint per component from the Miles
 
 | Tool | What it does for us |
 |---|---|
-| pytest 9.2 and pytest-cov 7.1 | 841 automated tests with line coverage (Chapter 9) |
+| pytest 9.2 and pytest-cov 7.1 | 847 automated tests with line coverage (Chapter 9) |
 | The Flask test client | Calls every endpoint as each role, including the 401, 403 and 422 cases |
 | openapi-spec-validator | A test checks that backend/openapi.yaml is valid OpenAPI and matches the code |
 | A pytest recording plugin (docs/milestone-3/tools and docs/milestone-4/tools) | Records each request and the API's real response while the tests run, to write the API test-case documents |
@@ -159,7 +159,7 @@ flask run-checks --now "2026-12-23 09:00"   # as if it were that time, e.g. to s
 **Run the tests and checks.**
 
 ```bash
-cd backend && pytest                     # 841 tests; add --cov=app for coverage
+cd backend && pytest                     # 847 tests; add --cov=app for coverage
 cd backend && ruff check .               # lint
 cd frontend && npm run lint && npm run build
 ```

@@ -10,12 +10,23 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..audit import services as audit
 from ..extensions import db
 from ..mentors.models import ACTIVE as MENTOR_ACTIVE
+from ..mentors.models import REMOVED as MENTOR_REMOVED
 from ..models import as_utc, utcnow
 from ..notifications.services import send_email
 from ..settings.services import approved_domain
 from ..students import services as roster
 from ..students.models import Student
-from .models import ACTIVATE_MENTOR, RESET_PASSWORD, ROLES, STUDENT, VERIFY_EMAIL, EmailVerification, Role, User
+from .models import (
+    ACTIVATE_MENTOR,
+    MENTOR,
+    RESET_PASSWORD,
+    ROLES,
+    STUDENT,
+    VERIFY_EMAIL,
+    EmailVerification,
+    Role,
+    User,
+)
 
 MIN_PASSWORD_LENGTH = 8
 WRONG_LOGIN = "Email or password is incorrect."
@@ -82,6 +93,7 @@ def authenticate(email: str, password: str) -> User:
 
     401 for an unknown email or a wrong password, with the same message, so the response does not
     reveal which emails have accounts. 403 when the password is right but the email is not verified.
+    Whether IIC has removed the person is checked when the token is issued (require_not_removed).
     """
     user = db.session.query(User).filter_by(email=normalize_email(email)).first()
     if user is None or user.password_hash is None:
@@ -92,6 +104,38 @@ def authenticate(email: str, password: str) -> User:
     if user.email_verified_at is None:
         abort(403, message="Verify your email address before logging in.")
     return user
+
+
+# Removal (issue #183). IIC can take a student off the roster (US-15) or remove a mentor over a
+# concern (US-18). That role stops working at once: the person cannot log in with it, and a token
+# issued before the removal is refused at its next request (auth.access.require).
+
+MENTOR_REMOVED_MESSAGE = "IIC has removed you from the mentor pool. Contact IIC if you think this is a mistake."
+
+
+def removed_roles(user: User) -> dict[str, str]:
+    """The roles IIC has taken away from the user, each with the message that tells them so."""
+    removed = {}
+    student = user.student_profile
+    if student is not None and roster.is_removed(student.student_number):
+        removed[STUDENT] = NOT_ON_ROSTER
+    mentor = user.mentor_profile
+    if mentor is not None and mentor.verification_status == MENTOR_REMOVED:
+        removed[MENTOR] = MENTOR_REMOVED_MESSAGE
+    return removed
+
+
+def active_roles(user: User) -> list[str]:
+    """The user's roles without the ones IIC has taken away. Tokens carry these."""
+    removed = removed_roles(user)
+    return [name for name in user.role_names if name not in removed]
+
+
+def require_not_removed(user: User) -> None:
+    """403 when IIC has taken away every role the user has, with the reason."""
+    removed = removed_roles(user)
+    if removed and all(name in removed for name in user.role_names):
+        abort(403, message=next(iter(removed.values())))
 
 
 def sign_up(email: str, roll_number: str, password: str) -> User:

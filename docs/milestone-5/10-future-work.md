@@ -7,7 +7,7 @@ The platform does what the 24 user stories ask, and it runs. This chapter lists,
 | Limitation | Effect | What would fix it |
 |---|---|---|
 | The web app has no automated tests, and ESLint, Prettier and the production build do not run in CI | Frontend mistakes are caught only by hand: the browser checks of every page, and the people testing | Component tests (for example Vitest with React Testing Library), a few end-to-end browser tests of each role's main journey, and a frontend CI job that runs them with ESLint and the build |
-| A student removed from IIC's roster, or a mentor removed after a misconduct case, can still log in until their token expires, up to 8 hours (issue #183) | US-15 is met (a removed student cannot sign up or submit a new problem), but a removed person can still see their own records | Refuse the login, and the token on its next use, for a removed student or mentor. First the team must decide what happens to an active mentorship when either side is removed |
+| Removing a student from IIC's roster does not end their active mentorship. (Removing a mentor already ends all of theirs.) | Since 20 Dec a removed student cannot log in (issue #183), so their mentor still sees an active mentorship until the mentor ends it | End the student's mentorships and close their open problems when IIC removes them, and tell the mentor why |
 | US-11's optional private note is not built. The session table has the column, and a test checks that a note would never be shown to anyone else, but no page or endpoint lets a user write one | One acceptance criterion of US-11 is not met; the rest of the story is | An optional field on the session form, saved and shown only to its author |
 | Formal code review was thin | 53 pull requests, but recorded approvals on only 4; most were merged through the admin bypass after CI passed (Chapter 8) | Every pull request approved by a second member before it merges, with the admin bypass kept for emergencies |
 | Free hosting | The API sleeps after 15 idle minutes and takes up to a minute to wake; scheduled checks run every 3 to 11 hours, not hourly; emails take a few minutes | A host that does not sleep and runs its own cron job, and a transactional email service with the programme's own domain |
@@ -26,7 +26,7 @@ The platform does what the 24 user stories ask, and it runs. This chapter lists,
 ### 10.3 Future work
 
 1. **Frontend testing and CI**, as in the first row above, because it is the largest gap.
-2. **Close issue #183** once the team has agreed what removal means for an active mentorship.
+2. **End a removed student's mentorship automatically**, which the fix for issue #183 left out.
 3. **The private session note** for US-11.
 4. **A second reviewer on every pull request.**
 5. **Production hosting** for a real roll-out: an always-on API, its own scheduled job, a proper email domain, and backups of the database.

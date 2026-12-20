@@ -1,7 +1,8 @@
 """Login tokens (JWT): what they contain, how logout revokes them, and the 401 responses.
 
 A token's subject is the user ID, and its "roles" claim lists the user's roles, so role checks
-need no database query. Every JWT failure returns the shared JSON error format with status 401.
+need no database query. Roles IIC has taken away (issue #183) are left out. Every JWT failure
+returns the shared JSON error format with status 401.
 """
 
 from datetime import UTC, datetime
@@ -11,11 +12,12 @@ from flask_jwt_extended import create_access_token, decode_token, get_jwt
 from ..errors import error_response
 from ..extensions import db, jwt
 from .models import RevokedToken, User
+from .services import active_roles
 
 
 def issue_token(user: User) -> tuple[str, int]:
     """Return a new access token for the user and its lifetime in seconds."""
-    token = create_access_token(identity=str(user.id), additional_claims={"roles": user.role_names})
+    token = create_access_token(identity=str(user.id), additional_claims={"roles": active_roles(user)})
     claims = decode_token(token)
     return token, claims["exp"] - claims["iat"]
 

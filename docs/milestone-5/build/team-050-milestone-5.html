@@ -2244,7 +2244,7 @@ thead tr:has(> th:empty + th:empty:last-child) { display: none; }
 <div class="page-break"></div>
 
 <h2>6. The final sprint (Milestone 5)</h2>
-<p>The final sprint ran from 7 to 20 December 2026. Its backlog came from the Milestone 4 review and feedback (F-18 to F-25, Chapter 5): test the whole journey as every role and fix what is found, deploy the prototype, improve the interface, write the README, and prepare the report, slides, video and ZIPs. The plan was re-made on 15 December, with five days left, and code was frozen on 18 December at 18:00 IST. The last code change was merged on 16 December, so the hosted app, the code ZIP and this report all describe the same version of main.</p>
+<p>The final sprint ran from 7 to 20 December 2026. Its backlog came from the Milestone 4 review and feedback (F-18 to F-25, Chapter 5): test the whole journey as every role and fix what is found, deploy the prototype, improve the interface, write the README, and prepare the report, slides, video and ZIPs. The plan was re-made on 15 December, with five days left, and code was frozen on 18 December at 18:00 IST. The last feature was merged on 16 December. After the freeze, on 20 December, two small fixes followed: a student or mentor whom IIC has removed can no longer log in (issue #183), and the demo role drop-down was taken out of the header (#185). The hosted app, the code ZIP and this report all describe that final version of main.</p>
 <h3>6.1 What was delivered</h3>
 <table>
 <thead>
@@ -2287,7 +2287,12 @@ thead tr:has(> th:empty + th:empty:last-child) { display: none; }
 <tr>
 <td>SCRUM-89, SCRUM-90, SCRUM-92</td>
 <td>This report, the slides, the code ZIP and team-050-milestone-3-5.zip</td>
-<td>This milestone&#39;s documents</td>
+<td>#184, 19 Dec</td>
+</tr>
+<tr>
+<td>Issue #183 and the header</td>
+<td>Removed students and mentors can no longer log in; the role drop-down is gone from the header (6.2)</td>
+<td>#185, 20 Dec</td>
 </tr>
 </tbody></table>
 <p>Two items planned as &quot;only if time allows&quot;, SCRUM-189 and SCRUM-190, were also built.</p>
@@ -2347,11 +2352,12 @@ thead tr:has(> th:empty + th:empty:last-child) { display: none; }
 <td>Fixed: one request on load and one per navigation (#182)</td>
 </tr>
 <tr>
-<td>A student removed from IIC&#39;s roster can still log in until their token expires (up to 8 hours), and a removed mentor likewise</td>
+<td>A student removed from IIC&#39;s roster could still log in until their token expired (up to 8 hours), and a removed mentor likewise</td>
 <td>Shreya, as IIC, 16 Dec (issue #183)</td>
-<td>Open. <span class="id">US-15</span> asks that a removed student cannot sign up or submit a new problem, and both are enforced; refusing their login is a further rule that also decides what happens to an active mentorship. It came after the code freeze, so it is recorded as a limitation (Chapter 10)</td>
+<td>Fixed on 20 Dec, after the code freeze (#185): the login is refused with the reason, and a token issued before the removal stops working at its next request. A removed student&#39;s active mentorship is not yet ended automatically (Chapter 10)</td>
 </tr>
 </tbody></table>
+<p><strong>The header&#39;s role drop-down was removed.</strong> Since the Milestone 3 prototype, a drop-down in the header signed in to another role&#39;s demo account, so the four roles could be shown without logging out. A real user should see only their own role, so it was removed on 20 Dec (#185). The login page keeps a shortcut for each demo account.</p>
 <p>The slow loading on the hosted app had a second cause that is not a defect: the API runs on Render&#39;s free plan, which sleeps after 15 minutes without requests. The first request after that waited 50 seconds on 19 Dec; once awake, the API answered in 0.3 to 0.5 seconds on 16 Dec. The README and the demo plan tell the presenter to open the site a minute early.</p>
 <p><strong>A final check of the hosted app.</strong> On 19 December, after the freeze, the four demo accounts were signed in to on the live web app in a scripted browser. Each reached its dashboard within 3 seconds of pressing Log in, and the student&#39;s mentorship, the mentor&#39;s availability, IIC&#39;s monitoring and the leadership insights pages loaded with no error. The screenshots in this chapter are from that run.</p>
 <div class="single"><img src="../images/app-iic-monitoring.png" alt="IIC's monitoring page on the hosted app, listing three active mentorships with filters for flags"><figcaption>Figure 6.1. IIC's monitoring page on the hosted app (<span class="id">US-17</span>, <span class="id">US-21</span>, <span class="id">US-24</span>), 19 Dec 2026.</figcaption></div>
@@ -2600,7 +2606,7 @@ thead tr:has(> th:empty + th:empty:last-child) { display: none; }
 </thead>
 <tbody><tr>
 <td>pytest 9.2 and pytest-cov 7.1</td>
-<td>841 automated tests with line coverage (Chapter 9)</td>
+<td>847 automated tests with line coverage (Chapter 9)</td>
 </tr>
 <tr>
 <td>The Flask test client</td>
@@ -2782,7 +2788,7 @@ npm run dev                        # http://localhost:5173; /api is passed on to
 flask run-checks --now &quot;2026-12-23 09:00&quot;   # as if it were that time, e.g. to show a 72-hour escalation
 </code></pre>
 <p><strong>Run the tests and checks.</strong></p>
-<pre><code class="language-bash">cd backend &amp;&amp; pytest                     # 841 tests; add --cov=app for coverage
+<pre><code class="language-bash">cd backend &amp;&amp; pytest                     # 847 tests; add --cov=app for coverage
 cd backend &amp;&amp; ruff check .               # lint
 cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
 </code></pre>
@@ -2948,8 +2954,8 @@ cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
 <td>CI passed when tests failed (#15); main was not protected (#17); a page refresh logged the user out (#19)</td>
 </tr>
 <tr>
-<td>Final sprint: #183, open</td>
-<td>A removed student can still log in (Chapter 6 and Chapter 10)</td>
+<td>Final sprint: #183, fixed on 20 Dec</td>
+<td>A removed student could still log in (Chapter 6)</td>
 </tr>
 </tbody></table>
 <h3>8.6 Tracking: Jira, then GitHub Projects</h3>
@@ -3013,11 +3019,11 @@ cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
 </thead>
 <tbody><tr>
 <td>Tests</td>
-<td><strong>841</strong></td>
+<td><strong>847</strong></td>
 </tr>
 <tr>
 <td>Passed</td>
-<td><strong>841</strong></td>
+<td><strong>847</strong></td>
 </tr>
 <tr>
 <td>Failed, errors, skipped</td>
@@ -3025,15 +3031,15 @@ cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
 </tr>
 <tr>
 <td>Duration</td>
-<td>8 min 3 s</td>
+<td>6 min 28 s</td>
 </tr>
 <tr>
 <td>Line coverage of backend/app</td>
-<td><strong>99%</strong> (4,804 statements, 60 not run)</td>
+<td><strong>99%</strong> (4,839 statements, 59 not run)</td>
 </tr>
 <tr>
 <td>Date</td>
-<td>19 Dec 2026, on main at commit f24dc25, the code that is submitted and hosted</td>
+<td>20 Dec 2026, at commit d35efa3 with the fix for issue #183, the code that is submitted and hosted</td>
 </tr>
 </tbody></table>
 <pre><code class="language-text">platform: Linux (WSL 2), Python 3.12.16, pytest 9.2.0, pytest-cov 7.1.0
@@ -3077,8 +3083,14 @@ command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --co
 <td>The pull request&#39;s checks</td>
 </tr>
 <tr>
-<td>Final run, 19 Dec 2026</td>
+<td>Run on 19 Dec 2026, before the fix for #183</td>
 <td>841</td>
+<td>99%</td>
+<td>The first draft of this chapter</td>
+</tr>
+<tr>
+<td>Final run, 20 Dec 2026</td>
+<td>847</td>
 <td>99%</td>
 <td>This chapter</td>
 </tr>
@@ -3129,8 +3141,8 @@ command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --co
 <td>test_migrations, test_openapi</td>
 </tr>
 </tbody></table>
-<p><strong>Results by test file (841 tests, all passed).</strong> test_ai 70; test_app 16; test_audit 21; test_auth 36; test_capacity_requests 11; test_case_decisions 28; test_cases 30; test_checks 23; test_email_outbox 20; test_escalations 24; test_feedback 36; test_feedback_checkpoints 24; test_feedback_review 32; test_fixtures 4; test_insights 14; test_mentor_pool 33; test_mentors 54; test_mentorships 38; test_migrations 1; test_models 5; test_monitoring 15; test_notifications 21; test_openapi 17; test_password_reset 14; test_problem_queue 26; test_problems 33; test_recommendations 24; test_roster 29; test_seed 2; test_sessions 50; test_settings 11; test_settings_timing 28; test_signup 25; test_student_journey 12; test_students 14.</p>
-<p><strong>Coverage.</strong> Every module is at 89% or more, and most are at 100%. Of the 60 lines not run, most are the debugging text of model classes (their <strong>repr</strong> methods); the rest are six lines in mentorships/services.py and a few defensive lines elsewhere.</p>
+<p><strong>Results by test file (847 tests, all passed).</strong> test_ai 70; test_app 16; test_audit 21; test_auth 40; test_capacity_requests 11; test_case_decisions 28; test_cases 30; test_checks 23; test_email_outbox 20; test_escalations 24; test_feedback 36; test_feedback_checkpoints 24; test_feedback_review 32; test_fixtures 4; test_insights 14; test_mentor_pool 33; test_mentors 54; test_mentorships 38; test_migrations 1; test_models 5; test_monitoring 15; test_notifications 21; test_openapi 17; test_password_reset 14; test_problem_queue 26; test_problems 33; test_recommendations 24; test_roster 30; test_seed 2; test_sessions 50; test_settings 11; test_settings_timing 28; test_signup 26; test_student_journey 12; test_students 14.</p>
+<p><strong>Coverage.</strong> Every module is at 89% or more, and most are at 100%. Of the 59 lines not run, most are the debugging text of model classes (their <strong>repr</strong> methods); the rest are six lines in mentorships/services.py and a few defensive lines elsewhere.</p>
 <h3>9.4 Testing beyond the automated suite</h3>
 <table>
 <thead>
@@ -3153,7 +3165,7 @@ command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --co
 <tr>
 <td>Manual testing on the hosted app (16 Dec)</td>
 <td>The IIC role tested by Shreya</td>
-<td>One defect, #183 (Chapter 6)</td>
+<td>One defect, #183, fixed on 20 Dec (Chapter 6)</td>
 </tr>
 <tr>
 <td>Final check of the hosted app (19 Dec)</td>
@@ -3186,9 +3198,9 @@ command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --co
 <td>Component tests (for example Vitest with React Testing Library), a few end-to-end browser tests of each role&#39;s main journey, and a frontend CI job that runs them with ESLint and the build</td>
 </tr>
 <tr>
-<td>A student removed from IIC&#39;s roster, or a mentor removed after a misconduct case, can still log in until their token expires, up to 8 hours (issue #183)</td>
-<td><span class="id">US-15</span> is met (a removed student cannot sign up or submit a new problem), but a removed person can still see their own records</td>
-<td>Refuse the login, and the token on its next use, for a removed student or mentor. First the team must decide what happens to an active mentorship when either side is removed</td>
+<td>Removing a student from IIC&#39;s roster does not end their active mentorship. (Removing a mentor already ends all of theirs.)</td>
+<td>Since 20 Dec a removed student cannot log in (issue #183), so their mentor still sees an active mentorship until the mentor ends it</td>
+<td>End the student&#39;s mentorships and close their open problems when IIC removes them, and tell the mentor why</td>
 </tr>
 <tr>
 <td><span class="id">US-11</span>&#39;s optional private note is not built. The session table has the column, and a test checks that a note would never be shown to anyone else, but no page or endpoint lets a user write one</td>
@@ -3245,7 +3257,7 @@ command:  cd backend &amp;&amp; pytest -o addopts=&quot;&quot; -v --cov=app --co
 <h3>10.3 Future work</h3>
 <ol>
 <li><strong>Frontend testing and CI</strong>, as in the first row above, because it is the largest gap.</li>
-<li><strong>Close issue #183</strong> once the team has agreed what removal means for an active mentorship.</li>
+<li><strong>End a removed student&#39;s mentorship automatically</strong>, which the fix for issue #183 left out.</li>
 <li><strong>The private session note</strong> for <span class="id">US-11</span>.</li>
 <li><strong>A second reviewer on every pull request.</strong></li>
 <li><strong>Production hosting</strong> for a real roll-out: an always-on API, its own scheduled job, a proper email domain, and backups of the database.</li>

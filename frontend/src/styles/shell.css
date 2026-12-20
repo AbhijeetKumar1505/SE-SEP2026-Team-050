@@ -119,15 +119,6 @@
   line-height: 1.25rem;
   text-align: center;
 }
-.role-switch {
-  width: auto;
-  min-height: 36px;
-  padding-block: 0.3rem;
-  border-radius: var(--r-chip);
-  background-color: var(--mist-50);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
 .user-toggle {
   display: flex;
   align-items: center;
@@ -159,8 +150,7 @@
   .app-header .pill-nav {
     flex: 1;
   }
-  .user-toggle .user-text,
-  .role-switch-label {
+  .user-toggle .user-text {
     display: none;
   }
 }

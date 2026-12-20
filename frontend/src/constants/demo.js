@@ -1,5 +1,4 @@
-// Demo accounts created by `flask seed-data` in the backend. In M3 the real login replaces the
-// shortcuts on the login page and the role switcher in the header.
+// Demo accounts created by `flask seed-data` in the backend, for the shortcuts on the login page.
 export const DEMO_PASSWORD = 'Password123!'
 export const DEMO_ACCOUNTS = [
   { role: 'student', label: 'Student', email: 'rahul.student@ds.study.iitm.ac.in' },

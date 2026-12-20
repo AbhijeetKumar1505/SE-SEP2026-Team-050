@@ -21,7 +21,7 @@ Sign in to the web app with a demo account, or press its shortcut on the login p
 | IIC coordinator | deepa.iic@ds.study.iitm.ac.in |
 | Leadership | leadership@ds.study.iitm.ac.in |
 
-The drop-down in the header switches between the four roles. The [frontend README](frontend/README.md) explains how to reach every page.
+To see another role, log out from the menu under your name and log in with that role's account; the login page has a shortcut for each. The [frontend README](frontend/README.md) explains how to reach every page.
 
 - **The first sign-in can take about a minute.** The API runs on a free plan that sleeps after 15 minutes without requests, and the first request waits while it wakes. After that, pages load in about a second. Before a demo, open the web app a minute or two early.
 - **Emails are real.** Sign-up verification, password resets and mentor activation links are sent through Gmail and arrive within a few minutes. The demo accounts' addresses are made up, so they never receive email: their notices appear under the bell instead.

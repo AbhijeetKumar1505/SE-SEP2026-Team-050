@@ -1,6 +1,6 @@
 # Milestone 5: Final Report and Working Prototype
 
-Due **Sunday 20 December 2026**. The final sprint ran from 7 to 20 December; code was frozen on 18 December at 18:00 IST, and the last code change was merged on 16 December (main at f24dc25). The plan written on 15 December is kept in [plan-2026-12-15.md](plan-2026-12-15.md); where it and the report differ, the report is right (for example, SCRUM-189 and SCRUM-190 were built, not moved to future work).
+Due **Sunday 20 December 2026**. The final sprint ran from 7 to 20 December; code was frozen on 18 December at 18:00 IST. The last feature was merged on 16 December; two small fixes followed on 20 December (issue #183 and the header's role drop-down, pull request #185). The plan written on 15 December is kept in [plan-2026-12-15.md](plan-2026-12-15.md); where it and the report differ, the report is right (for example, SCRUM-189 and SCRUM-190 were built, not moved to future work).
 
 ## Documents
 
@@ -16,7 +16,7 @@ The report PDF is built from the numbered files with `npm run pdf:m5` in `docs/`
 | [06-final-sprint.md](06-final-sprint.md) | The final sprint: known issues, end-to-end testing, hosting, email, the new look | SCRUM-86, SCRUM-89 |
 | [07-implementation.md](07-implementation.md) | Architecture, every tool and technology with why it was chosen, instructions to run | SCRUM-89 |
 | [08-code-review-and-tracking.md](08-code-review-and-tracking.md) | Code review, issue reporting and tracking, with screenshots | SCRUM-89 |
-| [09-testing.md](09-testing.md) | The final test run: 841 tests, 99% coverage. Full output in [build/pytest-output.txt](build/pytest-output.txt) | SCRUM-89 |
+| [09-testing.md](09-testing.md) | The final test run: 847 tests, 99% coverage. Full output in [build/pytest-output.txt](build/pytest-output.txt) | SCRUM-89 |
 | [10-future-work.md](10-future-work.md) | Limitations and future work | SCRUM-89 |
 | [zip/](zip/) | user-identification.txt and user-stories.txt (now with US-22 to US-24) for team-050-milestone-3-5.zip | SCRUM-92 |
 | [images/](images/) | Screenshots of the hosted app and of GitHub, taken on 19 Dec 2026 | |

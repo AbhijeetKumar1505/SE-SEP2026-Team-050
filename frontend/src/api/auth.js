@@ -1,9 +1,6 @@
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../constants/demo'
 import { clearToken, request, setToken } from './client'
 
 // Login, logout, "who am I", sign-up, email verification and password reset call the Flask API.
-
-const fail = (message) => Promise.reject(new Error(message))
 
 // The backend answers with every role, but the pages route by one role. Prefer the profile role.
 const ROLE_ORDER = ['student', 'mentor', 'iic', 'leadership']
@@ -33,13 +30,6 @@ export async function logout() {
   } finally {
     clearToken()
   }
-}
-
-// Prototype only: the header's role switcher signs in as that role's demo account.
-// Removed in M3 together with the demo accounts.
-export function switchDemoRole(role) {
-  const account = DEMO_ACCOUNTS.find((a) => a.role === role)
-  return account ? login(account.email, DEMO_PASSWORD) : fail('That demo account isn’t available.')
 }
 
 // ---- Sign-up and email verification (US-01) ----

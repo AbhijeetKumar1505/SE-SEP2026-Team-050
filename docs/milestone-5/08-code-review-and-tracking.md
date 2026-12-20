@@ -57,7 +57,7 @@ Development problems are GitHub issues, each with what happened, the cause, the 
 | Defect issues | Examples |
 |---|---|
 | Sprint 1: #7 to #23 (15 issues), all closed | CI passed when tests failed (#15); main was not protected (#17); a page refresh logged the user out (#19) |
-| Final sprint: #183, open | A removed student can still log in (Chapter 6 and Chapter 10) |
+| Final sprint: #183, fixed on 20 Dec | A removed student could still log in (Chapter 6) |
 
 ### 8.6 Tracking: Jira, then GitHub Projects
 
