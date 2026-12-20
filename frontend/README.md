@@ -38,7 +38,7 @@ These steps are the same on Windows, macOS and Linux. `npm install` downloads th
 
 Login calls the backend. Run `flask db upgrade` and `flask seed-data` in `backend/` first, then log in with a demo account below or use the shortcuts on the login page. The token is kept in `localStorage`, so a refresh keeps you signed in until you log out or the token expires.
 
-- **Switch role** at any time with the drop-down in the header (Student, Mentor, IIC, Leadership). It signs you in as that role's demo account, a shortcut for demos.
+- **Change role** by logging out (the menu under your name) and logging in with another demo account. The login page has a shortcut for each role.
 - **Try the sign-up flow** at http://localhost:5173: *Get Started* → sign-up → *Check your inbox*. Use a roll number on IIC's roster that has no account yet; `flask seed-data` adds three, such as `23F1002346` with `23f1002346@ds.study.iitm.ac.in`. The verification email arrives in Mailpit at http://localhost:8025 (or the Flask log). Its link signs in the new student, who then completes their profile and submits a problem.
 - **Mentor activation:** as IIC, open **Mentor pool** and verify a mentor who is *Pending verification*. The confirmation has an **open the link** shortcut to the page the mentor would open from their email. http://localhost:5173/activate/expired shows an expired link.
 
@@ -132,5 +132,5 @@ React 19, Vite 8, React Router 7, React Bootstrap 2 (Bootstrap 5 and Bootstrap I
 
 - **`npm install` fails or Vite will not start:** check `node -v`. Versions older than 20.19 are not supported.
 - **Port 5173 is already in use:** Vite picks the next free port and prints it in the terminal. Open that address instead.
-- **A page sends you to a different dashboard:** the page belongs to another role. Switch role with the drop-down in the header first.
-- **You land on the login page after typing an address:** your login has expired (after 8 hours) or you logged out. Log in again: a refresh keeps you logged in.
+- **A page sends you to a different dashboard:** the page belongs to another role. Log out and log in with that role's account first.
+- **You land on the login page after typing an address:** your login has expired (after 8 hours), you logged out, or IIC has removed you (then logging in again says why). Log in again: a refresh keeps you logged in.
