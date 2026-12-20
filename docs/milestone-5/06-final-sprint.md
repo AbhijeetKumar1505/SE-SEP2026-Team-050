@@ -1,6 +1,6 @@
 ## 6. The final sprint (Milestone 5)
 
-The final sprint ran from 7 to 20 December 2026. Its backlog came from the Milestone 4 review and feedback (F-18 to F-25, Chapter 5): test the whole journey as every role and fix what is found, deploy the prototype, improve the interface, write the README, and prepare the report, slides, video and ZIPs. The plan was re-made on 15 December, with five days left, and code was frozen on 18 December at 18:00 IST. The last code change was merged on 16 December, so the hosted app, the code ZIP and this report all describe the same version of main.
+The final sprint ran from 7 to 20 December 2026. Its backlog came from the Milestone 4 review and feedback (F-18 to F-25, Chapter 5): test the whole journey as every role and fix what is found, deploy the prototype, improve the interface, write the README, and prepare the report, slides, video and ZIPs. The plan was re-made on 15 December, with five days left, and code was frozen on 18 December at 18:00 IST. The last feature was merged on 16 December. After the freeze, on 20 December, two small fixes followed: a student or mentor whom IIC has removed can no longer log in (issue #183), and the demo role drop-down was taken out of the header (#185). The hosted app, the code ZIP and this report all describe that final version of main.
 
 ### 6.1 What was delivered
 
@@ -12,7 +12,8 @@ The final sprint ran from 7 to 20 December 2026. Its backlog came from the Miles
 | SCRUM-189, SCRUM-190 | The AI fit notes name the challenges a student is likely to meet; suggested next steps on the goal card (6.5) | #179, 16 Dec |
 | SCRUM-88 | The READMEs brought up to date: live addresses, demo logins, run instructions | #180 and #181, 16 Dec |
 | SCRUM-188 | A new look for every page and a public homepage (6.6) | #182, 16 Dec |
-| SCRUM-89, SCRUM-90, SCRUM-92 | This report, the slides, the code ZIP and team-050-milestone-3-5.zip | This milestone's documents |
+| SCRUM-89, SCRUM-90, SCRUM-92 | This report, the slides, the code ZIP and team-050-milestone-3-5.zip | #184, 19 Dec |
+| Issue #183 and the header | Removed students and mentors can no longer log in; the role drop-down is gone from the header (6.2) | #185, 20 Dec |
 
 Two items planned as "only if time allows", SCRUM-189 and SCRUM-190, were also built.
 
@@ -34,7 +35,9 @@ Two items planned as "only if time allows", SCRUM-189 and SCRUM-190, were also b
 | Defect | Found by | Outcome |
 |---|---|---|
 | The notification bell asked the API for notifications twice on every page load, which made pages feel slower on the free host | Checking why data took long to appear, 16 Dec | Fixed: one request on load and one per navigation (#182) |
-| A student removed from IIC's roster can still log in until their token expires (up to 8 hours), and a removed mentor likewise | Shreya, as IIC, 16 Dec (issue #183) | Open. US-15 asks that a removed student cannot sign up or submit a new problem, and both are enforced; refusing their login is a further rule that also decides what happens to an active mentorship. It came after the code freeze, so it is recorded as a limitation (Chapter 10) |
+| A student removed from IIC's roster could still log in until their token expired (up to 8 hours), and a removed mentor likewise | Shreya, as IIC, 16 Dec (issue #183) | Fixed on 20 Dec, after the code freeze (#185): the login is refused with the reason, and a token issued before the removal stops working at its next request. A removed student's active mentorship is not yet ended automatically (Chapter 10) |
+
+**The header's role drop-down was removed.** Since the Milestone 3 prototype, a drop-down in the header signed in to another role's demo account, so the four roles could be shown without logging out. A real user should see only their own role, so it was removed on 20 Dec (#185). The login page keeps a shortcut for each demo account.
 
 The slow loading on the hosted app had a second cause that is not a defect: the API runs on Render's free plan, which sleeps after 15 minutes without requests. The first request after that waited 50 seconds on 19 Dec; once awake, the API answered in 0.3 to 0.5 seconds on 16 Dec. The README and the demo plan tell the presenter to open the site a minute early.
 
