@@ -8,9 +8,11 @@ from werkzeug.security import check_password_hash
 
 from app.auth import services
 from app.auth.access import require_owner_or
-from app.auth.models import ROLES, User
+from app.auth.models import IIC, ROLES, User
 from app.extensions import api, db
+from app.mentors.models import REMOVED
 from app.openapi import ApiBlueprint
+from app.students.models import RosterEntry
 from tests.conftest import PASSWORD
 
 LOGIN = "/api/auth/login"
@@ -152,6 +154,70 @@ def test_logout_leaves_other_tokens_working(client, make_user, login_as):
     first, second = login_as(user=user), login_as(user=user)
     client.post(LOGOUT, headers=first)
     assert client.get(ME, headers=second).status_code == 200
+
+
+# ---------- Removed by IIC (issue #183) ----------
+
+NOT_REGISTERED = "You are not registered with IIC. Please contact IIC to register."
+ROSTER = "/api/students/roster"
+
+
+def test_a_student_taken_off_the_roster_cannot_log_in_and_their_token_stops_working(client, sample_student, login_as):
+    student_token = login_as(user=sample_student.user)
+    iic = login_as(IIC)
+    entry = db.session.query(RosterEntry).filter_by(student_number=sample_student.student_number).one()
+
+    assert (
+        client.post(f"{ROSTER}/{entry.id}/remove", json={"reason": "Left the programme."}, headers=iic).status_code
+        == 204
+    )
+
+    refused = login(client, sample_student.user.email)
+    assert (refused.status_code, refused.get_json()["message"]) == (403, NOT_REGISTERED)
+    stale = client.get(ME, headers=student_token)
+    assert (stale.status_code, stale.get_json()["message"]) == (401, NOT_REGISTERED)
+
+    # IIC puts the student back: they can log in again.
+    back = {"name": entry.name, "roll_number": entry.student_number, "institute_email": entry.email}
+    assert client.post(ROSTER, json=back, headers=iic).status_code == 201
+    assert login(client, sample_student.user.email).status_code == 200
+    assert client.get(ME, headers=student_token).status_code == 200
+
+
+def test_a_removed_mentor_cannot_log_in_and_their_token_stops_working(client, sample_mentor, login_as):
+    mentor_token = login_as(user=sample_mentor.user)
+    sample_mentor.verification_status = REMOVED
+    db.session.commit()
+
+    refused = login(client, sample_mentor.user.email)
+    assert (refused.status_code, refused.get_json()["message"]) == (403, services.MENTOR_REMOVED_MESSAGE)
+    stale = client.get("/api/mentors/me/dashboard", headers=mentor_token)
+    assert (stale.status_code, stale.get_json()["message"]) == (401, services.MENTOR_REMOVED_MESSAGE)
+
+
+def test_a_removed_role_leaves_the_persons_other_roles_working(client, sample_mentor, login_as):
+    user = sample_mentor.user
+    user.roles = services.get_roles(["iic", "mentor"])
+    db.session.commit()
+    both = login_as(user=user)
+    sample_mentor.verification_status = REMOVED
+    db.session.commit()
+
+    assert client.get(ME, headers=both).status_code == 401  # the token still claims the mentor role
+    response = login(client, user.email)
+    assert response.status_code == 200
+    assert response.get_json()["user"]["roles"] == ["iic"]
+    token = {"Authorization": f"Bearer {response.get_json()['access_token']}"}
+    assert client.get(ME, headers=token).get_json()["roles"] == ["iic"]
+    assert client.get("/api/mentors/me/dashboard", headers=token).status_code == 403
+
+
+def test_staff_tokens_need_no_removal_check(client, login_as, monkeypatch):
+    def fail(_user):
+        raise AssertionError("checked a staff token")
+
+    monkeypatch.setattr("app.auth.access.removed_roles", fail)
+    assert client.get(ME, headers=login_as(IIC)).status_code == 200
 
 
 # ---------- Role checks ----------

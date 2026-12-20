@@ -1,11 +1,14 @@
 """SCRUM-115 (US-15): IIC keeps the roster of registered students up to date."""
 
 import pytest
+from werkzeug.exceptions import HTTPException
 
 from app.audit.models import AuditLog
 from app.auth.models import IIC, LEADERSHIP, MENTOR, STUDENT
 from app.extensions import db
+from app.problems.models import Problem
 from app.students.models import RosterEntry, RosterImport
+from app.students.services import require_on_roster
 
 ROSTER = "/api/students/roster"
 IMPORT = "/api/students/roster/import"
@@ -206,6 +209,7 @@ def test_a_removed_student_cannot_sign_up(client, iic):
 
 
 def test_a_removed_student_cannot_submit_a_new_problem(client, iic, login_as, sample_student):
+    student = login_as(user=sample_student.user)  # logged in before IIC removes them
     entry = db.session.query(RosterEntry).filter_by(student_number=sample_student.student_number).one()
     client.post(f"{ROSTER}/{entry.id}/remove", json={"reason": "Left the programme."}, headers=iic)
 
@@ -216,11 +220,22 @@ def test_a_removed_student_cannot_submit_a_new_problem(client, iic, login_as, sa
             "tags": ["Computer vision", "Choosing electives"],
             "desired_outcome": "A shortlist of electives and an outline for a project.",
         },
-        headers=login_as(user=sample_student.user),
+        headers=student,
     )
 
-    assert response.status_code == 403
+    # Their login stops working (issue #183), with the message the story asks for.
+    assert response.status_code == 401
     assert response.get_json()["message"] == NOT_REGISTERED
+    assert db.session.query(Problem).count() == 0
+
+
+def test_the_problem_service_also_refuses_a_removed_student(client, iic, sample_student):
+    entry = db.session.query(RosterEntry).filter_by(student_number=sample_student.student_number).one()
+    client.post(f"{ROSTER}/{entry.id}/remove", json={"reason": "Left the programme."}, headers=iic)
+
+    with pytest.raises(HTTPException) as refused:
+        require_on_roster(sample_student)
+    assert refused.value.code == 403
 
 
 def test_removing_needs_a_reason_and_an_existing_entry(client, iic):

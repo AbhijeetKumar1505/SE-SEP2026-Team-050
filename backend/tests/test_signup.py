@@ -261,3 +261,16 @@ def test_the_seeded_roster_lets_a_new_student_sign_up(client):
     response = sign_up(client, email="23f1002346@ds.study.iitm.ac.in", roll_number="23f1002346")
     assert response.status_code == 201
     assert sign_up(client, email="rahul.student@ds.study.iitm.ac.in", roll_number="21F1000001").status_code == 409
+
+
+def test_a_student_removed_before_verifying_is_verified_but_not_logged_in(client, on_roster):
+    token = sign_up_and_get_token(client)
+    on_roster.removed_at = datetime.now(UTC)
+    db.session.commit()
+
+    response = client.post(VERIFY, json={"token": token})
+
+    assert response.status_code == 403
+    assert response.get_json()["message"] == auth.NOT_ON_ROSTER
+    assert "access_token" not in response.get_json()
+    assert db.session.query(User).filter_by(email=EMAIL).one().email_verified_at is not None

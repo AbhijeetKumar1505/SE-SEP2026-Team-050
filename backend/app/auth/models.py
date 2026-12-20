@@ -49,6 +49,13 @@ class User(db.Model):
     def role_names(self) -> list[str]:
         return sorted(role.name for role in self.roles)
 
+    @property
+    def active_role_names(self) -> list[str]:
+        """The roles without any IIC has taken away (issue #183). Login and /me report these."""
+        from .services import active_roles  # services imports this module, so import it here
+
+        return active_roles(self)
+
     def __repr__(self) -> str:
         return f"<User {self.id} {self.email}>"
 

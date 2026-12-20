@@ -102,7 +102,7 @@ class UserSchema(Schema):
     roles = fields.List(
         fields.String(validate=validate.OneOf(ROLES)),
         required=True,
-        attribute="role_names",
+        attribute="active_role_names",
         metadata={"example": ["student"]},
     )
     # The name and roll number on the student or mentor profile, so the web app can greet the user

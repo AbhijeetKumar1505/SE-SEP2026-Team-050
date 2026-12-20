@@ -24,6 +24,7 @@ blp = ApiBlueprint(
 
 
 def _logged_in(user):
+    services.require_not_removed(user)  # 403 when IIC has removed the person (issue #183)
     token, expires_in = issue_token(user)
     return {"access_token": token, "token_type": "Bearer", "expires_in": expires_in, "user": user}
 
@@ -55,7 +56,7 @@ def sign_up(values):
 
 @blp.route("/verify-email", methods=["POST"])
 @blp.stories("US-01")
-@blp.errors(404, 409, 410)
+@blp.errors(403, 404, 409, 410)
 @blp.arguments(VerifyEmailSchema)
 @blp.response(200, TokenSchema)
 def verify_email(values):
@@ -64,6 +65,8 @@ def verify_email(values):
     Uses the token from the link in the sign-up email. The account becomes active and the student
     is logged in, so the web app can take them straight to their profile (US-02).
 
+    - **403** when IIC has removed the student from the roster since they signed up. The email is
+      verified, but the student is not logged in.
     - **404** when the token is unknown, or a newer link has replaced it.
     - **409** when the link has already been used. Log in instead.
     - **410** when the link is more than 24 hours old. Ask for a new one.
@@ -129,6 +132,11 @@ def login(credentials):
 
     Students can log in once they have verified their email (US-01), and mentors once they have
     activated their account (US-14). A wrong email and a wrong password give the same 401.
+
+    - **403** "Verify your email address before logging in." when the email is not verified yet.
+    - **403** "You are not registered with IIC. Please contact IIC to register." when IIC has
+      taken the student off the roster (US-15), and a similar message for a mentor IIC has removed
+      (US-18). A token issued before the removal gets 401 with the same message at its next request.
     """
     return _logged_in(services.authenticate(credentials["email"], credentials["password"]))
 

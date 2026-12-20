@@ -3401,7 +3401,16 @@ paths:
 
         Students can log in once they have verified their email (US-01), and mentors
         once they have activated their account (US-14). A wrong email and a wrong
-        password give the same 401.'
+        password give the same 401.
+
+
+        - **403** "Verify your email address before logging in." when the email is
+        not verified yet.
+
+        - **403** "You are not registered with IIC. Please contact IIC to register."
+        when IIC has taken the student off the roster (US-15), and a similar message
+        for a mentor IIC has removed (US-18). A token issued before the removal gets
+        401 with the same message at its next request.'
       requestBody:
         content:
           application/json:
@@ -3612,6 +3621,9 @@ paths:
         straight to their profile (US-02).
 
 
+        - **403** when IIC has removed the student from the roster since they signed
+        up. The email is verified, but the student is not logged in.
+
         - **404** when the token is unknown, or a newer link has replaced it.
 
         - **409** when the link has already been used. Log in instead.
@@ -3630,6 +3642,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Token'
           description: OK
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
         '404':
           $ref: '#/components/responses/NOT_FOUND'
         '409':

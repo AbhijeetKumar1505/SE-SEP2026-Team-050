@@ -27,6 +27,16 @@ def roster_entry(roll_number: str) -> RosterEntry | None:
     )
 
 
+def is_removed(roll_number: str) -> bool:
+    """True once IIC has taken the roll number off the roster and has not put it back (US-15)."""
+    return (
+        db.session.query(RosterEntry.id)
+        .filter(RosterEntry.student_number == normalize_roll_number(roll_number), RosterEntry.removed_at.isnot(None))
+        .first()
+        is not None
+    )
+
+
 def student_with_number(roll_number: str) -> Student | None:
     """The student profile, and so the account, already created for a roll number."""
     return (
@@ -189,7 +199,10 @@ def add_to_roster(name: str, roll_number: str, email: str, *, actor: User) -> Ro
 
 
 def remove_from_roster(entry_id: int, reason: str, *, actor: User) -> None:
-    """Take a student off the roster. They can no longer sign up or submit a new problem (US-15)."""
+    """Take a student off the roster. They can no longer sign up, log in or submit a new problem (US-15).
+
+    A login they already have stops working at its next request (auth.access.require).
+    """
     entry = db.session.get(RosterEntry, entry_id)
     if entry is None:
         abort(404, message=f"No roster entry with ID {entry_id}.")
